@@ -1,0 +1,284 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.io.ByteArrayOutputStream
+import java.net.URI
+import java.util.Properties
+import javax.inject.Inject
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.openapi.generator)
+    alias(libs.plugins.kover)
+}
+
+// local.properties is ignored by Git: it holds the settings of this machine, such as the back end URL.
+val localProperties =
+    Properties().apply {
+        val file = rootProject.file("local.properties")
+        if (file.isFile) file.inputStream().use(::load)
+    }
+
+/** A setting from -P, ~/.gradle/gradle.properties or local.properties, in this order. */
+fun setting(name: String): String? = providers.gradleProperty(name).orNull ?: localProperties.getProperty(name)
+
+/** The back end URL of a build type, checked and ending with a slash, as Retrofit requires. */
+fun backendUrl(buildType: String): String? =
+    setting("ramonage.backendUrl.$buildType")?.trim()?.let { url ->
+        val uri = URI(url)
+        require(uri.scheme in setOf("http", "https") && !uri.host.isNullOrEmpty()) {
+            "ramonage.backendUrl.$buildType must be an http or https URL, not \"$url\""
+        }
+        url.removeSuffix("/") + "/"
+    }
+
+// The local back end, reached through `adb reverse` (see reverseBackendPort below and README.md), on the emulator
+// and on a USB device alike: Android 17 forbids local network addresses, such as the emulator's 10.0.2.2, to apps
+// without the ACCESS_LOCAL_NETWORK runtime permission, but not the device's own localhost.
+val debugBackendUrl = backendUrl("debug") ?: "http://localhost:8080/"
+
+// No default: a release build must name its back end, so that it can never reach a local one by mistake.
+val releaseBackendUrl = backendUrl("release")
+
+android {
+    namespace = "com.gbetton.ramonage"
+    // Android 17 with its minor release 2 (API 37.2), required by the latest AndroidX libraries.
+    compileSdk {
+        version =
+            release(37) {
+                minorApiLevel = 2
+            }
+    }
+
+    defaultConfig {
+        applicationId = "com.gbetton.ramonage"
+        minSdk = 29
+        targetSdk = 37
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            buildConfigField("String", "BACKEND_URL", "\"$debugBackendUrl\"")
+        }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            buildConfigField("String", "BACKEND_URL", "\"${releaseBackendUrl.orEmpty()}\"")
+        }
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        named("main") {
+            kotlin.directories.add(
+                layout.buildDirectory
+                    .dir("generated/openapi/src/main/kotlin")
+                    .get()
+                    .asFile.path,
+            )
+        }
+    }
+
+    testOptions {
+        unitTests {
+            // Robolectric runs the Compose UI tests on the JVM and needs the Android resources.
+            isIncludeAndroidResources = true
+        }
+    }
+
+    lint {
+        warningsAsErrors = true
+        abortOnError = true
+        // Newer versions are proposed by Dependabot, in their own pull requests: lint must not fail the build
+        // on the day a new version is published.
+        disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi")
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+        allWarningsAsErrors.set(true)
+    }
+}
+
+// Robolectric needs Java 21 to run the Android 17 (API 37) sandbox of the UI tests; Gradle downloads it if needed.
+tasks.withType<Test>().configureEach {
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) })
+}
+
+tasks.register("checkReleaseBackendUrl") {
+    val url = releaseBackendUrl
+    doLast {
+        check(!url.isNullOrEmpty()) {
+            "Set ramonage.backendUrl.release (in local.properties or with -P) to build a release."
+        }
+    }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn("checkReleaseBackendUrl") }
+
+/** Forwards a port of each connected device to the same port of this computer, with `adb reverse`. */
+abstract class ReverseBackendPort
+    @Inject
+    constructor(
+        private val exec: ExecOperations,
+    ) : DefaultTask() {
+        @get:Input
+        abstract val adb: Property<String>
+
+        @get:Input
+        abstract val port: Property<Int>
+
+        @TaskAction
+        fun reverse() {
+            val devices = ByteArrayOutputStream()
+            exec.exec {
+                commandLine(adb.get(), "devices")
+                standardOutput = devices
+            }
+            devices
+                .toString()
+                .lines()
+                .drop(1)
+                .filter { it.endsWith("\tdevice") }
+                .map { it.substringBefore('\t') }
+                .forEach { serial ->
+                    exec.exec {
+                        commandLine(
+                            adb.get(),
+                            "-s",
+                            serial,
+                            "reverse",
+                            "tcp:${port.get()}",
+                            "tcp:${port.get()}",
+                        )
+                    }
+                }
+        }
+    }
+
+// After `./gradlew installDebug`, the devices reach the local back end at once. Android Studio installs the app
+// without this task: run `adb reverse` by hand there (see README.md).
+val debugBackendUri = URI(debugBackendUrl)
+if (debugBackendUri.host in setOf("localhost", "127.0.0.1")) {
+    val reverseBackendPort =
+        tasks.register<ReverseBackendPort>("reverseBackendPort") {
+            description = "Forwards the port of the local back end from the connected devices to this computer."
+            adb.set(androidComponents.sdkComponents.adb.map { it.asFile.path })
+            port.set(debugBackendUri.port.takeIf { it != -1 } ?: 80)
+        }
+    tasks.matching { it.name == "installDebug" }.configureEach { finalizedBy(reverseBackendPort) }
+}
+
+// The API contract, downloaded once per commit of ramonage-web (see ramonage.api.commit in gradle.properties).
+val apiCommit = providers.gradleProperty("ramonage.api.commit")
+val downloadApiContract =
+    tasks.register("downloadApiContract") {
+        val commit = apiCommit
+        val output = layout.buildDirectory.file("openapi/openapi.yaml")
+        inputs.property("commit", commit)
+        outputs.file(output)
+        outputs.cacheIf { true }
+        doLast {
+            val url = "https://raw.githubusercontent.com/gbetton/ramonage-web/${commit.get()}/api/openapi.yaml"
+            output.get().asFile.apply {
+                parentFile.mkdirs()
+                writeBytes(URI(url).toURL().readBytes())
+            }
+        }
+    }
+
+openApiGenerate {
+    generatorName.set("kotlin")
+    library.set("jvm-retrofit2")
+    inputSpec.set(layout.buildDirectory.file("openapi/openapi.yaml"))
+    outputDir.set(layout.buildDirectory.dir("generated/openapi"))
+    packageName.set("com.gbetton.ramonage.api")
+    apiPackage.set("com.gbetton.ramonage.api")
+    modelPackage.set("com.gbetton.ramonage.api.model")
+    // Only the interfaces, the models and the helper they import: the HTTP client is built by the app
+    // (core/network).
+    globalProperties.set(mapOf("apis" to "", "models" to "", "supportingFiles" to "CollectionFormats.kt"))
+    configOptions.set(
+        mapOf(
+            "serializationLibrary" to "kotlinx_serialization",
+            "useCoroutines" to "true",
+            "enumPropertyNaming" to "UPPERCASE",
+            "dateLibrary" to "string",
+        ),
+    )
+    generateApiTests.set(false)
+    generateModelTests.set(false)
+    generateApiDocumentation.set(false)
+    generateModelDocumentation.set(false)
+}
+tasks.named("openApiGenerate") { dependsOn(downloadApiContract) }
+tasks.matching { it.name.startsWith("compile") && it.name.endsWith("Kotlin") }.configureEach {
+    dependsOn("openApiGenerate")
+}
+
+kover {
+    reports {
+        filters {
+            excludes {
+                // Generated code: the API client, BuildConfig and the singletons of the Compose compiler.
+                packages(
+                    "com.gbetton.ramonage.api",
+                    "com.gbetton.ramonage.api.model",
+                    "com.gbetton.ramonage.api.infrastructure",
+                )
+                classes("com.gbetton.ramonage.BuildConfig", "*ComposableSingletons*")
+                annotatedBy("androidx.compose.ui.tooling.preview.Preview")
+            }
+        }
+        variant("debug") {
+            verify {
+                rule {
+                    minBound(80)
+                }
+            }
+        }
+    }
+}
+
+dependencies {
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.ui.tooling.preview)
+    implementation(libs.compose.material3)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.kotlinx.serialization)
+    implementation(libs.okhttp)
+
+    debugImplementation(libs.compose.ui.tooling)
+    debugImplementation(libs.compose.ui.test.manifest)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+}

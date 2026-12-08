@@ -1,0 +1,17 @@
+package com.gbetton.ramonage.core.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+// The design tokens of the "Suie et braise" style of ramonage-web (frontend/src/styles/global.css).
+val Soot = Color(0xFF1C1917)
+val SootRaised = Color(0xFF292524)
+val SootBorder = Color(0xFF44403C)
+val Ember = Color(0xFFC2410C)
+val EmberBright = Color(0xFFF97316)
+val EmberLight = Color(0xFFFDBA74)
+val Stone50 = Color(0xFFFAFAF9)
+val Stone300 = Color(0xFFD6D3D1)
+val Stone400 = Color(0xFFA8A29E)
+val SuccessOnDark = Color(0xFF86EFAC)
+val AlertOnDark = Color(0xFFFECACA)
+val AlertOnDarkBackground = Color(0xFF450A0A)
