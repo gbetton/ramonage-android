@@ -136,7 +136,10 @@ tasks.register("checkReleaseBackendUrl") {
 }
 tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn("checkReleaseBackendUrl") }
 
-/** Forwards a port of each connected device to the same port of this computer, with `adb reverse`. */
+/**
+ * Forwards a port of each connected device to the same port of this computer, with `adb reverse`; only of the device
+ * named by ANDROID_SERIAL when it is set, as `installDebug` installs only there.
+ */
 abstract class ReverseBackendPort
     @Inject
     constructor(
@@ -147,6 +150,10 @@ abstract class ReverseBackendPort
 
         @get:Input
         abstract val port: Property<Int>
+
+        @get:Input
+        @get:Optional
+        abstract val serial: Property<String>
 
         @TaskAction
         fun reverse() {
@@ -161,6 +168,7 @@ abstract class ReverseBackendPort
                 .drop(1)
                 .filter { it.endsWith("\tdevice") }
                 .map { it.substringBefore('\t') }
+                .filter { !serial.isPresent || it == serial.get() }
                 .forEach { serial ->
                     exec.exec {
                         commandLine(
@@ -185,6 +193,7 @@ if (debugBackendUri.host in setOf("localhost", "127.0.0.1")) {
             description = "Forwards the port of the local back end from the connected devices to this computer."
             adb.set(androidComponents.sdkComponents.adb.map { it.asFile.path })
             port.set(debugBackendUri.port.takeIf { it != -1 } ?: 80)
+            serial.set(providers.environmentVariable("ANDROID_SERIAL"))
         }
     tasks.matching { it.name == "installDebug" }.configureEach { finalizedBy(reverseBackendPort) }
 }
