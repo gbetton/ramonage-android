@@ -1,0 +1,34 @@
+# Build outputs
+build/
+*.apk
+*.aab
+
+# Local configuration and secrets
+local.properties
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.pem
+*.key
+google-services.json
+
+# IDE
+.idea/
+*.iml
+.vscode/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# OS
+.DS_Store
+
+# Logs
+*.log
+
+# Gradle and Kotlin
+.gradle/
+.kotlin/
+!gradle/wrapper/gradle-wrapper.jar

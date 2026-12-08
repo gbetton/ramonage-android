@@ -1,0 +1,11 @@
+# Gitleaks configuration: its default rules, with the false positives below allowed.
+[extend]
+useDefault = true
+
+[[allowlists]]
+# A commit of the public ramonage-web repository, not a secret: Gitleaks takes this 40-character hexadecimal value
+# next to "api" for an API key. A properties file has no line comment for gitleaks:allow.
+description = "Commit of the API contract"
+condition = "AND"
+paths = ['''^gradle\.properties$''']
+regexes = ['''^[0-9a-f]{40}$''']
