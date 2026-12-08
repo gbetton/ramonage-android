@@ -194,4 +194,16 @@ class SignInRepositoryTest {
 
         assertFalse(cookies.hasCookies())
     }
+
+    @Test
+    fun `forgets the session the back end no longer knows, without asking it`() = runTest {
+        server.enqueue(json("""{"id":"test"}""", cookie = "SESSION=kept"))
+        val repository = repository()
+        repository.instance()
+
+        repository.forgetSession()
+
+        assertFalse(cookies.hasCookies())
+        assertEquals(1, server.requestCount)
+    }
 }

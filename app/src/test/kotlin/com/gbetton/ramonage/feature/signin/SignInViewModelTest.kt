@@ -153,4 +153,17 @@ class SignInViewModelTest {
         assertEquals(SessionState.SignedOut(), viewModel.uiState.value.session)
         coVerify { repository.signOut() }
     }
+
+    @Test
+    fun `goes back to the sign-in when the session has expired`() = runTest(dispatcher) {
+        coEvery { repository.checkSession() } returns SessionCheck.SignedIn(admin)
+        coEvery { repository.forgetSession() } returns Unit
+        val viewModel = viewModel()
+
+        viewModel.onSessionExpired()
+        advanceUntilIdle()
+
+        assertEquals(SessionState.SignedOut(SignInError.SessionExpired), viewModel.uiState.value.session)
+        coVerify { repository.forgetSession() }
+    }
 }
