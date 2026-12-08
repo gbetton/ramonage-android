@@ -12,6 +12,8 @@ change is enough. Create an issue anyway when the change needs discussion or app
 1. For a feature, a bug fix or an upgrade, pick or create an issue that describes the change. Create it from one of
    the [issue templates](.github/ISSUE_TEMPLATE) (Feature, Bug or Upgrade): they add the issue to the "Ramonage"
    project. Blank issues are disabled.
+   Work starts only on an issue whose status is "Ready" in the project: the other statuses are not ready to be worked
+   on. A new issue waits until it is moved to "Ready".
 2. Create a branch for it from an up-to-date `main` (see [Branches](#branches)).
 3. Make small, focused commits (see [Commits](#commits)).
 4. Run the local checks with `scripts/check.sh --format`: formatting, static analysis, lint, tests, coverage and
