@@ -12,6 +12,9 @@ style:
   MagicNumber:
     # The colors of the theme are hexadecimal values, declared once as named properties.
     ignorePropertyDeclaration: true
+  UnusedImports:
+    # Off by default; ktlint does not catch every unused import either.
+    active: true
   UnusedPrivateMember:
     # Previews are only called by the IDE.
     ignoreAnnotated: ['Preview']
