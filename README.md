@@ -3,8 +3,8 @@
 Native Android app for chimney sweeping, the mobile client of the [Ramonage web app](https://github.com/gbetton/ramonage-web):
 it calls the REST API of its back end.
 
-For now, the app shows whether the back end answers (its state and version). The following features come with the
-[issues](https://github.com/gbetton/ramonage-android/issues).
+For now, the app signs an administrator in with their Google account and says whether the back end let them in. The
+following features come with the [issues](https://github.com/gbetton/ramonage-android/issues).
 
 ## Technical decisions
 
@@ -22,7 +22,9 @@ introduces it. For any decision not recorded here, propose options with their tr
 | Architecture | By feature: a screen (Compose), its `ViewModel` exposing a `StateFlow` of UI states, a repository calling the API off the main thread | The usual Android architecture, small enough for one module |
 | Dependency injection | By hand: `AppContainer`, created by `RamonageApplication`, gives the repositories to the `ViewModel` factories | No library to learn for a small app; Hilt can replace it if it grows |
 | Back end URL | Per build type, from the `ramonage.backendUrl.<buildType>` setting (`local.properties`, `-P` or `~/.gradle/gradle.properties`), into `BuildConfig.BACKEND_URL`; debug builds default to `http://localhost:8080/`, forwarded to the computer by `adb reverse` | Configured without changing code; no local address committed; the same setup for the emulator and a USB device, without the local network permission of Android 17; a release build must name its back end |
-| Theme | The "Suie et braise" style of ramonage-web (its design tokens in `core/ui/theme/Color.kt`), dark like its sign-in screen | The same look as the web app |
+| Sign-in | Credential Manager's "Sign in with Google" (`androidx.credentials`, `googleid`) gives a Google ID token, addressed to the back end's OAuth client (`ramonage.googleClientId`, as `serverClientId`); `POST /api/sign-in/google` checks it and opens the same session as the web sign-in | The account picker of the device; the back end applies the rules of the web sign-in; no password or token kept by the app |
+| Session | The back end's cookies (session and `XSRF-TOKEN`) kept by an OkHttp `CookieJar`, encrypted with AES-GCM under a key of the Android Keystore, in a file of `noBackupFilesDir`; the `XSRF-TOKEN` sent back in `X-XSRF-TOKEN` | The administrator stays signed in across launches while the back end keeps the session; the key never leaves the device; no library, as the back end encrypts with the JDK's AES/GCM |
+| Theme | The "Suie et braise" style of ramonage-web (its design tokens in `core/ui/theme/Color.kt`), dark like its sign-in screen; its fonts, Space Grotesk and Inter, bundled in `res/font` | The same look as the web app, without any request to Google Fonts |
 | Formatting | ktlint through Spotless | Same as ramonage-web |
 | Static analysis | detekt and Android Lint, warnings as errors | Catches code smells and Android mistakes early |
 | Tests | JUnit 4, MockK, kotlinx-coroutines-test, OkHttp MockWebServer; Compose UI tests run on the JVM with Robolectric | Robolectric needs no emulator: the UI tests run with `./gradlew test`, locally and in CI |
@@ -42,6 +44,15 @@ Details:
   shows its own message for each error; no response body is shown or logged, as it could hold personal data.
 - **Threads:** repositories switch to `Dispatchers.IO` (injected, so tests replace it) and `ViewModel`s start the
   calls in `viewModelScope`; each screen state has an explicit loading, success and failure case.
+- **Sign-in:** at start, the app asks `GET /api/instance` (the badge, and the CSRF cookie that signing in needs), and
+  `GET /api/me` if a session is kept: the back end keeps a session for 30 minutes without requests, and forgets
+  them all when it restarts. "Se déconnecter" calls `POST /api/logout` and forgets the cookies even when the back
+  end cannot be reached. `CredentialManagerGoogleAccounts` and `KeystoreCookieCipher` call system services that do
+  not exist on the JVM: they are left out of the coverage, and the tests replace them through their interfaces.
+- **Fonts:** variable fonts from [google/fonts](https://github.com/google/fonts), reduced to the Latin characters
+  with fontTools (Inter at its text optical size), under the SIL Open Font License: see
+  [`third_party/fonts/`](third_party/fonts/). The "Sign in with Google" button keeps Roboto, as Google's branding
+  guidelines require.
 - **Java:** Gradle and the Android build run on JDK 17 or later; the tests run on JDK 21, which Robolectric requires
   for API 37, downloaded by Gradle (foojay toolchain resolver) when it is not installed.
 
@@ -51,11 +62,13 @@ Details:
 app/                         the Android app (Gradle module :app), package com.gbetton.ramonage
   src/main/kotlin/
     AppContainer.kt          the objects shared by the screens
-    core/network/            HTTP client and error handling of the API
+    core/network/            HTTP client, error handling and CSRF token of the API
+    core/session/            the session cookies, kept encrypted
     core/ui/theme/           colors and Material theme
     feature/<name>/          one folder per feature: screen, ViewModel, repository
   src/test/kotlin/           unit and UI tests (Robolectric), mirroring src/main
   src/debug/                 settings of debug builds only (plain HTTP for the local back end)
+third_party/fonts/           licenses of the bundled fonts
 config/detekt/               detekt rules on top of the defaults
 gradle/libs.versions.toml    versions of the dependencies and plugins
 scripts/                     local checks, also run by CI
@@ -101,6 +114,29 @@ ramonage.backendUrl.debug=http://localhost:9090/
 
 Debug builds allow plain HTTP, for the local back end; release builds only allow HTTPS. A release build has no
 default back end: it fails unless `ramonage.backendUrl.release` is set.
+
+### Google sign-in
+
+The app signs in with the OAuth client of the back end's instance, the one of its `GOOGLE_CLIENT_ID`. Set its client
+ID in `local.properties`; without it, the app builds and its sign-in says that it is not configured:
+
+```properties
+# local.properties
+ramonage.googleClientId=<client ID of the back end>.apps.googleusercontent.com
+```
+
+In the same Google Cloud project, Google also needs an OAuth client of type "Android" for each package name and
+signing certificate: `com.gbetton.ramonage.debug` with the SHA-1 fingerprint of the debug keystore, given by:
+
+```sh
+keytool -J-Duser.language=en -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android | grep SHA1
+```
+
+The device needs a Google account, an administrator of the instance to be let in.
+
+When Google does not know the OAuth client (no "Android" client, or another SHA-1), Credential Manager reports it as
+if the account picker had been closed, and the app shows no error. The log tells:
+`adb logcat -s GoogleSignIn` shows the type and message Credential Manager gave.
 
 ### Build, install and run
 
