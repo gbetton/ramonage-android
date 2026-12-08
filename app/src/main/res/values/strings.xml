@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ramonage</string>
+    <string name="app_title">Ramonage Gestion</string>
+
+    <string name="status_title">Serveur Ramonage</string>
+    <string name="status_loading">Connexion au serveur…</string>
+    <string name="status_reachable">Joignable</string>
+    <string name="status_version">Version %1$s</string>
+    <string name="status_unreachable">Injoignable</string>
+    <string name="status_error_network">Le serveur ne répond pas. Vérifiez qu\'il est démarré et que l\'adresse configurée est la bonne.</string>
+    <string name="status_error_http">Le serveur a répondu par une erreur (code %1$d).</string>
+    <string name="status_error_invalid_response">La réponse du serveur est illisible.</string>
+    <string name="status_retry">Réessayer</string>
+</resources>

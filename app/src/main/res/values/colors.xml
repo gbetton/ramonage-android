@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Colors used outside Compose (window, launcher icon); Compose has its own in core/ui/theme/Color.kt. -->
+    <color name="soot">#1C1917</color>
+    <color name="ember_bright">#F97316</color>
+</resources>

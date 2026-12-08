@@ -1,0 +1,17 @@
+# Overrides on top of detekt's default configuration (buildUponDefaultConfig = true).
+# Keep this file small: only deviate from defaults with a reason.
+
+naming:
+  FunctionNaming:
+    # Composable functions are named like types, as the Compose guidelines require.
+    ignoreAnnotated: ['Composable']
+
+style:
+  MaxLineLength:
+    maxLineLength: 120
+  MagicNumber:
+    # The colors of the theme are hexadecimal values, declared once as named properties.
+    ignorePropertyDeclaration: true
+  UnusedPrivateMember:
+    # Previews are only called by the IDE.
+    ignoreAnnotated: ['Preview']
