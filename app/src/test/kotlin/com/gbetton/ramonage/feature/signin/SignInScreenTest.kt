@@ -19,7 +19,6 @@ class SignInScreenTest {
     val compose = createComposeRule()
 
     private var signIns = 0
-    private var signOuts = 0
 
     private fun show(session: SessionState, instance: Instance? = Instance.TEST) {
         compose.setContent {
@@ -27,7 +26,6 @@ class SignInScreenTest {
                 SignInContent(
                     state = SignInUiState(instance, session),
                     onSignIn = { signIns++ },
-                    onSignOut = { signOuts++ },
                 )
             }
         }
@@ -71,14 +69,11 @@ class SignInScreenTest {
     }
 
     @Test
-    fun `shows the administrator signed in, and signs out`() {
-        show(SessionState.SignedIn(SignedInAdmin("admin@example.com", "Alex Bernard")))
+    fun `asks to sign in again when the session has expired`() {
+        show(SessionState.SignedOut(SignInError.SessionExpired))
 
-        showsText("Connecté")
-        showsText("Alex Bernard")
-        showsText("admin@example.com")
-        compose.onNodeWithText("Se déconnecter").performClick()
-        assertEquals(1, signOuts)
+        showsText("Session expirée")
+        showsText("Votre session a expiré. Reconnectez-vous.")
     }
 
     @Test

@@ -25,6 +25,50 @@
     <string name="sign_in_failed_google_unavailable">Le serveur n\'a pas pu joindre Google pour vérifier la connexion. Réessayez.</string>
     <string name="sign_in_failed_http">Le serveur a répondu par une erreur (code %1$d).</string>
     <string name="sign_in_failed_invalid_response">La réponse du serveur est illisible.</string>
-    <string name="signed_in">Connecté</string>
     <string name="sign_out">Se déconnecter</string>
+    <!-- The bottom bar. -->
+    <string name="tab_customers">Clients</string>
+    <string name="tab_settings">Configuration</string>
+
+    <!-- The same words as the customer pages of ramonage-web. -->
+    <string name="customers_title">Clients</string>
+    <string name="customers_empty">Aucun client pour le moment.</string>
+    <string name="customers_error_title">Liste indisponible</string>
+    <string name="customers_error_network">La liste des clients n\'a pas pu être chargée. Le serveur ne répond pas.</string>
+    <string name="customers_error_http">La liste des clients n\'a pas pu être chargée. Le serveur a répondu par une erreur (code %1$d).</string>
+    <string name="customers_error_invalid_response">La liste des clients n\'a pas pu être chargée. La réponse du serveur est illisible.</string>
+    <string name="retry">Réessayer</string>
+    <string name="customer_no_appliance">Appareils non renseignés</string>
+    <string name="back">Retour</string>
+    <string name="customer_contact">Coordonnées</string>
+    <string name="customer_phone">Téléphone</string>
+    <string name="customer_email">E-mail</string>
+    <string name="customer_address">Adresse</string>
+    <string name="customer_installation">Installation</string>
+    <string name="customer_inserts">Inserts</string>
+    <string name="customer_heating_systems">Chauffage</string>
+    <string name="customer_flue_pipe">Tuyau de raccordement</string>
+    <string name="customer_notes">Notes</string>
+    <!-- A field left empty. -->
+    <string name="customer_missing">—</string>
+    <string name="yes">Oui</string>
+    <string name="no">Non</string>
+    <string name="insert_wood">Bois</string>
+    <string name="insert_gas">Gaz</string>
+    <string name="insert_oil">Mazout</string>
+    <string name="heating_wood_stove">Poêle à bois</string>
+    <string name="heating_insert">Insert</string>
+    <string name="heating_open_fireplace">Cheminée ouverte</string>
+    <string name="heating_oil_stove">Poêle à mazout</string>
+    <string name="heating_oil_boiler">Chaudière à mazout</string>
+    <string name="heating_range_cooker">Fourneau</string>
+    <string name="heating_cesa">CESA system</string>
+
+    <string name="settings_title">Configuration</string>
+    <string name="settings_account_and_app">Compte et application</string>
+    <string name="settings_version">Version</string>
+    <!-- The version name, then the version code. -->
+    <string name="settings_version_value">%1$s (%2$d)</string>
+    <string name="session_expired_title">Session expirée</string>
+    <string name="session_expired_text">Votre session a expiré. Reconnectez-vous.</string>
 </resources>

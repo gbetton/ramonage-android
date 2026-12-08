@@ -98,6 +98,9 @@ class SignInRepository(
         cookies.clear()
     }
 
+    /** Forgets the session on the device, once the back end no longer knows it. */
+    suspend fun forgetSession() = withContext(ioDispatcher) { cookies.clear() }
+
     private companion object {
         const val UNAUTHORIZED = 401
         const val FORBIDDEN = 403

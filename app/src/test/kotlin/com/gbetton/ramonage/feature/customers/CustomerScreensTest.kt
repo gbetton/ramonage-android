@@ -1,0 +1,204 @@
+package com.gbetton.ramonage.feature.customers
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.gbetton.ramonage.api.model.HeatingSystemType
+import com.gbetton.ramonage.api.model.InsertType
+import com.gbetton.ramonage.core.network.ApiError
+import com.gbetton.ramonage.core.ui.theme.RamonageTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class CustomerScreensTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private var refreshes = 0
+    private var opened: String? = null
+    private var backs = 0
+
+    private val camille = customer()
+    private val perrin =
+        customer().copy(
+            id = "p",
+            firstName = null,
+            lastName = "Perrin",
+            email = null,
+            address = "27 Route d'Albertville 74210 Faverges",
+            notes = null,
+            inserts = emptyList(),
+            heatingSystems = emptyList(),
+            fluePipe = false,
+        )
+
+    private fun showList(state: CustomersUiState) = compose.setContent {
+        RamonageTheme { CustomerListContent(state, onRefresh = { refreshes++ }, onOpen = { opened = it }) }
+    }
+
+    private fun showDetails(id: String, state: CustomersUiState) = compose.setContent {
+        RamonageTheme { CustomerDetailContent(id, state, onRefresh = { refreshes++ }, onBack = { backs++ }) }
+    }
+
+    // The screens scroll: on a small screen, the last cards are below the fold.
+    // The lists scroll: on a small screen, the last cards are below the fold.
+    private fun shows(text: String) {
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
+        compose.onNodeWithText(text).assertIsDisplayed()
+    }
+
+    // The titles above the lists do not scroll.
+    private fun showsTitle(text: String) = compose.onNodeWithText(text).assertIsDisplayed()
+
+    @Test
+    fun `shows each customer with its name, address and appliances, and opens it`() {
+        showList(CustomersUiState(customers = listOf(camille, perrin)))
+
+        showsTitle("Clients")
+        showsTitle("2")
+        shows("DURAND Camille")
+        shows("12 Rue des Lilas 74000 Annecy")
+        shows("Bois")
+        shows("Poêle à bois")
+        shows("Insert")
+        shows("PERRIN")
+        shows("Appareils non renseignés")
+        compose.onNodeWithText("DURAND Camille").performClick()
+        assertEquals(camille.id, opened)
+    }
+
+    @Test
+    fun `names every insert type and heating system`() {
+        showList(
+            CustomersUiState(
+                customers =
+                listOf(customer().copy(inserts = InsertType.entries, heatingSystems = HeatingSystemType.entries)),
+            ),
+        )
+
+        listOf(
+            "Bois",
+            "Gaz",
+            "Mazout",
+            "Poêle à bois",
+            "Insert",
+            "Cheminée ouverte",
+            "Poêle à mazout",
+            "Chaudière à mazout",
+            "Fourneau",
+            "CESA system",
+        ).forEach { compose.onNodeWithText(it).assertExists() }
+    }
+
+    @Test
+    fun `waits for the first load`() {
+        showList(CustomersUiState(loading = true))
+
+        compose.onNodeWithText("Aucun client pour le moment.").assertDoesNotExist()
+    }
+
+    @Test
+    fun `says when there is no customer`() {
+        showList(CustomersUiState(customers = emptyList()))
+
+        shows("Aucun client pour le moment.")
+    }
+
+    @Test
+    fun `explains why the list could not be loaded, and tries again`() {
+        showList(CustomersUiState(error = ApiError.Network))
+
+        shows("Liste indisponible")
+        shows("La liste des clients n'a pas pu être chargée. Le serveur ne répond pas.")
+        compose.onNodeWithText("Réessayer").performClick()
+        assertEquals(1, refreshes)
+    }
+
+    @Test
+    fun `explains each load failure`() {
+        var state by mutableStateOf(CustomersUiState(error = ApiError.Http(500)))
+        compose.setContent { RamonageTheme { CustomerListContent(state, onRefresh = {}, onOpen = {}) } }
+
+        shows("La liste des clients n'a pas pu être chargée. Le serveur a répondu par une erreur (code 500).")
+        state = CustomersUiState(customers = listOf(camille), error = ApiError.InvalidResponse)
+        shows("La liste des clients n'a pas pu être chargée. La réponse du serveur est illisible.")
+        shows("DURAND Camille")
+    }
+
+    @Test
+    fun `shows the details of a customer, and goes back`() {
+        showDetails(camille.id, CustomersUiState(customers = listOf(camille)))
+
+        showsTitle("Camille Durand")
+        shows("Coordonnées")
+        shows("06 12 34 56 78")
+        shows("camille.durand@example.com")
+        shows("12 Rue des Lilas 74000 Annecy")
+        shows("Installation")
+        shows("Bois")
+        shows("Poêle à bois")
+        shows("Tuyau de raccordement")
+        shows("Oui")
+        shows("Notes")
+        shows("Accès par le portail arrière, chien dans le jardin.")
+        compose.onNodeWithContentDescription("Retour").performClick()
+        assertEquals(1, backs)
+    }
+
+    @Test
+    fun `marks the empty fields of a customer`() {
+        showDetails(perrin.id, CustomersUiState(customers = listOf(perrin)))
+
+        showsTitle("Perrin")
+        shows("Non")
+        assertEquals(3, compose.onAllNodesWithText("—").fetchSemanticsNodes().size)
+        compose.onNodeWithText("Notes").assertDoesNotExist()
+    }
+
+    @Test
+    fun `explains why the customers could not be loaded on the details, and tries again`() {
+        showDetails(camille.id, CustomersUiState(error = ApiError.Network))
+
+        shows("Liste indisponible")
+        compose.onNodeWithText("Réessayer").performClick()
+        assertEquals(1, refreshes)
+        assertEquals(0, backs)
+    }
+
+    @Test
+    fun `keeps the details shown when a refresh fails`() {
+        showDetails(camille.id, CustomersUiState(customers = listOf(camille), error = ApiError.Network))
+
+        shows("Liste indisponible")
+        shows("Coordonnées")
+    }
+
+    @Test
+    fun `goes back to the list when the customer no longer exists`() {
+        showDetails("gone", CustomersUiState(customers = listOf(camille)))
+
+        compose.waitForIdle()
+        assertEquals(1, backs)
+    }
+
+    @Test
+    fun `waits for the customers before looking the customer up`() {
+        showDetails(camille.id, CustomersUiState(loading = true))
+
+        compose.waitForIdle()
+        assertEquals(0, backs)
+    }
+}

@@ -28,6 +28,9 @@ sealed interface SignInError {
 
     data object NotConfigured : SignInError
 
+    /** The back end no longer knows the session, after its 30 minutes without request or a restart. */
+    data object SessionExpired : SignInError
+
     data class Server(val error: ApiError) : SignInError
 }
 
@@ -87,6 +90,14 @@ class SignInViewModel(private val repository: SignInRepository, private val goog
             GoogleIdToken.Failed -> setSession(SessionState.SignedOut(SignInError.GoogleFailed))
 
             GoogleIdToken.NotConfigured -> setSession(SessionState.SignedOut(SignInError.NotConfigured))
+        }
+    }
+
+    /** Back to the sign-in, when a screen finds that the back end no longer knows the session. */
+    fun onSessionExpired() {
+        viewModelScope.launch {
+            repository.forgetSession()
+            setSession(SessionState.SignedOut(SignInError.SessionExpired))
         }
     }
 
