@@ -1,17 +1,38 @@
 package com.gbetton.ramonage
 
-import com.gbetton.ramonage.api.StatusApi
+import com.gbetton.ramonage.api.InstanceApi
+import com.gbetton.ramonage.api.SessionApi
+import com.gbetton.ramonage.api.SignInApi
+import com.gbetton.ramonage.api.SignOutApi
 import com.gbetton.ramonage.core.network.ApiClient
-import com.gbetton.ramonage.feature.status.StatusRepository
+import com.gbetton.ramonage.core.session.SessionCookieJar
+import com.gbetton.ramonage.feature.signin.CredentialManagerGoogleAccounts
+import com.gbetton.ramonage.feature.signin.GoogleAccounts
+import com.gbetton.ramonage.feature.signin.SignInRepository
+import retrofit2.Retrofit
 
 /**
  * Creates the objects shared by the screens, by hand: the app is small enough not to need a dependency injection
  * library.
  *
  * @param backendUrl the root URL of the Ramonage back end, ending with a slash.
+ * @param cookies the cookies of the back end, kept across launches.
+ * @param googleAccounts gives the Google ID tokens to sign in with.
  */
-class AppContainer(backendUrl: String) {
-    private val retrofit by lazy { ApiClient.create(backendUrl) }
+class AppContainer(
+    backendUrl: String,
+    private val cookies: SessionCookieJar,
+    val googleAccounts: GoogleAccounts = CredentialManagerGoogleAccounts(BuildConfig.GOOGLE_CLIENT_ID),
+) {
+    private val retrofit: Retrofit by lazy { ApiClient.create(backendUrl, cookies) }
 
-    val statusRepository: StatusRepository by lazy { StatusRepository(retrofit.create(StatusApi::class.java)) }
+    val signInRepository: SignInRepository by lazy {
+        SignInRepository(
+            instanceApi = retrofit.create(InstanceApi::class.java),
+            sessionApi = retrofit.create(SessionApi::class.java),
+            signInApi = retrofit.create(SignInApi::class.java),
+            signOutApi = retrofit.create(SignOutApi::class.java),
+            cookies = cookies,
+        )
+    }
 }

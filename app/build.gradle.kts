@@ -37,6 +37,11 @@ fun backendUrl(buildType: String): String? =
 // without the ACCESS_LOCAL_NETWORK runtime permission, but not the device's own localhost.
 val debugBackendUrl = backendUrl("debug") ?: "http://localhost:8080/"
 
+// The OAuth client ID of the back end's instance, given to Google as serverClientId: Google addresses the ID token
+// to it, and the back end accepts only such tokens. Set per machine, like the back end's GOOGLE_CLIENT_ID; without
+// it the app builds, and its sign-in says that it is not configured.
+val googleClientId = setting("ramonage.googleClientId")?.trim().orEmpty()
+
 // No default: a release build must name its back end, so that it can never reach a local one by mistake.
 val releaseBackendUrl = backendUrl("release")
 
@@ -56,6 +61,7 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+        buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$googleClientId\"")
     }
 
     buildTypes {
@@ -242,9 +248,12 @@ kover {
                 )
                 classes("com.gbetton.ramonage.BuildConfig", "*ComposableSingletons*")
                 annotatedBy("androidx.compose.ui.tooling.preview.Preview")
-                // It calls the Android Keystore, which does not exist on the JVM: it is tried on a device, and the
-                // tests replace it through its interface.
-                classes("com.gbetton.ramonage.core.session.KeystoreCookieCipher")
+                // They call system services that do not exist on the JVM (Credential Manager, Android Keystore):
+                // they are tried on a device, and the tests replace them through their interfaces.
+                classes(
+                    "com.gbetton.ramonage.feature.signin.CredentialManagerGoogleAccounts",
+                    "com.gbetton.ramonage.core.session.KeystoreCookieCipher",
+                )
             }
         }
         variant("debug") {
@@ -266,6 +275,9 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.retrofit)

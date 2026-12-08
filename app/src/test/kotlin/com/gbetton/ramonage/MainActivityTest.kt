@@ -14,8 +14,8 @@ class MainActivityTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun `starts on the state of the back end`() {
+    fun `starts on the sign-in`() {
         compose.onNodeWithText("Ramonage Gestion").assertIsDisplayed()
-        compose.onNodeWithText("Serveur Ramonage").assertIsDisplayed()
+        compose.onNodeWithText("Bienvenue").assertIsDisplayed()
     }
 }

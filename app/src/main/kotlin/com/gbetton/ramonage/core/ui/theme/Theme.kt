@@ -23,5 +23,5 @@ private val SootAndEmber =
 /** The "Suie et braise" style of ramonage-web, dark like its sign-in screen. */
 @Composable
 fun RamonageTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = SootAndEmber, content = content)
+    MaterialTheme(colorScheme = SootAndEmber, typography = RamonageTypography, content = content)
 }
