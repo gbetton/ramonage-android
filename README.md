@@ -93,7 +93,8 @@ by `adb reverse`, on the emulator and on a device connected by USB alike. Androi
 the local network, such as `10.0.2.2` (the computer seen from the emulator), without the `ACCESS_LOCAL_NETWORK`
 runtime permission; the device's localhost needs none.
 
-- `./gradlew :app:installDebug` forwards the port of every connected device after installing the app
+- `./gradlew :app:installDebug` forwards the port of every connected device after installing the app, or only of
+  the device named by `ANDROID_SERIAL` when it is set
   (task `reverseBackendPort`).
 - From Android Studio, or after reconnecting a device or restarting the emulator, forward it by hand:
   ```sh
