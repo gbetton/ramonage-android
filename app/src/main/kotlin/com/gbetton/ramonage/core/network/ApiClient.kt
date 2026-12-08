@@ -1,6 +1,7 @@
 package com.gbetton.ramonage.core.network
 
 import kotlinx.serialization.json.Json
+import okhttp3.CookieJar
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
@@ -20,16 +21,23 @@ object ApiClient {
 
     /**
      * @param backendUrl the root URL of the back end, ending with a slash; the API lives under `api/`.
+     * @param cookieJar keeps the session and CSRF cookies of the back end.
      */
-    fun create(backendUrl: String, httpClient: OkHttpClient = defaultHttpClient()): Retrofit = Retrofit
+    fun create(
+        backendUrl: String,
+        cookieJar: CookieJar = CookieJar.NO_COOKIES,
+        httpClient: OkHttpClient = defaultHttpClient(cookieJar),
+    ): Retrofit = Retrofit
         .Builder()
         .baseUrl(backendUrl + "api/")
         .client(httpClient)
         .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
         .build()
 
-    private fun defaultHttpClient(): OkHttpClient = OkHttpClient
+    private fun defaultHttpClient(cookieJar: CookieJar): OkHttpClient = OkHttpClient
         .Builder()
+        .cookieJar(cookieJar)
+        .addInterceptor(XsrfInterceptor(cookieJar))
         .connectTimeout(TIMEOUT)
         .readTimeout(TIMEOUT)
         .writeTimeout(TIMEOUT)

@@ -1,6 +1,10 @@
 package com.gbetton.ramonage.core.network
 
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import okhttp3.ResponseBody
 import retrofit2.Response
 import java.io.IOException
 
@@ -16,8 +20,12 @@ sealed interface ApiError {
     /** The back end could not be reached: no network, wrong address, server stopped or too slow. */
     data object Network : ApiError
 
-    /** The back end answered with an HTTP error status. */
-    data class Http(val code: Int) : ApiError
+    /**
+     * The back end answered with an HTTP error status.
+     *
+     * @param reason the error code the back end gives in a JSON body `{"code": ...}`, such as `not_admin`.
+     */
+    data class Http(val code: Int, val reason: String? = null) : ApiError
 
     /** The back end answered with a body that does not match the API contract. */
     data object InvalidResponse : ApiError
@@ -36,7 +44,7 @@ suspend fun <T : Any> apiCall(call: suspend () -> Response<T>): ApiResult<T> = t
     val response = call()
     val body = response.body()
     when {
-        !response.isSuccessful -> ApiResult.Failure(ApiError.Http(response.code()))
+        !response.isSuccessful -> ApiResult.Failure(ApiError.Http(response.code(), reason(response.errorBody())))
         body == null -> ApiResult.Failure(ApiError.InvalidResponse)
         else -> ApiResult.Success(body)
     }
@@ -44,4 +52,16 @@ suspend fun <T : Any> apiCall(call: suspend () -> Response<T>): ApiResult<T> = t
     ApiResult.Failure(ApiError.Network)
 } catch (_: SerializationException) {
     ApiResult.Failure(ApiError.InvalidResponse)
+}
+
+/** The `code` of an error body, which names why the back end refused; anything else in the body is ignored. */
+private fun reason(body: ResponseBody?): String? = try {
+    val json = body?.string()?.takeIf { it.isNotBlank() } ?: return null
+    ((Json.parseToJsonElement(json) as? JsonObject)?.get("code") as? JsonPrimitive)
+        ?.takeIf { it.isString }
+        ?.content
+} catch (_: SerializationException) {
+    null
+} catch (_: IOException) {
+    null
 }

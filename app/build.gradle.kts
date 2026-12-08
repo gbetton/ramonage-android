@@ -242,6 +242,9 @@ kover {
                 )
                 classes("com.gbetton.ramonage.BuildConfig", "*ComposableSingletons*")
                 annotatedBy("androidx.compose.ui.tooling.preview.Preview")
+                // It calls the Android Keystore, which does not exist on the JVM: it is tried on a device, and the
+                // tests replace it through its interface.
+                classes("com.gbetton.ramonage.core.session.KeystoreCookieCipher")
             }
         }
         variant("debug") {

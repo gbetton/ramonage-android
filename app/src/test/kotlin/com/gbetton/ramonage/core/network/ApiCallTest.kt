@@ -50,6 +50,27 @@ class ApiCallTest {
     }
 
     @Test
+    fun `gives the reason of an error body`() = runTest {
+        server.enqueue(json("""{"code":"not_admin"}""").newBuilder().code(403).build())
+
+        assertEquals(ApiResult.Failure(ApiError.Http(403, "not_admin")), apiCall { api.getStatus() })
+    }
+
+    @Test
+    fun `ignores an error body without a code`() = runTest {
+        server.enqueue(json("""{"message":"anything"}""").newBuilder().code(400).build())
+
+        assertEquals(ApiResult.Failure(ApiError.Http(400)), apiCall { api.getStatus() })
+    }
+
+    @Test
+    fun `ignores an error body that is not JSON`() = runTest {
+        server.enqueue(MockResponse.Builder().code(500).body("<html>").build())
+
+        assertEquals(ApiResult.Failure(ApiError.Http(500)), apiCall { api.getStatus() })
+    }
+
+    @Test
     fun `returns an invalid response for a body that does not match the contract`() = runTest {
         server.enqueue(json("""{"status":"DOWN"}"""))
 
