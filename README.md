@@ -128,7 +128,9 @@ application id `com.gbetton.ramonage.debug`, so it can live next to a release bu
 
 See [CONTRIBUTING.md](CONTRIBUTING.md): one branch and one pull request per change, Conventional Commits, and
 `scripts/check.sh --format` before each commit. CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the
-same checks, and the commit message check, on every pull request.
+same checks, and the commit message check, on every pull request. Claude also reviews every pull request
+([`.github/workflows/claude-review.yml`](.github/workflows/claude-review.yml)) with inline comments, which it resolves
+once fixed.
 
 Code conventions:
 
