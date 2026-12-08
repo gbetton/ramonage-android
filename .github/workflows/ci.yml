@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  commit-messages:
+    name: Commit messages (Conventional Commits)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The whole history, so that base..head can be computed.
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Test the commit message checker
+        run: scripts/check-commit-messages-test.sh
+
+      - name: Check commit messages
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: scripts/check-commit-messages.sh "$BASE_SHA" "$HEAD_SHA"
+
+  secrets:
+    name: Secrets (Gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The whole history: a secret removed by a later commit is still published.
+          fetch-depth: 0
+
+      - name: Test the secret checker
+        run: scripts/check-secrets-test.sh
+
+      - name: Check for secrets
+        run: scripts/check-secrets.sh
+
+  app:
+    name: App (format, static analysis, lint, tests, coverage, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      # Runs Gradle and the Android build; the tests get JDK 21 from the Gradle toolchain.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # The runner has the Android SDK; this installs the platform the app compiles against and accepts licenses.
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platforms;android-37.2 build-tools;36.1.0'
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Format, static analysis, lint, tests, coverage and build
+        run: ./gradlew checkAll
+
+      - name: Coverage summary
+        run: |
+          percent=$(./gradlew -q :app:koverLogDebug | sed -nE 's/^application line coverage: ([0-9.]+)%$/\1/p')
+          echo "**App coverage:** $(printf '%.1f' "$percent") % of the lines." \
+            "HTML report: \`kover/htmlDebug/index.html\` in the \`app-reports\` artifact." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-reports
+          path: |
+            build/reports/
+            app/build/reports/
+            app/build/test-results/
