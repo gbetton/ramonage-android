@@ -14,20 +14,23 @@ tests) may be made without an issue: skip the issue-related steps below.
    When you create one with `gh issue create`, follow the sections of the matching template in
    `.github/ISSUE_TEMPLATE/` and add it to the "Ramonage" project: `gh` does not apply issue forms.
    A feature's summary is a user story: "As <user>, I want to <action>, in order to <goal>".
-2. Start from an up-to-date `main`: `git fetch origin && git switch -c <type>/<n>-<short-description> origin/main`
+2. Work only on an issue whose status is "Ready" in the "Ramonage" project (CONTRIBUTING.md), even when asked for
+   "the next issue": check it live with `gh issue view <n> --json projectItems`. An issue you have just created is
+   not "Ready": tell the user, and start once they have moved it.
+3. Start from an up-to-date `main`: `git fetch origin && git switch -c <type>/<n>-<short-description> origin/main`
    (`type`: feature, fix, chore, docs, refactor, test; drop `<n>-` without an issue). Never commit on `main`.
-3. Make small, focused commits. Each one must build and pass the checks on its own. Its message follows
+4. Make small, focused commits. Each one must build and pass the checks on its own. Its message follows
    [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), as detailed in CONTRIBUTING.md,
    and with an issue, its summary line ends with `(#<n>)`.
-4. Before each commit, run `scripts/check.sh --format`.
-5. Before opening a pull request that changes the app, have the user test it on an emulator or a device, against
+5. Before each commit, run `scripts/check.sh --format`.
+6. Before opening a pull request that changes the app, have the user test it on an emulator or a device, against
    the local back end, and say what to check. Open the pull request only once the user confirms it works.
-6. Rebase on `origin/main` before pushing, then open a pull request with `gh pr create` that fills in
+7. Rebase on `origin/main` before pushing, then open a pull request with `gh pr create` that fills in
    `.github/pull_request_template.md`.
-7. Review comments: never add new commits for them. Fold each change into the commit it belongs to
+8. Review comments: never add new commits for them. Fold each change into the commit it belongs to
    (`git commit --fixup=<sha>` + `git rebase -i --autosquash origin/main`), rerun the checks on every rewritten
    commit (`git rebase --exec 'scripts/check.sh' origin/main`), then `git push --force-with-lease`.
-8. Never merge a pull request yourself: the user merges it with "Rebase and merge".
+9. Never merge a pull request yourself: the user merges it with "Rebase and merge".
 
 ## API
 
