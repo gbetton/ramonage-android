@@ -235,6 +235,9 @@ openApiGenerate {
             "dateLibrary" to "string",
         ),
     )
+    // Identifiers as text, like the dates: kotlinx.serialization has no serializer for java.util.UUID.
+    typeMappings.set(mapOf("UUID" to "kotlin.String"))
+    importMappings.set(mapOf("UUID" to "kotlin.String"))
     generateApiTests.set(false)
     generateModelTests.set(false)
     generateApiDocumentation.set(false)
