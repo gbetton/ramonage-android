@@ -3,13 +3,28 @@
     <string name="app_name">Ramonage</string>
     <string name="app_title">Ramonage Gestion</string>
 
-    <string name="status_title">Serveur Ramonage</string>
-    <string name="status_loading">Connexion au serveur…</string>
-    <string name="status_reachable">Joignable</string>
-    <string name="status_version">Version %1$s</string>
-    <string name="status_unreachable">Injoignable</string>
-    <string name="status_error_network">Le serveur ne répond pas. Vérifiez qu\'il est démarré et que l\'adresse configurée est la bonne.</string>
-    <string name="status_error_http">Le serveur a répondu par une erreur (code %1$d).</string>
-    <string name="status_error_invalid_response">La réponse du serveur est illisible.</string>
-    <string name="status_retry">Réessayer</string>
+    <string name="instance_test">Instance test</string>
+    <string name="instance_production">Instance production</string>
+
+    <!-- The same words as the sign-in screen of ramonage-web. -->
+    <string name="sign_in_title">Bienvenue</string>
+    <string name="sign_in_intro">Connectez-vous avec le compte Google d\'un administrateur.</string>
+    <!-- The French label of Google's "Sign in with Google" button. -->
+    <string name="sign_in_google">Se connecter avec Google</string>
+    <string name="sign_in_footer">Accès réservé aux administrateurs du service.</string>
+    <string name="sign_in_checking">Vérification de la session…</string>
+    <string name="sign_in_signing_in">Connexion en cours…</string>
+    <string name="sign_in_access_denied_title">Accès refusé</string>
+    <string name="sign_in_access_denied_text">Ce compte n\'est pas administrateur de cette instance.</string>
+    <string name="sign_in_access_denied_text_with_account">Le compte %1$s n\'est pas administrateur de cette instance.</string>
+    <string name="sign_in_failed_title">Connexion impossible</string>
+    <string name="sign_in_failed_google">La connexion avec Google n\'a pas abouti. Réessayez.</string>
+    <string name="sign_in_failed_no_account">Aucun compte Google n\'est enregistré sur cet appareil. Ajoutez-en un dans les paramètres, puis réessayez.</string>
+    <string name="sign_in_failed_not_configured">Cette version de l\'app n\'est pas configurée pour la connexion Google.</string>
+    <string name="sign_in_failed_network">Le serveur ne répond pas. Vérifiez qu\'il est démarré et que l\'adresse configurée est la bonne.</string>
+    <string name="sign_in_failed_google_unavailable">Le serveur n\'a pas pu joindre Google pour vérifier la connexion. Réessayez.</string>
+    <string name="sign_in_failed_http">Le serveur a répondu par une erreur (code %1$d).</string>
+    <string name="sign_in_failed_invalid_response">La réponse du serveur est illisible.</string>
+    <string name="signed_in">Connecté</string>
+    <string name="sign_out">Se déconnecter</string>
 </resources>
