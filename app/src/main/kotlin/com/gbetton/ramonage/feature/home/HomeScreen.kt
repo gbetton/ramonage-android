@@ -2,6 +2,9 @@ package com.gbetton.ramonage.feature.home
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -138,13 +141,7 @@ fun HomeContent(
     Scaffold(
         bottomBar = {
             if (!inForm) {
-                BottomBar(tab) { selected ->
-                    // Each tab starts again from its own screen, as the bottom bars of Android apps do.
-                    if (backStack.toList() != listOf(selected.route)) {
-                        backStack.add(selected.route)
-                        backStack.subList(0, backStack.size - 1).clear()
-                    }
-                }
+                BottomBar(tab) { backStack.showTab(it.route) }
             }
         },
     ) { padding ->
@@ -152,6 +149,10 @@ fun HomeContent(
             backStack = backStack,
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
             onBack = { backStack.goBack() },
+            // The screens change at once, without the fade of Navigation 3, going forward or back.
+            transitionSpec = { NO_TRANSITION },
+            popTransitionSpec = { NO_TRANSITION },
+            predictivePopTransitionSpec = { NO_TRANSITION },
             entryProvider =
             entryProvider {
                 entry<CustomersRoute> {
@@ -188,9 +189,16 @@ fun HomeContent(
     }
 }
 
+/** Shows the tab of [route], starting again from its own screen, as the bottom bars of Android apps do. */
+private fun MutableList<NavKey>.showTab(route: NavKey) {
+    if (toList() != listOf(route)) {
+        add(route)
+        subList(0, size - 1).clear()
+    }
+}
+
 /**
- * Closes the screen on top, never the tab's own screen below it: a second back, during the closing animation or from
- * a double tap, is ignored.
+ * Closes the screen on top, never the tab's own screen below it: a second back, from a double tap, is ignored.
  */
 internal fun MutableList<NavKey>.goBack() {
     if (size > 1) removeAt(lastIndex)
@@ -229,3 +237,4 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
 }
 
 private const val SELECTED_TAB_ALPHA = 0.18f
+private val NO_TRANSITION = EnterTransition.None togetherWith ExitTransition.None
