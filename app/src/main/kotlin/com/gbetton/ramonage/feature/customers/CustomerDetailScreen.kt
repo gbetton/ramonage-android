@@ -61,8 +61,9 @@ fun CustomerDetailContent(
     val customer = state.customer(id)
     val onBack = actions.onBack
     val onRefresh = actions.onRefresh
-    // Deleted meanwhile: back to the list, where it no longer is.
-    val gone = state.customers != null && customer == null && !state.loading
+    // Deleted meanwhile: back to the list, where it no longer is. After a failed load, the error stays shown instead,
+    // with a way to try again.
+    val gone = state.customers != null && customer == null && !state.loading && state.error == null
     LaunchedEffect(gone) { if (gone) onBack() }
     Column(modifier = modifier.fillMaxSize()) {
         Row(
