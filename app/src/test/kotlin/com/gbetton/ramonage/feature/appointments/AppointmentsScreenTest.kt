@@ -1,7 +1,13 @@
 package com.gbetton.ramonage.feature.appointments
 
+import android.app.Application
+import android.content.Intent
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -12,6 +18,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
@@ -19,6 +26,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
@@ -28,12 +36,21 @@ class AppointmentsScreenTest {
 
     private val monday = LocalDate.of(2026, 12, 14)
     private val loads = mutableListOf<LocalDate>()
+    private val opened = mutableListOf<String>()
 
     private fun show(days: Map<LocalDate, DayUiState>) = compose.setContent {
         RamonageTheme {
-            AppointmentsContent(state = AppointmentsUiState(days), today = monday, onLoad = { loads += it })
+            AppointmentsContent(
+                state = AppointmentsUiState(days),
+                today = monday,
+                actions = AppointmentsActions(onLoad = { loads += it }, onOpenCustomer = { opened += it }),
+                messages = remember { SnackbarHostState() },
+            )
         }
     }
+
+    private fun showOne(appointment: Appointment) =
+        show(mapOf(monday to DayUiState(schedule = DaySchedule(workingHours, listOf(appointment), emptyList()))))
 
     @Test
     fun `shows today's appointments, free half hours, break and absences, and loads the day`() {
@@ -42,8 +59,10 @@ class AppointmentsScreenTest {
         compose.onNodeWithText("Aujourd'hui").assertIsDisplayed()
         compose.onNodeWithText("Lundi 14 décembre").assertIsDisplayed()
         compose.onNodeWithText("08:00 – 09:00").assertExists()
-        compose.onNodeWithText("DURAND Camille · Annecy").assertExists()
-        compose.onNodeWithText("MARTIN Élise · Talloires-Montmin").assertExists()
+        compose.onNodeWithText("DURAND Camille").assertExists()
+        compose.onNodeWithText("Annecy").assertExists()
+        compose.onNodeWithText("MARTIN Élise").assertExists()
+        compose.onNodeWithText("Talloires-Montmin").assertExists()
         compose.onNodeWithText("Libre · 09:00").assertExists()
         compose.onNodeWithText("Pause").assertExists()
         compose.onNodeWithText("Absent · 15:30 – 17:30").assertExists()
@@ -116,10 +135,54 @@ class AppointmentsScreenTest {
     @Test
     fun `keeps a short appointment tall enough for its line of text`() {
         val short = appointment("08:00", "08:15")
-        show(mapOf(monday to DayUiState(schedule = DaySchedule(workingHours, listOf(short), emptyList()))))
+        showOne(short)
 
-        compose.onNodeWithTag("appointment-${short.id}").assertHeightIsAtLeast(28.dp)
-        // On one line, after its start.
-        compose.onNodeWithText("08:00  DURAND Camille · Annecy").assertExists()
+        compose.onNodeWithTag("appointment-${short.id}").assertHeightIsAtLeast(48.dp)
+        // Its start before its customer, then its town.
+        compose.onNodeWithText("08:00  DURAND Camille").assertExists()
+        compose.onNodeWithText("Annecy").assertExists()
+    }
+
+    @Test
+    fun `calls the customer of an appointment, opens its details and the directions to its address`() {
+        showOne(appointment("08:00", "09:00"))
+        // Robolectric records the activities started, without opening them.
+        val activity = shadowOf(ApplicationProvider.getApplicationContext<Application>())
+
+        compose.onNodeWithContentDescription("Appeler Camille Durand").performClick()
+        val dial = activity.nextStartedActivity
+        assertEquals(Intent.ACTION_DIAL, dial.action)
+        assertEquals("tel:0612345678", dial.data.toString())
+
+        compose.onNodeWithContentDescription("Itinéraire vers Camille Durand").performClick()
+        val maps = activity.nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, maps.action)
+        assertEquals(
+            "https://www.google.com/maps/dir/?api=1&destination=12%20Rue%20des%20Lilas%2074000%20Annecy",
+            maps.data.toString(),
+        )
+
+        compose.onNodeWithContentDescription("Fiche de Camille Durand").performClick()
+        assertEquals(listOf("customer-Durand"), opened)
+    }
+
+    @Test
+    fun `offers no call for a customer without a phone number`() {
+        val perrin = appointment("08:00", "09:00", "Perrin", firstName = null)
+        showOne(perrin.copy(customer = perrin.customer.copy(phone = "")))
+
+        compose.onNodeWithContentDescription("Pas de numéro de téléphone pour Perrin").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Fiche de Perrin").assertIsEnabled()
+    }
+
+    @Test
+    fun `says when no app of the device can open the phone or the map`() {
+        // No app answers the intents: Robolectric then refuses to start them, as a device without a dialer does.
+        shadowOf(ApplicationProvider.getApplicationContext<Application>()).checkActivities(true)
+        showOne(appointment("08:00", "09:00"))
+
+        compose.onNodeWithContentDescription("Itinéraire vers Camille Durand").performClick()
+
+        compose.onNodeWithText("Aucune application de cet appareil ne peut ouvrir ce lien.").assertIsDisplayed()
     }
 }

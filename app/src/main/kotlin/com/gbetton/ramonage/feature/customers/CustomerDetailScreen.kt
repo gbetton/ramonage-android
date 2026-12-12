@@ -45,7 +45,9 @@ import com.gbetton.ramonage.core.ui.theme.Stone400
  * The details of a customer: buttons to call it and to open its address in Google Maps, its contact details,
  * installation and notes, and *Modifier* at the bottom. Pulled down, the customers are loaded again.
  *
- * @param id the customer shown, looked up in [state] at each load: once deleted, it goes back to the list.
+ * @param id the customer shown, looked up in [state] at each load: once deleted, it goes back to the list. A customer
+ *   not in the list yet, such as one added on the web since and opened from the agenda, is looked up again once the
+ *   customers loading meanwhile are known.
  * @param messages the messages shown above *Modifier*, such as the confirmation of a change.
  */
 @Composable
@@ -60,7 +62,7 @@ fun CustomerDetailContent(
     val onBack = actions.onBack
     val onRefresh = actions.onRefresh
     // Deleted meanwhile: back to the list, where it no longer is.
-    val gone = state.customers != null && customer == null
+    val gone = state.customers != null && customer == null && !state.loading
     LaunchedEffect(gone) { if (gone) onBack() }
     Column(modifier = modifier.fillMaxSize()) {
         Row(

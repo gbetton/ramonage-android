@@ -305,6 +305,14 @@ class CustomerScreensTest {
     }
 
     @Test
+    fun `waits for the customers loading again before looking up a customer the list does not have`() {
+        showDetails("new", CustomersUiState(customers = listOf(camille), loading = true))
+
+        compose.waitForIdle()
+        assertEquals(0, backs)
+    }
+
+    @Test
     fun `waits for the customers before looking the customer up`() {
         showDetails(camille.id, CustomersUiState(loading = true))
 

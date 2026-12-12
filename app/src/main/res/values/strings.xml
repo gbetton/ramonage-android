@@ -85,6 +85,9 @@
     <!-- An absence, from its start to its end. -->
     <string name="appointments_absent">Absent · %1$s – %2$s</string>
     <string name="appointments_absent_day">Absent toute la journée</string>
+    <!-- The buttons of an appointment, for screen readers, with the customer's name. -->
+    <string name="appointment_open_customer">Fiche de %1$s</string>
+    <string name="appointment_directions">Itinéraire vers %1$s</string>
     <string name="appointments_error_title">Rendez-vous indisponibles</string>
     <string name="appointments_error_network">Les rendez-vous n\'ont pas pu être chargés. Le serveur ne répond pas.</string>
     <string name="appointments_error_http">Les rendez-vous n\'ont pas pu être chargés. Le serveur a répondu par une erreur (code %1$d).</string>

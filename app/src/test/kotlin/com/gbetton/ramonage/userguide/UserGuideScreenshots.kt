@@ -12,6 +12,7 @@ import com.gbetton.ramonage.api.model.InsertType
 import com.gbetton.ramonage.core.network.ApiResult
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.feature.address.AddressesRepository
+import com.gbetton.ramonage.feature.appointments.AppointmentsActions
 import com.gbetton.ramonage.feature.appointments.AppointmentsContent
 import com.gbetton.ramonage.feature.appointments.AppointmentsUiState
 import com.gbetton.ramonage.feature.appointments.DayUiState
@@ -82,11 +83,12 @@ class UserGuideScreenshots {
                             form.open(sampleCustomers.firstOrNull { it.id == id })
                             CustomerFormScreen(form, isNew = id == null, onDone = onDone)
                         },
-                        appointments = {
+                        appointments = { onOpenCustomer, messages ->
                             AppointmentsContent(
                                 state = AppointmentsUiState(mapOf(MONDAY to DayUiState(schedule = sampleDay))),
                                 today = MONDAY,
-                                onLoad = {},
+                                actions = AppointmentsActions(onLoad = {}, onOpenCustomer = onOpenCustomer),
+                                messages = messages,
                             )
                         },
                     ),
