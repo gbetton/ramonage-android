@@ -1,0 +1,187 @@
+package com.gbetton.ramonage.feature.appointments
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.gbetton.ramonage.R
+import com.gbetton.ramonage.core.network.ApiError
+import com.gbetton.ramonage.core.ui.AlertCard
+import com.gbetton.ramonage.core.ui.theme.EmberBright
+import com.gbetton.ramonage.core.ui.theme.EmberLight
+import com.gbetton.ramonage.core.ui.theme.Stone300
+import com.gbetton.ramonage.core.ui.theme.Stone400
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
+
+/**
+ * The agenda, one day at a time, today first: swiping left shows the next day, swiping right the day before, as do the
+ * arrows. Each day shown is loaded again from the back end.
+ *
+ * @param today the day in France, which [state] starts from.
+ * @param onLoad loads a day again.
+ */
+@Composable
+fun AppointmentsContent(
+    state: AppointmentsUiState,
+    today: LocalDate,
+    onLoad: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val pager = rememberPagerState(initialPage = TODAY_PAGE) { PAGE_COUNT }
+    val scope = rememberCoroutineScope()
+    val dateOf = { page: Int -> today.plusDays((page - TODAY_PAGE).toLong()) }
+    LaunchedEffect(pager.settledPage, today) { onLoad(dateOf(pager.settledPage)) }
+    val show: (Int) -> Unit = { page -> scope.launch { pager.animateScrollToPage(page) } }
+    Column(modifier = modifier.fillMaxSize()) {
+        DayHeader(
+            date = dateOf(pager.currentPage),
+            today = today,
+            pager = pager,
+            onShow = show,
+        )
+        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), key = { it }) { page ->
+            val date = dateOf(page)
+            DayPage(day = state.day(date), onRetry = { onLoad(date) })
+        }
+    }
+}
+
+/** The day shown, and the arrows to the next and previous days; a way back to today from any other day. */
+@Composable
+private fun DayHeader(date: LocalDate, today: LocalDate, pager: PagerState, onShow: (Int) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 24.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = dayTitle(date, today),
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.headlineMedium,
+            )
+            Text(text = dayDate(date, today), style = MaterialTheme.typography.bodyMedium, color = Stone300)
+        }
+        if (date != today) {
+            OutlinedButton(onClick = { onShow(TODAY_PAGE) }, border = BorderStroke(1.dp, EmberBright)) {
+                Text(
+                    text = stringResource(R.string.appointments_back_to_today),
+                    color = EmberLight,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+        IconButton(onClick = { onShow(pager.currentPage - 1) }) {
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron_left),
+                contentDescription = stringResource(R.string.appointments_previous_day),
+            )
+        }
+        IconButton(onClick = { onShow(pager.currentPage + 1) }) {
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron_right),
+                contentDescription = stringResource(R.string.appointments_next_day),
+            )
+        }
+    }
+}
+
+/** A day: its agenda once loaded, a failure with a way to try again, or a wait. */
+@Composable
+private fun DayPage(day: DayUiState, onRetry: () -> Unit) {
+    val schedule = day.schedule
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        day.error?.let { AppointmentsErrorAlert(it, onRetry) }
+        when {
+            schedule != null -> {
+                if (schedule.appointments.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.appointments_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Stone400,
+                    )
+                }
+                DayGrid(schedule.segments())
+            }
+
+            day.error == null ->
+                Box(modifier = Modifier.fillMaxWidth().padding(top = 48.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+        }
+    }
+}
+
+@Composable
+private fun AppointmentsErrorAlert(error: ApiError, onRetry: () -> Unit) {
+    AlertCard(
+        title = stringResource(R.string.appointments_error_title),
+        text =
+        when (error) {
+            ApiError.Network -> stringResource(R.string.appointments_error_network)
+            ApiError.InvalidResponse -> stringResource(R.string.appointments_error_invalid_response)
+            is ApiError.Http -> stringResource(R.string.appointments_error_http, error.code)
+        },
+        action = stringResource(R.string.retry) to onRetry,
+    )
+}
+
+/** "Aujourd'hui", "Demain", "Hier", or the day of the week. */
+@Composable
+private fun dayTitle(date: LocalDate, today: LocalDate): String = when (date) {
+    today -> stringResource(R.string.appointments_today)
+    today.plusDays(1) -> stringResource(R.string.appointments_tomorrow)
+    today.minusDays(1) -> stringResource(R.string.appointments_yesterday)
+    else -> date.dayOfWeek.getDisplayName(TextStyle.FULL, FRENCH).replaceFirstChar { it.uppercase(FRENCH) }
+}
+
+/** "Lundi 14 décembre" under a relative title, "14 décembre" under a day of the week; with the year if not this one. */
+private fun dayDate(date: LocalDate, today: LocalDate): String {
+    val pattern = if (date.year == today.year) "d MMMM" else "d MMMM yyyy"
+    val text = date.format(DateTimeFormatter.ofPattern(pattern, FRENCH))
+    val relative = date in today.minusDays(1)..today.plusDays(1)
+    return if (relative) {
+        "${date.dayOfWeek.getDisplayName(TextStyle.FULL, FRENCH).replaceFirstChar { it.uppercase(FRENCH) }} $text"
+    } else {
+        text
+    }
+}
+
+private val FRENCH = Locale.FRENCH
+
+/** Days enough each way for years of agenda, the page of today in the middle. */
+private const val PAGE_COUNT = 20_001
+private const val TODAY_PAGE = PAGE_COUNT / 2

@@ -1,14 +1,18 @@
 package com.gbetton.ramonage
 
+import com.gbetton.ramonage.api.AbsencesApi
 import com.gbetton.ramonage.api.AddressesApi
+import com.gbetton.ramonage.api.AppointmentsApi
 import com.gbetton.ramonage.api.CustomersApi
 import com.gbetton.ramonage.api.InstanceApi
 import com.gbetton.ramonage.api.SessionApi
 import com.gbetton.ramonage.api.SignInApi
 import com.gbetton.ramonage.api.SignOutApi
+import com.gbetton.ramonage.api.WorkingHoursApi
 import com.gbetton.ramonage.core.network.ApiClient
 import com.gbetton.ramonage.core.session.SessionCookieJar
 import com.gbetton.ramonage.feature.address.AddressesRepository
+import com.gbetton.ramonage.feature.appointments.AppointmentsRepository
 import com.gbetton.ramonage.feature.customers.CustomersRepository
 import com.gbetton.ramonage.feature.signin.CredentialManagerGoogleAccounts
 import com.gbetton.ramonage.feature.signin.GoogleAccounts
@@ -46,5 +50,13 @@ class AppContainer(
 
     val addressesRepository: AddressesRepository by lazy {
         AddressesRepository(retrofit.create(AddressesApi::class.java))
+    }
+
+    val appointmentsRepository: AppointmentsRepository by lazy {
+        AppointmentsRepository(
+            appointmentsApi = retrofit.create(AppointmentsApi::class.java),
+            workingHoursApi = retrofit.create(WorkingHoursApi::class.java),
+            absencesApi = retrofit.create(AbsencesApi::class.java),
+        )
     }
 }

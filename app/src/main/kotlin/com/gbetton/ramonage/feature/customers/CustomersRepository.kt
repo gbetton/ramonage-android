@@ -35,7 +35,11 @@ data class Customer(
 
 /** "DURAND Camille": the name as the list is sorted, the last name standing out. */
 val Customer.sortName: String
-    get() = listOfNotNull(lastName.uppercase(), firstName?.takeIf { it.isNotBlank() }).joinToString(" ")
+    get() = sortName(lastName, firstName)
+
+/** "DURAND Camille": a customer's name as the app shows it, in the list and in the agenda. */
+fun sortName(lastName: String, firstName: String?): String =
+    listOfNotNull(lastName.uppercase(), firstName?.takeIf { it.isNotBlank() }).joinToString(" ")
 
 /** "Camille Durand": the name as it is said. */
 val Customer.fullName: String
