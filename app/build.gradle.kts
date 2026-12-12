@@ -235,6 +235,9 @@ openApiGenerate {
             "dateLibrary" to "string",
         ),
     )
+    // Identifiers as text, like the dates: kotlinx.serialization has no serializer for java.util.UUID.
+    typeMappings.set(mapOf("UUID" to "kotlin.String"))
+    importMappings.set(mapOf("UUID" to "kotlin.String"))
     generateApiTests.set(false)
     generateModelTests.set(false)
     generateApiDocumentation.set(false)
@@ -280,6 +283,8 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.tooling.preview)

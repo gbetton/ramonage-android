@@ -1,0 +1,18 @@
+package com.gbetton.ramonage.feature.customers
+
+import com.gbetton.ramonage.api.model.HeatingSystemType
+import com.gbetton.ramonage.api.model.InsertType
+
+/** A made-up customer, with every field filled: change some with `copy`. */
+fun customer() = Customer(
+    id = "6f1c1a52-0f5e-4c3e-9a57-7c1f2a0b3d4e",
+    firstName = "Camille",
+    lastName = "Durand",
+    phone = "06 12 34 56 78",
+    email = "camille.durand@example.com",
+    address = "12 Rue des Lilas 74000 Annecy",
+    notes = "Accès par le portail arrière, chien dans le jardin.",
+    inserts = listOf(InsertType.WOOD),
+    heatingSystems = listOf(HeatingSystemType.WOOD_STOVE, HeatingSystemType.INSERT),
+    fluePipe = true,
+)

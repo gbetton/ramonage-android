@@ -31,7 +31,11 @@ private val default = Typography()
 val RamonageTypography =
     Typography(
         headlineMedium = TextStyle(fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 28.sp),
+        // The title of a screen.
+        headlineSmall = TextStyle(fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold, fontSize = 26.sp),
         titleLarge = TextStyle(fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 24.sp),
+        // The title of a card.
+        titleSmall = TextStyle(fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold, fontSize = 15.sp),
         bodyLarge = default.bodyLarge.copy(fontFamily = Inter, fontSize = 15.sp, lineHeight = 23.sp),
         bodyMedium = default.bodyMedium.copy(fontFamily = Inter),
         bodySmall = default.bodySmall.copy(fontFamily = Inter, fontSize = 13.sp),
