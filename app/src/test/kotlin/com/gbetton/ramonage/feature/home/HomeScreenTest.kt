@@ -5,6 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -15,6 +16,7 @@ import com.gbetton.ramonage.feature.customers.callbacks
 import com.gbetton.ramonage.feature.customers.customer
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -35,13 +37,17 @@ class HomeScreenTest {
                 admin = SignedInAdmin("admin@example.com", "Alex Bernard"),
                 callbacks = callbacks(),
                 onSignOut = { signOuts++ },
-                customerForm = { id, onDone ->
-                    Column {
-                        Text("Formulaire ${id ?: "nouveau"}")
-                        TextButton(onClick = { onDone(null) }) { Text("Annuler") }
-                        TextButton(onClick = { onDone(customer()) }) { Text("Valider") }
-                    }
-                },
+                screens =
+                HomeScreens(
+                    customerForm = { id, onDone ->
+                        Column {
+                            Text("Formulaire ${id ?: "nouveau"}")
+                            TextButton(onClick = { onDone(null) }) { Text("Annuler") }
+                            TextButton(onClick = { onDone(customer()) }) { Text("Valider") }
+                        }
+                    },
+                    appointments = { Text("Agenda") },
+                ),
             )
         }
     }
@@ -121,5 +127,19 @@ class HomeScreenTest {
         compose.onNodeWithText("Clients", useUnmergedTree = true).performClick()
 
         compose.onNodeWithText("DURAND Camille").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows the agenda from the Rendez-vous tab, between the customers and the configuration`() {
+        // The tab's label: the lowest of the texts, under a screen title that may say the same.
+        val left = { label: String ->
+            compose.onAllNodesWithText(label, useUnmergedTree = true).fetchSemanticsNodes()
+                .maxBy { it.boundsInRoot.top }.boundsInRoot.left
+        }
+        assertTrue(left("Clients") < left("Rendez-vous") && left("Rendez-vous") < left("Configuration"))
+
+        compose.onNodeWithText("Rendez-vous", useUnmergedTree = true).performClick()
+
+        compose.onNodeWithText("Agenda").assertIsDisplayed()
     }
 }

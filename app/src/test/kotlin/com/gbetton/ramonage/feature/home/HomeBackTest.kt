@@ -41,12 +41,16 @@ class HomeBackTest {
                     callbacks = callbacks(),
                     admin = SignedInAdmin("admin@example.com", "Alex Bernard"),
                     onSignOut = {},
-                    customerForm = { _, _ ->
-                        var asked by remember { mutableStateOf(false) }
-                        // As the real form does after a change: the back gesture asks first.
-                        BackHandler { asked = true }
-                        Text(if (asked) "Question" else "Formulaire")
-                    },
+                    screens =
+                    HomeScreens(
+                        customerForm = { _, _ ->
+                            var asked by remember { mutableStateOf(false) }
+                            // As the real form does after a change: the back gesture asks first.
+                            BackHandler { asked = true }
+                            Text(if (asked) "Question" else "Formulaire")
+                        },
+                        appointments = {},
+                    ),
                 )
             }
         }

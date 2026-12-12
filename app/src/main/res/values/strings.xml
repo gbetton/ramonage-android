@@ -28,6 +28,7 @@
     <string name="sign_out">Se déconnecter</string>
     <!-- The bottom bar. -->
     <string name="tab_customers">Clients</string>
+    <string name="tab_appointments">Rendez-vous</string>
     <string name="tab_settings">Configuration</string>
 
     <!-- The same words as the customer pages of ramonage-web. -->
