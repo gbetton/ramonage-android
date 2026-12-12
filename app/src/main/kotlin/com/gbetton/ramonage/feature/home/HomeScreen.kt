@@ -3,6 +3,7 @@ package com.gbetton.ramonage.feature.home
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -11,13 +12,13 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -34,8 +35,10 @@ import com.gbetton.ramonage.R
 import com.gbetton.ramonage.core.ui.theme.EmberBright
 import com.gbetton.ramonage.core.ui.theme.Stone400
 import com.gbetton.ramonage.core.ui.theme.Stone50
+import com.gbetton.ramonage.feature.customers.Customer
+import com.gbetton.ramonage.feature.customers.CustomerDetailActions
 import com.gbetton.ramonage.feature.customers.CustomerDetailContent
-import com.gbetton.ramonage.feature.customers.CustomerFormSheet
+import com.gbetton.ramonage.feature.customers.CustomerFormScreen
 import com.gbetton.ramonage.feature.customers.CustomerFormViewModel
 import com.gbetton.ramonage.feature.customers.CustomerListContent
 import com.gbetton.ramonage.feature.customers.CustomersCallbacks
@@ -43,6 +46,7 @@ import com.gbetton.ramonage.feature.customers.CustomersUiState
 import com.gbetton.ramonage.feature.customers.CustomersViewModel
 import com.gbetton.ramonage.feature.settings.SettingsContent
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -50,6 +54,10 @@ data object CustomersRoute : NavKey
 
 @Serializable
 data class CustomerRoute(val id: String) : NavKey
+
+/** The form of the customer [id], or of a new customer when null. */
+@Serializable
+data class CustomerFormRoute(val id: String?) : NavKey
 
 @Serializable
 data object SettingsRoute : NavKey
@@ -79,7 +87,7 @@ fun HomeScreen(
     val formState by form.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(state.sessionExpired, formState.sessionExpired) {
         if (state.sessionExpired || formState.sessionExpired) {
-            form.reset()
+            form.close()
             onSessionExpired()
         }
     }
@@ -88,10 +96,25 @@ fun HomeScreen(
         callbacks = customers,
         admin = admin,
         onSignOut = {
-            form.reset()
+            form.close()
             onSignOut()
         },
-        addCustomer = { close -> CustomerFormSheet(form, onSaved = customers::onCustomerAdded, onClose = close) },
+        customerForm = { id, onDone ->
+            val customer = id?.let(state::customer)
+            // Opened again after a rotation, the form keeps what was typed; a customer deleted meanwhile closes it.
+            LaunchedEffect(id, customer == null) { if (id == null || customer != null) form.open(customer) }
+            val gone = id != null && state.customers != null && customer == null
+            LaunchedEffect(gone) { if (gone) onDone(null) }
+            CustomerFormScreen(
+                viewModel = form,
+                isNew = id == null,
+                onDone = { saved ->
+                    saved?.let { customers.onCustomerSaved(it, isNew = id == null) }
+                    form.close()
+                    onDone(saved)
+                },
+            )
+        },
     )
 }
 
@@ -102,26 +125,32 @@ fun HomeContent(
     callbacks: CustomersCallbacks,
     admin: SignedInAdmin,
     onSignOut: () -> Unit,
-    addCustomer: @Composable (close: () -> Unit) -> Unit,
+    customerForm: @Composable (id: String?, onDone: (Customer?) -> Unit) -> Unit,
 ) {
-    var adding by rememberSaveable { mutableStateOf(false) }
+    val messages = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val saved = stringResource(R.string.customer_saved)
     val version = stringResource(R.string.settings_version_value, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
     val backStack = rememberNavBackStack(CustomersRoute)
     val tab = Tab.entries.first { it.route == backStack.first() }
+    // The forms take the whole screen: no bottom bar under them.
+    val inForm = backStack.last() is CustomerFormRoute
     Scaffold(
         bottomBar = {
-            BottomBar(tab) { selected ->
-                // Each tab starts again from its own screen, as the bottom bars of Android apps do.
-                if (backStack.toList() != listOf(selected.route)) {
-                    backStack.add(selected.route)
-                    backStack.subList(0, backStack.size - 1).clear()
+            if (!inForm) {
+                BottomBar(tab) { selected ->
+                    // Each tab starts again from its own screen, as the bottom bars of Android apps do.
+                    if (backStack.toList() != listOf(selected.route)) {
+                        backStack.add(selected.route)
+                        backStack.subList(0, backStack.size - 1).clear()
+                    }
                 }
             }
         },
     ) { padding ->
         NavDisplay(
             backStack = backStack,
-            modifier = Modifier.padding(padding),
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
             onBack = { backStack.goBack() },
             entryProvider =
             entryProvider {
@@ -130,22 +159,33 @@ fun HomeContent(
                         state = customers,
                         callbacks = callbacks,
                         onOpen = { backStack.add(CustomerRoute(it)) },
-                        onAdd = { adding = true },
+                        onAdd = { backStack.add(CustomerFormRoute(null)) },
                     )
                 }
                 entry<CustomerRoute> { route ->
                     CustomerDetailContent(
                         id = route.id,
                         state = customers,
-                        onRefresh = callbacks::refresh,
-                        onBack = { backStack.goBack() },
+                        actions =
+                        CustomerDetailActions(
+                            onRefresh = callbacks::refresh,
+                            onBack = { backStack.goBack() },
+                            onEdit = { backStack.add(CustomerFormRoute(route.id)) },
+                        ),
+                        messages = messages,
                     )
+                }
+                entry<CustomerFormRoute> { route ->
+                    customerForm(route.id) { done ->
+                        backStack.goBack()
+                        // A change is confirmed on the details; a new customer shows in the list.
+                        if (done != null && route.id != null) scope.launch { messages.showSnackbar(saved) }
+                    }
                 }
                 entry<SettingsRoute> { SettingsContent(admin = admin, version = version, onSignOut = onSignOut) }
             },
         )
     }
-    if (adding) addCustomer { adding = false }
 }
 
 /**

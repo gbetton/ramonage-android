@@ -1,9 +1,13 @@
 package com.gbetton.ramonage.feature.customers
 
+import android.app.Application
+import android.content.Intent
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -13,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gbetton.ramonage.api.model.HeatingSystemType
 import com.gbetton.ramonage.api.model.InsertType
@@ -22,6 +27,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(AndroidJUnit4::class)
 class CustomerScreensTest {
@@ -32,6 +38,7 @@ class CustomerScreensTest {
     private var opened: String? = null
     private var backs = 0
     private var adds = 0
+    private var edits = 0
 
     private val camille = customer()
     private val perrin =
@@ -59,7 +66,16 @@ class CustomerScreensTest {
     }
 
     private fun showDetails(id: String, state: CustomersUiState) = compose.setContent {
-        RamonageTheme { CustomerDetailContent(id, state, onRefresh = { refreshes++ }, onBack = { backs++ }) }
+        RamonageTheme {
+            CustomerDetailContent(
+                id = id,
+                state = state,
+                actions = CustomerDetailActions(onRefresh = {
+                    refreshes++
+                }, onBack = { backs++ }, onEdit = { edits++ }),
+                messages = SnackbarHostState(),
+            )
+        }
     }
 
     // The lists scroll: on a small screen, the last cards are below the fold.
@@ -252,5 +268,42 @@ class CustomerScreensTest {
 
         compose.waitForIdle()
         assertEquals(0, backs)
+    }
+
+    @Test
+    fun `calls the customer from the dialer, and opens the directions to its address in Google Maps`() {
+        showDetails(camille.id, CustomersUiState(customers = listOf(camille)))
+        // Robolectric records the activities started, without opening them.
+        val activity = shadowOf(ApplicationProvider.getApplicationContext<Application>())
+
+        compose.onNodeWithText("Appeler").performClick()
+        val dial = activity.nextStartedActivity
+        assertEquals(Intent.ACTION_DIAL, dial.action)
+        assertEquals("tel:0612345678", dial.data.toString())
+
+        compose.onNodeWithText("Itinéraire").performClick()
+        val maps = activity.nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, maps.action)
+        assertEquals(
+            "https://www.google.com/maps/dir/?api=1&destination=12%20Rue%20des%20Lilas%2074000%20Annecy",
+            maps.data.toString(),
+        )
+    }
+
+    @Test
+    fun `offers no call without a phone, nor a route without an address`() {
+        showDetails(camille.id, CustomersUiState(customers = listOf(camille.copy(phone = "", address = " "))))
+
+        compose.onNodeWithText("Appeler").assertIsNotEnabled()
+        compose.onNodeWithText("Itinéraire").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `opens the form of the customer`() {
+        showDetails(camille.id, CustomersUiState(customers = listOf(camille)))
+
+        compose.onNodeWithText("Modifier").performClick()
+
+        assertEquals(1, edits)
     }
 }

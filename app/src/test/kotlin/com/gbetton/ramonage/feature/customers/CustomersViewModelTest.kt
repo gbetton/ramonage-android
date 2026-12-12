@@ -132,7 +132,7 @@ class CustomersViewModelTest {
         advanceUntilIdle()
         viewModel.onSearchChange("durand")
 
-        viewModel.onCustomerAdded(elise)
+        viewModel.onCustomerSaved(elise, isNew = true)
 
         assertEquals(listOf(camille, elise), viewModel.uiState.value.customers)
         assertEquals("", viewModel.uiState.value.search)
@@ -149,11 +149,26 @@ class CustomersViewModelTest {
         advanceUntilIdle()
 
         coEvery { repository.customers() } returns ApiResult.Success(listOf(camille, elise))
-        viewModel.onCustomerAdded(elise)
+        viewModel.onCustomerSaved(elise, isNew = true)
         before.complete(ApiResult.Success(listOf(camille)))
         advanceUntilIdle()
 
         assertEquals(listOf(camille, elise), viewModel.uiState.value.customers)
         assertFalse(viewModel.uiState.value.loading)
+    }
+
+    @Test
+    fun `shows a customer just changed in its place, keeping the search`() = runTest(dispatcher) {
+        coEvery { repository.customers() } returns ApiResult.Success(listOf(camille, elise))
+        val viewModel = CustomersViewModel(repository)
+        viewModel.refresh()
+        advanceUntilIdle()
+        viewModel.onSearchChange("annecy")
+        val renamed = camille.copy(lastName = "Roux")
+
+        viewModel.onCustomerSaved(renamed, isNew = false)
+
+        assertEquals(listOf(elise, renamed), viewModel.uiState.value.customers)
+        assertEquals("annecy", viewModel.uiState.value.search)
     }
 }
