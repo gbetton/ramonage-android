@@ -313,6 +313,15 @@ class CustomerScreensTest {
     }
 
     @Test
+    fun `stays on a customer the list does not have when the customers cannot be loaded, to try again`() {
+        showDetails("new", CustomersUiState(customers = listOf(camille), error = ApiError.Network))
+
+        compose.waitForIdle()
+        assertEquals(0, backs)
+        compose.onNodeWithText("Réessayer").assertIsDisplayed()
+    }
+
+    @Test
     fun `waits for the customers before looking the customer up`() {
         showDetails(camille.id, CustomersUiState(loading = true))
 
