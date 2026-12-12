@@ -40,6 +40,8 @@ jobs:
             || true
           git diff --name-only "origin/$BASE_REF...HEAD" > "$RUNNER_TEMP/changed-files.txt"
 
+      # The review finds its own earlier threads by their author, `claude`: the HTML comment that was to mark them
+      # never reached GitHub's inline comments.
       - uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -66,8 +68,9 @@ jobs:
 
             3. SUIVI DES COMMENTAIRES PRÉCÉDENTS : récupère les fils de discussion
                de la PR avec `gh api graphql` (reviewThreads : id, isResolved, path,
-               line, comments). Pour chaque fil NON résolu dont un commentaire
-               contient `<!-- claude-review -->` : si le problème est corrigé
+               line, comments avec author { login }). Pour chaque fil NON résolu dont
+               le premier commentaire a pour auteur `claude` (les relectures
+               précédentes) : si le problème est corrigé
                (y compris après un force-push qui a réécrit les commits), réponds
                « ✅ Corrigé dans <sha> » puis résous le fil avec la mutation
                `resolveReviewThread`. Sinon laisse-le ouvert, sans le reposter.
@@ -79,8 +82,7 @@ jobs:
                avec l'outil mcp__github_inline_comment__create_inline_comment
                (path, line, body), jamais avec une commande gh : dans une commande
                shell, les backticks du markdown sont exécutés et le texte du
-               commentaire se perd. Chaque commentaire se termine par
-               `<!-- claude-review -->`. Ne reposte jamais un problème qui a déjà
+               commentaire se perd. Ne reposte jamais un problème qui a déjà
                un fil ouvert.
 
             6. Termine par un commentaire de synthèse sur la PR : nouveaux problèmes,
