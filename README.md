@@ -54,6 +54,8 @@ Details:
   screen reads the same list. The list is loaded again when the app comes back to the foreground and when it is
   pulled down; an answer 401 means that the back end no longer knows the session, and takes the app back to the
   sign-in. "Se déconnecter" is in the *Configuration* tab.
+- **Search:** the search field of the list filters the customers already loaded, on the device, by first name, last
+  name and address, ignoring case, accents and spaces, as the web app does (`feature/customers/CustomerSearch.kt`).
 - **Icons:** [Lucide](https://lucide.dev) icons redrawn as vector drawables, under the ISC license: see
   [`third_party/icons/`](third_party/icons/).
 - **Fonts:** variable fonts from [google/fonts](https://github.com/google/fonts), reduced to the Latin characters
