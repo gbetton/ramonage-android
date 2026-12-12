@@ -78,15 +78,19 @@ class CustomersViewModel(private val repository: CustomersRepository) :
     override fun onSearchChange(search: String) = state.update { it.copy(search = search) }
 
     /**
-     * Shows a customer just added, at its place in the list, without the search that could hide it; the list is then
-     * loaded again, for the changes made meanwhile. A load still running started before the customer was saved: it is
-     * dropped, or its answer would take the customer out of the list.
+     * Shows a customer just saved, at its place in the list; a new one without the search that could hide it. The
+     * list is then loaded again, for the changes made meanwhile. A load still running started before the customer was
+     * saved: it is dropped, or its answer would show the customer as it was.
      */
-    fun onCustomerAdded(customer: Customer) {
+    fun onCustomerSaved(customer: Customer, isNew: Boolean) {
         load?.cancel()
         state.update { current ->
             val customers = (current.customers.orEmpty().filter { it.id != customer.id } + customer)
-            current.copy(customers = customers.sortedBy { it.sortName.lowercase() }, search = "", loading = false)
+            current.copy(
+                customers = customers.sortedBy { it.sortName.lowercase() },
+                search = if (isNew) "" else current.search,
+                loading = false,
+            )
         }
         refresh()
     }

@@ -7,12 +7,19 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,26 +34,31 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.gbetton.ramonage.R
+import com.gbetton.ramonage.core.ui.theme.EmberBright
 import com.gbetton.ramonage.core.ui.theme.EmberLight
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
+import com.gbetton.ramonage.core.ui.theme.Soot
 import com.gbetton.ramonage.core.ui.theme.Stone300
 import com.gbetton.ramonage.core.ui.theme.Stone400
 
 /**
- * The details of a customer, read-only: contact details, installation and notes. Pulled down, the customers are
- * loaded again.
+ * The details of a customer: buttons to call it and to open its address in Google Maps, its contact details,
+ * installation and notes, and *Modifier* at the bottom. Pulled down, the customers are loaded again.
  *
- * @param id the customer shown, looked up in [state] at each load: once deleted, [onBack] goes back to the list.
+ * @param id the customer shown, looked up in [state] at each load: once deleted, it goes back to the list.
+ * @param messages the messages shown above *Modifier*, such as the confirmation of a change.
  */
 @Composable
 fun CustomerDetailContent(
     id: String,
     state: CustomersUiState,
-    onRefresh: () -> Unit,
-    onBack: () -> Unit,
+    actions: CustomerDetailActions,
+    messages: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
     val customer = state.customer(id)
+    val onBack = actions.onBack
+    val onRefresh = actions.onRefresh
     // Deleted meanwhile: back to the list, where it no longer is.
     val gone = state.customers != null && customer == null
     LaunchedEffect(gone) { if (gone) onBack() }
@@ -68,10 +80,33 @@ fun CustomerDetailContent(
         RefreshableList(state, onRefresh, Modifier.weight(1f)) {
             state.error?.let { error -> item { CustomersErrorAlert(error, onRefresh) } }
             customer?.let {
+                item { QuickActions(it, messages) }
                 item { ContactCard(it) }
                 item { InstallationCard(it) }
                 it.notes?.let { notes -> item { NotesCard(notes) } }
             }
+        }
+        SnackbarHost(messages, Modifier.fillMaxWidth())
+        if (customer != null) EditButton(actions.onEdit)
+    }
+}
+
+@Composable
+private fun EditButton(onEdit: () -> Unit) {
+    Column {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+        Button(
+            onClick = onEdit,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).heightIn(min = 52.dp),
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = EmberBright, contentColor = Soot),
+        ) {
+            Icon(painterResource(R.drawable.ic_edit), contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(
+                text = stringResource(R.string.customer_edit_button),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(start = 8.dp),
+            )
         }
     }
 }
@@ -163,8 +198,8 @@ private fun CustomerDetailPreview() {
             CustomerDetailContent(
                 id = previewCustomers.first().id,
                 state = CustomersUiState(customers = previewCustomers),
-                onRefresh = {},
-                onBack = {},
+                actions = CustomerDetailActions(onRefresh = {}, onBack = {}, onEdit = {}),
+                messages = SnackbarHostState(),
             )
         }
     }

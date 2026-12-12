@@ -43,7 +43,10 @@ class CustomerFormViewModelTest {
         )
 
     @Before
-    fun setUp() = Dispatchers.setMain(dispatcher)
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+        viewModel.open(null)
+    }
 
     @After
     fun tearDown() = Dispatchers.resetMain()
@@ -137,18 +140,56 @@ class CustomerFormViewModelTest {
     }
 
     @Test
-    fun `starts again from an empty form, dropping a save still running`() = runTest(dispatcher) {
+    fun `drops a save still running when closed, and starts again from the customer`() = runTest(dispatcher) {
         val answer = CompletableDeferred<ApiResult<Customer>>()
         coEvery { customers.create(valid) } coAnswers { answer.await() }
+        viewModel.open(null)
         viewModel.change(null, valid)
         viewModel.save()
         advanceUntilIdle()
 
-        viewModel.reset()
+        viewModel.close()
         answer.complete(ApiResult.Success(customer()))
         advanceUntilIdle()
 
-        assertEquals(CustomerFormUiState(), viewModel.uiState.value)
+        assertNull(viewModel.uiState.value.saved)
+        assertFalse(viewModel.uiState.value.saving)
+        viewModel.open(null)
+        assertEquals(CustomerFormUiState(opened = CustomerFormUiState.NEW_CUSTOMER), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `opens a customer filled in, and saves its changes`() = runTest(dispatcher) {
+        val camille = customer()
+        val changed = camille.toFormValues().copy(notes = "Chien gentil.")
+        coEvery { customers.update(camille.id, changed) } returns
+            ApiResult.Success(camille.copy(notes = "Chien gentil."))
+
+        viewModel.open(camille)
+        assertEquals(camille.toFormValues(), viewModel.uiState.value.values)
+        assertEquals(camille.id, viewModel.uiState.value.editing)
+        assertFalse(viewModel.uiState.value.changed)
+        viewModel.change(CustomerField.NOTES, changed)
+        assertTrue(viewModel.uiState.value.changed)
+
+        assertNull(viewModel.save())
+        advanceUntilIdle()
+
+        assertEquals("Chien gentil.", viewModel.uiState.value.saved?.notes)
+        coVerify(exactly = 0) { customers.create(any()) }
+    }
+
+    @Test
+    fun `keeps the changes when the same form is opened again`() {
+        viewModel.open(customer())
+        viewModel.change(CustomerField.NOTES, customer().toFormValues().copy(notes = "Chien gentil."))
+
+        viewModel.open(customer())
+
+        assertEquals("Chien gentil.", viewModel.uiState.value.values.notes)
+        viewModel.close()
+        viewModel.open(customer())
+        assertEquals(customer().toFormValues(), viewModel.uiState.value.values)
     }
 
     @Test
@@ -160,5 +201,18 @@ class CustomerFormViewModelTest {
         advanceUntilIdle()
 
         assertEquals(emptyList<String>(), viewModel.uiState.value.suggestions)
+    }
+
+    @Test
+    fun `sends nothing while the form is not open`() = runTest(dispatcher) {
+        viewModel.close()
+        viewModel.change(null, valid)
+
+        assertNull(viewModel.save())
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { customers.create(any()) }
+        coVerify(exactly = 0) { customers.update(any(), any()) }
+        assertFalse(viewModel.uiState.value.saving)
     }
 }

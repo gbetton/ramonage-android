@@ -1,0 +1,86 @@
+package com.gbetton.ramonage.feature.home
+
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.navigationevent.DirectNavigationEventInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.gbetton.ramonage.core.ui.theme.RamonageTheme
+import com.gbetton.ramonage.feature.customers.CustomersUiState
+import com.gbetton.ramonage.feature.customers.callbacks
+import com.gbetton.ramonage.feature.customers.customer
+import com.gbetton.ramonage.feature.signin.SignedInAdmin
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * The back gesture, sent as the system sends it. The screens are set on the activity as the app sets them: only then
+ * do they receive it. Robolectric does not lay this content out as displayed: the tests check which screen is there.
+ */
+@RunWith(AndroidJUnit4::class)
+class HomeBackTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Before
+    fun setUp() = compose.runOnUiThread {
+        compose.activity.setContent {
+            RamonageTheme {
+                HomeContent(
+                    customers = CustomersUiState(customers = listOf(customer())),
+                    callbacks = callbacks(),
+                    admin = SignedInAdmin("admin@example.com", "Alex Bernard"),
+                    onSignOut = {},
+                    customerForm = { _, _ ->
+                        var asked by remember { mutableStateOf(false) }
+                        // As the real form does after a change: the back gesture asks first.
+                        BackHandler { asked = true }
+                        Text(if (asked) "Question" else "Formulaire")
+                    },
+                )
+            }
+        }
+    }
+
+    private fun back() {
+        // Once the screen opened has settled: a back during its animation would close it as it opens.
+        compose.waitForIdle()
+        compose.runOnUiThread {
+            val back = DirectNavigationEventInput()
+            compose.activity.navigationEventDispatcher.addInput(back)
+            back.backCompleted()
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun `lets the form answer the back gesture`() {
+        compose.onNodeWithText("DURAND Camille").performClick()
+        compose.onNodeWithText("Modifier").performClick()
+
+        back()
+
+        compose.onNodeWithText("Question").assertExists()
+        compose.onNodeWithText("Coordonnées").assertDoesNotExist()
+    }
+
+    @Test
+    fun `goes back from the details to the list`() {
+        compose.onNodeWithText("DURAND Camille").performClick()
+
+        back()
+
+        compose.onNodeWithText("DURAND Camille").assertExists()
+        compose.onNodeWithText("Coordonnées").assertDoesNotExist()
+    }
+}

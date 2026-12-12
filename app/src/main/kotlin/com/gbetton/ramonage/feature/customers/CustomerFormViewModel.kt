@@ -18,15 +18,19 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * The form to add a customer.
+ * The form to add a customer, or to change one.
  *
+ * @param opened the form shown: [NEW_CUSTOMER], the id of the customer changed, or null before it is opened.
+ * @param initial the values the form opened with: closing it once they are changed asks for a confirmation.
  * @param submitted whether *Enregistrer* was tapped: every field then shows its error.
  * @param edited the fields typed in or chosen: each one shows its error as soon as it is.
  * @param saveError why the last save failed; the values stay for another try.
  * @param saved the customer added, once the back end has saved it.
  */
 data class CustomerFormUiState(
-    val values: CustomerFormValues = CustomerFormValues(),
+    val opened: String? = null,
+    val initial: CustomerFormValues = CustomerFormValues(),
+    val values: CustomerFormValues = initial,
     val submitted: Boolean = false,
     val edited: Set<CustomerField> = emptySet(),
     val suggestions: List<String> = emptyList(),
@@ -40,24 +44,42 @@ data class CustomerFormUiState(
 
     /** Whether something was typed or chosen: closing the form then asks for a confirmation. */
     val changed: Boolean
-        get() = values != CustomerFormValues()
+        get() = values != initial
+
+    /** The id of the customer changed, or null for a new one. */
+    val editing: String?
+        get() = opened?.takeIf { it != NEW_CUSTOMER }
 
     /** Whether the back end no longer knows the session. */
     val sessionExpired: Boolean
         get() = (saveError as? ApiError.Http)?.code == UNAUTHORIZED
 
-    private companion object {
-        const val UNAUTHORIZED = 401
+    companion object {
+        /** [opened] for the form of a new customer. */
+        const val NEW_CUSTOMER = ""
+        private const val UNAUTHORIZED = 401
     }
 }
 
-/** Fills the form to add a customer, suggests addresses, and saves the customer through the back end. */
+/** Fills the form to add or change a customer, suggests addresses, and saves the customer through the back end. */
 class CustomerFormViewModel(private val customers: CustomersRepository, private val addresses: AddressesRepository) :
     ViewModel() {
     private val state = MutableStateFlow(CustomerFormUiState())
     val uiState: StateFlow<CustomerFormUiState> = state.asStateFlow()
     private var suggesting: Job? = null
     private var saving: Job? = null
+
+    /**
+     * Opens the form of [customer], or of a new customer when null. The form already open for it is kept as it is,
+     * when the screen is shown again (rotation).
+     */
+    fun open(customer: Customer?) {
+        val opened = customer?.id ?: CustomerFormUiState.NEW_CUSTOMER
+        if (state.value.opened == opened) return
+        close()
+        val initial = customer?.toFormValues() ?: CustomerFormValues()
+        state.value = CustomerFormUiState(opened = opened, initial = initial)
+    }
 
     /** The form with a field typed in or chosen; [field] names it, null for one that has no error (flue pipe). */
     fun change(field: CustomerField?, values: CustomerFormValues) = state.update {
@@ -94,11 +116,13 @@ class CustomerFormViewModel(private val customers: CustomersRepository, private 
         suggesting?.cancel()
         state.update { it.copy(submitted = true, suggestions = emptyList()) }
         val invalid = CustomerField.entries.firstOrNull { it in current.values.errors() }
-        if (invalid != null || current.saving) return invalid
+        // A form not open yet (the customer changed is still loading) would be saved as a new customer.
+        if (invalid != null || current.saving || current.opened == null) return invalid
         state.update { it.copy(saving = true, saveError = null) }
         saving =
             viewModelScope.launch {
-                val result = customers.create(current.values)
+                val result =
+                    current.editing?.let { customers.update(it, current.values) } ?: customers.create(current.values)
                 state.update {
                     when (result) {
                         is ApiResult.Success -> it.copy(saving = false, saved = result.value)
@@ -109,11 +133,16 @@ class CustomerFormViewModel(private val customers: CustomersRepository, private 
         return null
     }
 
-    /** An empty form, for the next customer; a save still running is dropped. */
-    fun reset() {
+    /**
+     * Closes the form; a save still running is dropped. The values stay on screen while it closes: the next
+     * [open] starts again from the customer.
+     */
+    fun close() {
         suggesting?.cancel()
         saving?.cancel()
-        state.value = CustomerFormUiState()
+        state.update {
+            it.copy(opened = null, saving = false, saved = null, saveError = null, suggestions = emptyList())
+        }
     }
 
     companion object {

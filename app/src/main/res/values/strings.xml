@@ -45,6 +45,7 @@
     <string name="retry">Réessayer</string>
     <string name="customer_no_appliance">Appareils non renseignés</string>
     <string name="back">Retour</string>
+    <string name="close">Fermer</string>
     <string name="customer_contact">Coordonnées</string>
     <string name="customer_phone">Téléphone</string>
     <string name="customer_email">E-mail</string>
@@ -78,6 +79,12 @@
     <string name="session_expired_text">Votre session a expiré. Reconnectez-vous.</string>
     <!-- The customer form, with the words of ramonage-web's form. -->
     <string name="customer_new">Nouveau client</string>
+    <string name="customer_edit">Modifier le client</string>
+    <string name="customer_edit_button">Modifier</string>
+    <string name="customer_call">Appeler</string>
+    <string name="customer_directions">Itinéraire</string>
+    <string name="customer_action_unavailable">Aucune application de cet appareil ne peut ouvrir ce lien.</string>
+    <string name="customer_saved">Modifications enregistrées</string>
     <string name="customer_form_first_name">Prénom</string>
     <string name="customer_form_last_name">Nom *</string>
     <string name="customer_form_phone">Téléphone *</string>

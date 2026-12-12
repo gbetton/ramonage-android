@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.home
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.test.assertIsDisplayed
@@ -34,7 +35,13 @@ class HomeScreenTest {
                 admin = SignedInAdmin("admin@example.com", "Alex Bernard"),
                 callbacks = callbacks(),
                 onSignOut = { signOuts++ },
-                addCustomer = { close -> TextButton(onClick = close) { Text("Formulaire") } },
+                customerForm = { id, onDone ->
+                    Column {
+                        Text("Formulaire ${id ?: "nouveau"}")
+                        TextButton(onClick = { onDone(null) }) { Text("Annuler") }
+                        TextButton(onClick = { onDone(customer()) }) { Text("Valider") }
+                    }
+                },
             )
         }
     }
@@ -50,12 +57,38 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `opens the form to add a customer over the list, and closes it`() {
+    fun `opens the form of a new customer on the whole screen, and goes back to the list`() {
         compose.onNodeWithContentDescription("Nouveau client").performClick()
-        compose.onNodeWithText("Formulaire").performClick()
 
-        compose.onNodeWithText("Formulaire").assertDoesNotExist()
+        compose.onNodeWithText("Formulaire nouveau").assertIsDisplayed()
+        compose.onNodeWithText("Configuration", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("Valider").performClick()
+
         compose.onNodeWithText("DURAND Camille").assertIsDisplayed()
+        compose.onNodeWithText("Modifications enregistrées").assertDoesNotExist()
+    }
+
+    @Test
+    fun `changes a customer from its details, and confirms it there`() {
+        compose.onNodeWithText("DURAND Camille").performClick()
+        compose.onNodeWithText("Modifier").performClick()
+
+        compose.onNodeWithText("Formulaire ${customer().id}").assertIsDisplayed()
+        compose.onNodeWithText("Valider").performClick()
+
+        compose.onNodeWithText("Coordonnées").assertIsDisplayed()
+        compose.onNodeWithText("Modifications enregistrées").assertIsDisplayed()
+    }
+
+    @Test
+    fun `gives up a change without a message`() {
+        compose.onNodeWithText("DURAND Camille").performClick()
+        compose.onNodeWithText("Modifier").performClick()
+
+        compose.onNodeWithText("Annuler").performClick()
+
+        compose.onNodeWithText("Coordonnées").assertIsDisplayed()
+        compose.onNodeWithText("Modifications enregistrées").assertDoesNotExist()
     }
 
     @Test

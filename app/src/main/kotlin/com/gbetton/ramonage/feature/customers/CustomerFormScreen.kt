@@ -1,11 +1,15 @@
 package com.gbetton.ramonage.feature.customers
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
@@ -19,17 +23,15 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,9 +39,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -60,51 +64,53 @@ import com.gbetton.ramonage.core.ui.theme.Soot
 import com.gbetton.ramonage.core.ui.theme.Stone400
 
 /**
- * The form to add a customer, in a sheet over the list: contact details, installation, then notes, with
- * *Enregistrer* at its bottom. Closing it after a change asks for a confirmation, as on the web.
+ * The form to add a customer, or to change one, on a screen of its own: contact details, installation, then notes,
+ * with *Enregistrer* at its bottom. Closing it after a change asks for a confirmation, as on the web.
  *
- * @param onClose called once the sheet is to close: saved, or given up.
+ * @param isNew whether the form adds a customer, or changes one.
+ * @param onDone called once the form is to close, with the customer saved, or null when given up.
  */
-// ModalBottomSheet is still experimental in Material 3; it is the documented bottom sheet of Compose.
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CustomerFormSheet(viewModel: CustomerFormViewModel, onSaved: (Customer) -> Unit, onClose: () -> Unit) {
+fun CustomerFormScreen(
+    viewModel: CustomerFormViewModel,
+    isNew: Boolean,
+    onDone: (Customer?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var confirmingDiscard by rememberSaveable { mutableStateOf(false) }
-    val sheetState =
-        // Opened in full at once: no half-open step.
-        rememberBottomSheetState(
-            SheetValue.Hidden,
-            setOf(SheetValue.Hidden, SheetValue.Expanded),
-            confirmValueChange = { value ->
-                // A swipe down after a change asks first, like the back gesture.
-                val blocked = value == SheetValue.Hidden && viewModel.uiState.value.changed
-                if (blocked) confirmingDiscard = true
-                !blocked
-            },
-        )
-    val close = {
-        viewModel.reset()
-        onClose()
-    }
-    LaunchedEffect(state.saved) {
-        state.saved?.let {
-            onSaved(it)
-            close()
+    val close = { if (state.changed) confirmingDiscard = true else onDone(null) }
+    LaunchedEffect(state.saved) { state.saved?.let(onDone) }
+    // The back gesture acts as the close button: it asks first after a change, and always closes the form, so that
+    // the next opening starts again from the customer.
+    BackHandler(onBack = close)
+    Column(modifier = modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.padding(start = 8.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            IconButton(onClick = close) {
+                Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.close))
+            }
+            Text(
+                text = stringResource(if (isNew) R.string.customer_new else R.string.customer_edit),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
+            )
         }
-    }
-    ModalBottomSheet(
-        onDismissRequest = { if (state.changed) confirmingDiscard = true else close() },
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
-    ) {
-        CustomerFormContent(state, viewModel)
+        if (state.opened == null) {
+            // The customer changed is still loading, after the app was restarted on its form.
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        } else {
+            CustomerFormContent(state, viewModel)
+        }
     }
     if (confirmingDiscard) {
         DiscardDialog(
             onDiscard = {
                 confirmingDiscard = false
-                close()
+                onDone(null)
             },
             onKeep = { confirmingDiscard = false },
         )
@@ -113,24 +119,18 @@ fun CustomerFormSheet(viewModel: CustomerFormViewModel, onSaved: (Customer) -> U
 
 /** The fields of the form and its button; [viewModel] takes every change. */
 @Composable
-internal fun ColumnScope.CustomerFormContent(state: CustomerFormUiState, viewModel: CustomerFormViewModel) {
+private fun ColumnScope.CustomerFormContent(state: CustomerFormUiState, viewModel: CustomerFormViewModel) {
     val scroll = rememberScrollState()
     val focus = remember { CustomerField.entries.associateWith { FocusRequester() } }
     LaunchedEffect(state.saveError) { if (state.saveError != null) scroll.animateScrollTo(0) }
-    Text(
-        text = stringResource(R.string.customer_new),
-        style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp).semantics { heading() },
-    )
     Column(
-        modifier = Modifier.weight(1f, fill = false).verticalScroll(scroll).padding(horizontal = 20.dp),
+        modifier = Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         state.saveError?.let {
             AlertCard(
                 title = stringResource(R.string.customer_form_save_error_title),
                 text = stringResource(R.string.customer_form_save_error),
-                modifier = Modifier.padding(top = 4.dp),
             )
         }
         ContactFields(state, viewModel, focus)
@@ -144,14 +144,16 @@ internal fun ColumnScope.CustomerFormContent(state: CustomerFormUiState, viewMod
             focus = focus,
         )
     }
-    HorizontalDivider(modifier = Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.outline)
+    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
     Button(
         onClick = { viewModel.save()?.let { focus.getValue(it).requestFocus() } },
         enabled = !state.saving,
-        modifier = Modifier.fillMaxWidth().padding(
-            horizontal = 20.dp,
-            vertical = 12.dp,
-        ).heightIn(min = 52.dp).imePadding(),
+        modifier =
+        Modifier
+            .imePadding()
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 12.dp)
+            .heightIn(min = 52.dp),
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(containerColor = EmberBright, contentColor = Soot),
     ) {
