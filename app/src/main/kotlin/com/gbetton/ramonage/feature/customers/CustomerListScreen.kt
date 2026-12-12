@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -18,8 +20,10 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -45,16 +49,22 @@ import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.ui.AlertCard
 import com.gbetton.ramonage.core.ui.theme.EmberBright
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
+import com.gbetton.ramonage.core.ui.theme.Soot
 import com.gbetton.ramonage.core.ui.theme.Stone300
 import com.gbetton.ramonage.core.ui.theme.Stone400
 
-/** The customers, as cards; pulled down, the list is loaded again. */
+/**
+ * The customers, as cards; pulled down, the list is loaded again.
+ *
+ * @param onOpen opens the details of the customer of this id.
+ * @param onAdd opens the form to add a customer.
+ */
 @Composable
 fun CustomerListContent(
     state: CustomersUiState,
-    onRefresh: () -> Unit,
-    onSearchChange: (String) -> Unit,
+    callbacks: CustomersCallbacks,
     onOpen: (String) -> Unit,
+    onAdd: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // Filtered again only when the customers or the search change, not at each recomposition.
@@ -75,10 +85,16 @@ fun CustomerListContent(
                     },
                 )
             }
+            Spacer(Modifier.weight(1f))
+            AddButton(onAdd)
         }
-        SearchField(state.search, onSearchChange, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
-        RefreshableList(state, onRefresh, Modifier.weight(1f)) {
-            state.error?.let { error -> item { CustomersErrorAlert(error, onRefresh) } }
+        SearchField(
+            state.search,
+            callbacks::onSearchChange,
+            Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+        )
+        RefreshableList(state, callbacks::refresh, Modifier.weight(1f)) {
+            state.error?.let { error -> item { CustomersErrorAlert(error, callbacks::refresh) } }
             if (state.customers != null && shown != null) {
                 val message =
                     when {
@@ -98,6 +114,18 @@ fun CustomerListContent(
                 items(shown, key = { it.id }) { customer -> CustomerCard(customer) { onOpen(customer.id) } }
             }
         }
+    }
+}
+
+/** The filled ember button that opens the form to add a customer. */
+@Composable
+private fun AddButton(onAdd: () -> Unit) {
+    FilledIconButton(
+        onClick = onAdd,
+        modifier = Modifier.size(48.dp),
+        colors = IconButtonDefaults.filledIconButtonColors(containerColor = EmberBright, contentColor = Soot),
+    ) {
+        Icon(painter = painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.customer_new))
     }
 }
 
@@ -243,9 +271,14 @@ private fun CustomerListPreview() {
         Surface(color = MaterialTheme.colorScheme.background) {
             CustomerListContent(
                 state = CustomersUiState(customers = previewCustomers),
-                onRefresh = {},
-                onSearchChange = {},
+                callbacks =
+                object : CustomersCallbacks {
+                    override fun refresh() = Unit
+
+                    override fun onSearchChange(search: String) = Unit
+                },
                 onOpen = {},
+                onAdd = {},
             )
         }
     }

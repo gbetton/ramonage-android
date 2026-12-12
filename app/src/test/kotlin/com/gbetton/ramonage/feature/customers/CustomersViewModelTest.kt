@@ -5,6 +5,7 @@ import com.gbetton.ramonage.core.network.ApiResult
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -121,5 +122,38 @@ class CustomersViewModelTest {
 
         viewModel.clear()
         assertEquals(CustomersUiState(), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `shows a customer just added in its place, without the search, then reloads`() = runTest(dispatcher) {
+        coEvery { repository.customers() } returns ApiResult.Success(listOf(camille))
+        val viewModel = CustomersViewModel(repository)
+        viewModel.refresh()
+        advanceUntilIdle()
+        viewModel.onSearchChange("durand")
+
+        viewModel.onCustomerAdded(elise)
+
+        assertEquals(listOf(camille, elise), viewModel.uiState.value.customers)
+        assertEquals("", viewModel.uiState.value.search)
+        advanceUntilIdle()
+        coVerify(exactly = 2) { repository.customers() }
+    }
+
+    @Test
+    fun `keeps a customer just added when a load started before it ends`() = runTest(dispatcher) {
+        val before = CompletableDeferred<ApiResult<List<Customer>>>()
+        coEvery { repository.customers() } coAnswers { before.await() }
+        val viewModel = CustomersViewModel(repository)
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        coEvery { repository.customers() } returns ApiResult.Success(listOf(camille, elise))
+        viewModel.onCustomerAdded(elise)
+        before.complete(ApiResult.Success(listOf(camille)))
+        advanceUntilIdle()
+
+        assertEquals(listOf(camille, elise), viewModel.uiState.value.customers)
+        assertFalse(viewModel.uiState.value.loading)
     }
 }

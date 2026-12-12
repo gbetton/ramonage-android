@@ -44,13 +44,23 @@ data class CustomersUiState(
     }
 }
 
+/** What the customer screens ask of their list. */
+interface CustomersCallbacks {
+    /** Loads the customers again. */
+    fun refresh()
+
+    fun onSearchChange(search: String)
+}
+
 /** Loads the customers from the back end, again on each [refresh], keeping the last list while it runs. */
-class CustomersViewModel(private val repository: CustomersRepository) : ViewModel() {
+class CustomersViewModel(private val repository: CustomersRepository) :
+    ViewModel(),
+    CustomersCallbacks {
     private val state = MutableStateFlow(CustomersUiState())
     val uiState: StateFlow<CustomersUiState> = state.asStateFlow()
     private var load: Job? = null
 
-    fun refresh() {
+    override fun refresh() {
         if (state.value.loading) return
         state.update { it.copy(loading = true) }
         load =
@@ -65,7 +75,21 @@ class CustomersViewModel(private val repository: CustomersRepository) : ViewMode
             }
     }
 
-    fun onSearchChange(search: String) = state.update { it.copy(search = search) }
+    override fun onSearchChange(search: String) = state.update { it.copy(search = search) }
+
+    /**
+     * Shows a customer just added, at its place in the list, without the search that could hide it; the list is then
+     * loaded again, for the changes made meanwhile. A load still running started before the customer was saved: it is
+     * dropped, or its answer would take the customer out of the list.
+     */
+    fun onCustomerAdded(customer: Customer) {
+        load?.cancel()
+        state.update { current ->
+            val customers = (current.customers.orEmpty().filter { it.id != customer.id } + customer)
+            current.copy(customers = customers.sortedBy { it.sortName.lowercase() }, search = "", loading = false)
+        }
+        refresh()
+    }
 
     /** Forgets the customers, at sign-out: the next administrator starts from a new load. */
     fun clear() {

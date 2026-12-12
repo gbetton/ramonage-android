@@ -15,12 +15,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -31,7 +35,10 @@ import com.gbetton.ramonage.core.ui.theme.EmberBright
 import com.gbetton.ramonage.core.ui.theme.Stone400
 import com.gbetton.ramonage.core.ui.theme.Stone50
 import com.gbetton.ramonage.feature.customers.CustomerDetailContent
+import com.gbetton.ramonage.feature.customers.CustomerFormSheet
+import com.gbetton.ramonage.feature.customers.CustomerFormViewModel
 import com.gbetton.ramonage.feature.customers.CustomerListContent
+import com.gbetton.ramonage.feature.customers.CustomersCallbacks
 import com.gbetton.ramonage.feature.customers.CustomersUiState
 import com.gbetton.ramonage.feature.customers.CustomersViewModel
 import com.gbetton.ramonage.feature.settings.SettingsContent
@@ -68,13 +75,23 @@ fun HomeScreen(
         customers.refresh()
         onStopOrDispose {}
     }
-    LaunchedEffect(state.sessionExpired) { if (state.sessionExpired) onSessionExpired() }
+    val form: CustomerFormViewModel = viewModel(factory = CustomerFormViewModel.Factory)
+    val formState by form.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(state.sessionExpired, formState.sessionExpired) {
+        if (state.sessionExpired || formState.sessionExpired) {
+            form.reset()
+            onSessionExpired()
+        }
+    }
     HomeContent(
         customers = state,
+        callbacks = customers,
         admin = admin,
-        onRefresh = customers::refresh,
-        onSearchChange = customers::onSearchChange,
-        onSignOut = onSignOut,
+        onSignOut = {
+            form.reset()
+            onSignOut()
+        },
+        addCustomer = { close -> CustomerFormSheet(form, onSaved = customers::onCustomerAdded, onClose = close) },
     )
 }
 
@@ -82,11 +99,12 @@ fun HomeScreen(
 @Composable
 fun HomeContent(
     customers: CustomersUiState,
+    callbacks: CustomersCallbacks,
     admin: SignedInAdmin,
-    onRefresh: () -> Unit,
-    onSearchChange: (String) -> Unit,
     onSignOut: () -> Unit,
+    addCustomer: @Composable (close: () -> Unit) -> Unit,
 ) {
+    var adding by rememberSaveable { mutableStateOf(false) }
     val version = stringResource(R.string.settings_version_value, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
     val backStack = rememberNavBackStack(CustomersRoute)
     val tab = Tab.entries.first { it.route == backStack.first() }
@@ -110,16 +128,16 @@ fun HomeContent(
                 entry<CustomersRoute> {
                     CustomerListContent(
                         state = customers,
-                        onRefresh = onRefresh,
-                        onSearchChange = onSearchChange,
+                        callbacks = callbacks,
                         onOpen = { backStack.add(CustomerRoute(it)) },
+                        onAdd = { adding = true },
                     )
                 }
                 entry<CustomerRoute> { route ->
                     CustomerDetailContent(
                         id = route.id,
                         state = customers,
-                        onRefresh = onRefresh,
+                        onRefresh = callbacks::refresh,
                         onBack = { backStack.goBack() },
                     )
                 }
@@ -127,6 +145,7 @@ fun HomeContent(
             },
         )
     }
+    if (adding) addCustomer { adding = false }
 }
 
 /**
