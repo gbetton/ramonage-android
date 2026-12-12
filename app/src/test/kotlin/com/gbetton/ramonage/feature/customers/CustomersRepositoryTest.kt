@@ -1,6 +1,7 @@
 package com.gbetton.ramonage.feature.customers
 
 import com.gbetton.ramonage.api.CustomersApi
+import com.gbetton.ramonage.api.model.HeatingSystemType
 import com.gbetton.ramonage.api.model.InsertType
 import com.gbetton.ramonage.core.network.ApiClient
 import com.gbetton.ramonage.core.network.ApiError
@@ -12,6 +13,8 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -90,5 +93,50 @@ class CustomersRepositoryTest {
         assertEquals("Élise Martin", customer.fullName)
         assertEquals("PERRIN", customer().copy(firstName = null, lastName = "Perrin").sortName)
         assertEquals("Perrin", customer().copy(firstName = null, lastName = "Perrin").fullName)
+    }
+
+    @Test
+    fun `adds a customer and gives it as the back end saved it`() = runTest {
+        server.enqueue(
+            json(
+                """
+                {"id":"n","lastName":"Durand","phone":"06 12 34 56 78","address":"12 Rue des Lilas 74000 Annecy",
+                 "inserts":["wood"],"fluePipe":true,"heatingSystems":["insert"],
+                 "createdAt":"2026-12-12T09:00:00Z","updatedAt":"2026-12-12T09:00:00Z"}
+                """,
+                code = 201,
+            ),
+        )
+        val form =
+            CustomerFormValues(
+                lastName = " Durand ",
+                phone = "06 12 34 56 78",
+                address = "12 Rue des Lilas 74000 Annecy",
+                inserts = listOf(InsertType.WOOD),
+                fluePipe = true,
+                heatingSystems = listOf(HeatingSystemType.INSERT),
+            )
+
+        val result = repository().create(form)
+
+        assertEquals("n", (result as ApiResult.Success).value.id)
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/api/customers", request.url.encodedPath)
+        val body = request.body?.utf8().orEmpty()
+        listOf(
+            "\"lastName\":\"Durand\"",
+            "\"inserts\":[\"wood\"]",
+            "\"heatingSystems\":[\"insert\"]",
+            "\"fluePipe\":true",
+        ).forEach { assertTrue(body, body.contains(it)) }
+        assertFalse(body, body.contains("firstName"))
+    }
+
+    @Test
+    fun `reports a customer the back end refuses`() = runTest {
+        server.enqueue(json("", code = 400))
+
+        assertEquals(ApiResult.Failure(ApiError.Http(400)), repository().create(CustomerFormValues()))
     }
 }

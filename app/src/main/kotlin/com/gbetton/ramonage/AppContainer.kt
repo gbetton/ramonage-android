@@ -1,5 +1,6 @@
 package com.gbetton.ramonage
 
+import com.gbetton.ramonage.api.AddressesApi
 import com.gbetton.ramonage.api.CustomersApi
 import com.gbetton.ramonage.api.InstanceApi
 import com.gbetton.ramonage.api.SessionApi
@@ -7,6 +8,7 @@ import com.gbetton.ramonage.api.SignInApi
 import com.gbetton.ramonage.api.SignOutApi
 import com.gbetton.ramonage.core.network.ApiClient
 import com.gbetton.ramonage.core.session.SessionCookieJar
+import com.gbetton.ramonage.feature.address.AddressesRepository
 import com.gbetton.ramonage.feature.customers.CustomersRepository
 import com.gbetton.ramonage.feature.signin.CredentialManagerGoogleAccounts
 import com.gbetton.ramonage.feature.signin.GoogleAccounts
@@ -40,5 +42,9 @@ class AppContainer(
 
     val customersRepository: CustomersRepository by lazy {
         CustomersRepository(retrofit.create(CustomersApi::class.java))
+    }
+
+    val addressesRepository: AddressesRepository by lazy {
+        AddressesRepository(retrofit.create(AddressesApi::class.java))
     }
 }

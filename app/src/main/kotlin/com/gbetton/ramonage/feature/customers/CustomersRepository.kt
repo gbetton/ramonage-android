@@ -50,6 +50,11 @@ class CustomersRepository(
     suspend fun customers(): ApiResult<List<Customer>> = withContext(ioDispatcher) {
         apiCall { customersApi.listCustomers() }.map { customers -> customers.map { it.toCustomer() } }
     }
+
+    /** Adds a customer from a valid form; gives it as the back end saved it. */
+    suspend fun create(values: CustomerFormValues): ApiResult<Customer> = withContext(ioDispatcher) {
+        apiCall { customersApi.createCustomer(values.toDetails()) }.map { it.toCustomer() }
+    }
 }
 
 private fun ApiCustomer.toCustomer() = Customer(
