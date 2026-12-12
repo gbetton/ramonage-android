@@ -29,7 +29,6 @@ class HomeScreenTest {
             HomeContent(
                 customers = CustomersUiState(customers = listOf(customer())),
                 admin = SignedInAdmin("admin@example.com", "Alex Bernard"),
-                version = "0.1.0 (1)",
                 onRefresh = {},
                 onSignOut = { signOuts++ },
             )
