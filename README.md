@@ -55,10 +55,13 @@ save that fails keeps what you typed. **Enregistrer** saves the customer: a chan
 ### Appointments
 
 The **Rendez-vous** tab shows today's agenda, as the web app's agenda does: the working hours from top to bottom,
-each appointment as an orange block as tall as it lasts, with its time slot, the customer's name and town, and each
-free half hour in green. The break between the morning and the afternoon is gray, and so is an absence, with its
+each appointment as an orange block as tall as it lasts, with its time slot, the customer's name and, under it, the
+town, and each free half hour in green. The break between the morning and the afternoon is gray, and so is an absence, with its
 text: its half hours are not free. Swipe left for the next day and right for the day before, or use the arrows;
 **Aujourd'hui** comes back to today. Each day is loaded again each time it is shown.
+
+The three icons of each appointment call its customer (the dialer opens with the number, greyed out without
+one), open the customer's details, in the Rendez-vous tab, and open Google Maps with the directions to the address.
 
 <img src="docs/images/appointments.png" alt="Today's agenda with appointments, free half hours, the break and an absence" width="270">
 

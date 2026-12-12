@@ -6,20 +6,26 @@ import java.time.ZoneId
 import java.util.Locale
 
 /**
- * An appointment of the day, with what the agenda shows of its customer.
+ * An appointment of the day, with what the agenda shows of its customer and what its actions need.
  *
  * @param start and [end] in minutes of the day, in France; [end] is at most midnight, for an appointment that ends
  *   the next day.
- * @param town the town of the customer's address, or the whole address when it has none.
+ * @param phone empty when the customer has none.
  */
-data class Appointment(
+data class Appointment(val id: String, val start: Int, val end: Int, val customer: AppointmentCustomer)
+
+/** The customer of an appointment. */
+data class AppointmentCustomer(
     val id: String,
-    val start: Int,
-    val end: Int,
     val firstName: String?,
     val lastName: String,
-    val town: String,
-)
+    val phone: String,
+    val address: String,
+) {
+    /** The town of the address, or the whole address when it has none. */
+    val town: String
+        get() = townOf(address)
+}
 
 /** A time when nobody is available: the whole day when [start] and [end] are null, in minutes of the day. */
 data class Absence(val start: Int?, val end: Int?, val text: String?) {

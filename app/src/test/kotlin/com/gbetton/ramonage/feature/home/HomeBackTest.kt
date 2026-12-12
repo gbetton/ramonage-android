@@ -49,7 +49,7 @@ class HomeBackTest {
                             BackHandler { asked = true }
                             Text(if (asked) "Question" else "Formulaire")
                         },
-                        appointments = {},
+                        appointments = { _, _ -> },
                     ),
                 )
             }

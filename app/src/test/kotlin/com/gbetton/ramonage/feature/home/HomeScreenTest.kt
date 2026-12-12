@@ -28,6 +28,7 @@ class HomeScreenTest {
     val compose = createComposeRule()
 
     private var signOuts = 0
+    private var refreshes = 0
 
     @Before
     fun setUp() = compose.setContent {
@@ -35,7 +36,7 @@ class HomeScreenTest {
             HomeContent(
                 customers = CustomersUiState(customers = listOf(customer())),
                 admin = SignedInAdmin("admin@example.com", "Alex Bernard"),
-                callbacks = callbacks(),
+                callbacks = callbacks(onRefresh = { refreshes++ }),
                 onSignOut = { signOuts++ },
                 screens =
                 HomeScreens(
@@ -46,7 +47,13 @@ class HomeScreenTest {
                             TextButton(onClick = { onDone(customer()) }) { Text("Valider") }
                         }
                     },
-                    appointments = { Text("Agenda") },
+                    appointments = { onOpenCustomer, _ ->
+                        Column {
+                            Text("Agenda")
+                            TextButton(onClick = { onOpenCustomer(customer().id) }) { Text("Fiche") }
+                            TextButton(onClick = { onOpenCustomer("new") }) { Text("Nouveau") }
+                        }
+                    },
                 ),
             )
         }
@@ -141,5 +148,29 @@ class HomeScreenTest {
         compose.onNodeWithText("Rendez-vous", useUnmergedTree = true).performClick()
 
         compose.onNodeWithText("Agenda").assertIsDisplayed()
+    }
+
+    @Test
+    fun `opens a customer from the agenda in its tab, and goes back to the agenda`() {
+        compose.onNodeWithText("Rendez-vous", useUnmergedTree = true).performClick()
+
+        compose.onNodeWithText("Fiche").performClick()
+        compose.onNodeWithText("Coordonnées").assertIsDisplayed()
+        compose.onNodeWithText("Rendez-vous", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Retour").performClick()
+
+        compose.onNodeWithText("Agenda").assertIsDisplayed()
+    }
+
+    @Test
+    fun `loads the customers again to open one the list does not have yet`() {
+        compose.onNodeWithText("Rendez-vous", useUnmergedTree = true).performClick()
+
+        compose.onNodeWithText("Fiche").performClick()
+        assertEquals(0, refreshes)
+        compose.onNodeWithContentDescription("Retour").performClick()
+        compose.onNodeWithText("Nouveau").performClick()
+
+        assertEquals(1, refreshes)
     }
 }

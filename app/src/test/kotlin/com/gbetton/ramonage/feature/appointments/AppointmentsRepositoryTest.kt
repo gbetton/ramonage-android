@@ -82,14 +82,16 @@ class AppointmentsRepositoryTest {
 
         val day = repository().day(LocalDate.of(2026, 12, 14))
 
+        val durand = AppointmentCustomer("c1", null, "Durand", "06 12 34 56 78", "12 Rue des Lilas 74000 Annecy")
+        val favre = AppointmentCustomer("c2", "Lucien", "Favre", "06 12 34 56 78", "4 Chemin des Granges 74320 Sevrier")
         assertEquals(
             ApiResult.Success(
                 DaySchedule(
                     hours = workingHours,
                     appointments =
                     listOf(
-                        Appointment("a", 8 * 60, 9 * 60, null, "Durand", "Annecy"),
-                        Appointment("b", 9 * 60 + 30, 10 * 60 + 30, "Lucien", "Favre", "Sevrier"),
+                        Appointment("a", 8 * 60, 9 * 60, durand),
+                        Appointment("b", 9 * 60 + 30, 10 * 60 + 30, favre),
                     ),
                     absences =
                     listOf(Absence(15 * 60 + 30, 17 * 60 + 30, "Formation"), Absence(null, null, null)),
@@ -117,7 +119,10 @@ class AppointmentsRepositoryTest {
 
         val day = repository().day(LocalDate.of(2026, 7, 1)) as ApiResult.Success
 
-        assertEquals(Appointment("a", 23 * 60, DAY_MINUTES, null, "Durand", "Annecy"), day.value.appointments.single())
+        assertEquals(
+            Appointment("a", 23 * 60, DAY_MINUTES, AppointmentCustomer("c1", null, "Durand", "06", "Annecy")),
+            day.value.appointments.single(),
+        )
     }
 
     @Test

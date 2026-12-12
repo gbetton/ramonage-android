@@ -79,9 +79,14 @@ class AppointmentsRepository(
                 id = id,
                 start = start,
                 end = maxOf(end, start + 1),
-                firstName = customer.firstName?.takeIf { it.isNotBlank() },
-                lastName = customer.lastName,
-                town = townOf(customer.address),
+                customer =
+                AppointmentCustomer(
+                    id = customer.id,
+                    firstName = customer.firstName?.takeIf { it.isNotBlank() },
+                    lastName = customer.lastName,
+                    phone = customer.phone,
+                    address = customer.address,
+                ),
             )
         }
 

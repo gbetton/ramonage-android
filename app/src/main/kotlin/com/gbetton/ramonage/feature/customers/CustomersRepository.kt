@@ -43,7 +43,11 @@ fun sortName(lastName: String, firstName: String?): String =
 
 /** "Camille Durand": the name as it is said. */
 val Customer.fullName: String
-    get() = listOfNotNull(firstName?.takeIf { it.isNotBlank() }, lastName).joinToString(" ")
+    get() = fullName(firstName, lastName)
+
+/** "Camille Durand": a customer's name as it is said, for screen readers. */
+fun fullName(firstName: String?, lastName: String): String =
+    listOfNotNull(firstName?.takeIf { it.isNotBlank() }, lastName).joinToString(" ")
 
 /** Reads and saves the customers through the back end. */
 class CustomersRepository(

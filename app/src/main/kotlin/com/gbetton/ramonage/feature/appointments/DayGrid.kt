@@ -6,6 +6,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -55,7 +57,7 @@ import com.gbetton.ramonage.feature.customers.sortName
  * block as tall as it lasts, each free half hour in green, the absences and the break in gray.
  */
 @Composable
-fun DayGrid(segments: List<DaySegment>, modifier: Modifier = Modifier) {
+fun DayGrid(segments: List<DaySegment>, actions: @Composable (Appointment) -> Unit, modifier: Modifier = Modifier) {
     if (segments.isEmpty()) return
     val first = segments.first().start
     val last = segments.last().end
@@ -74,10 +76,10 @@ fun DayGrid(segments: List<DaySegment>, modifier: Modifier = Modifier) {
                 Modifier.offset(y = top + BLOCK_GAP / 2)
                     .padding(start = HOURS_WIDTH + BLOCK_GAP)
                     .fillMaxWidth()
-                    // Tall enough for a line of text, should a block last less than half an hour.
+                    // Tall enough for two lines of text and the buttons, should a block last less than half an hour.
                     .height(maxOf(height - BLOCK_GAP, MIN_BLOCK_HEIGHT)),
             ) {
-                Segment(segment, short = segment.end - segment.start <= SLOT_MINUTES)
+                Segment(segment, short = segment.end - segment.start <= SLOT_MINUTES, actions)
             }
         }
     }
@@ -100,9 +102,9 @@ private fun HourLine(minutes: Int, modifier: Modifier) {
 }
 
 @Composable
-private fun Segment(segment: DaySegment, short: Boolean) {
+private fun Segment(segment: DaySegment, short: Boolean, actions: @Composable (Appointment) -> Unit) {
     when (segment) {
-        is DaySegment.Booked -> AppointmentBlock(segment.appointment, short)
+        is DaySegment.Booked -> AppointmentBlock(segment.appointment, short, actions)
 
         is DaySegment.Free -> FreeSlot(segment.start)
 
@@ -124,52 +126,56 @@ private fun Segment(segment: DaySegment, short: Boolean) {
     }
 }
 
-/** An appointment: its time slot, then its customer and town; on one line when it lasts half an hour or less. */
+/**
+ * An appointment: its time slot, or only its start when it lasts half an hour or less, its customer, then its town,
+ * with [actions] on its right.
+ */
 @Composable
-private fun AppointmentBlock(appointment: Appointment, short: Boolean) {
-    val time = "${timeText(appointment.start)} – ${timeText(appointment.end)}"
-    val customer =
-        buildAnnotatedString {
-            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(appointment.sortName) }
-            append(" · ${appointment.town}")
-        }
+private fun AppointmentBlock(appointment: Appointment, short: Boolean, actions: @Composable (Appointment) -> Unit) {
+    val customer = appointment.customer
     Surface(
         modifier = Modifier.fillMaxSize().semantics { testTag = "appointment-${appointment.id}" },
         shape = BLOCK_SHAPE,
         color = EmberDeep,
         border = BorderStroke(1.dp, EmberDark),
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = if (short) 2.dp else 6.dp),
-            verticalArrangement = Arrangement.spacedBy(1.dp, if (short) Alignment.CenterVertically else Alignment.Top),
-        ) {
-            if (short) {
-                Text(
-                    text = buildAnnotatedString {
-                        withStyle(SpanStyle(color = EmberLight, fontWeight = FontWeight.SemiBold)) {
-                            append(timeText(appointment.start))
-                        }
+        Row(modifier = Modifier.padding(start = 10.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                modifier = Modifier.weight(1f).fillMaxHeight().padding(vertical = if (short) 2.dp else 6.dp),
+                // In the middle of the block, however long, beside the icons.
+                verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
+            ) {
+                val name = buildAnnotatedString {
+                    if (short) {
+                        withStyle(SpanStyle(color = EmberLight)) { append(timeText(appointment.start)) }
                         append("  ")
-                        append(customer)
-                    },
+                    }
+                    append(customer.sortName)
+                }
+                if (!short) {
+                    Text(
+                        text = "${timeText(appointment.start)} – ${timeText(appointment.end)}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = EmberLight,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                Text(
+                    text = name,
                     style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-            } else {
                 Text(
-                    time,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = EmberLight,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    customer,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 2,
+                    text = customer.town,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Stone300,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            actions(appointment)
         }
     }
 }
@@ -252,13 +258,14 @@ private fun AbsenceBlock(segment: DaySegment.Absent, short: Boolean) {
 }
 
 /** "DURAND Camille": the name as the customer list shows it. */
-val Appointment.sortName: String
+val AppointmentCustomer.sortName: String
     get() = sortName(lastName, firstName)
 
-private val HALF_HOUR_HEIGHT = 40.dp
+// Tall enough for the start, name and town of a 30-minute appointment, and for its buttons.
+private val HALF_HOUR_HEIGHT = 52.dp
 private val HOURS_WIDTH = 48.dp
 private val BLOCK_GAP = 4.dp
-private val MIN_BLOCK_HEIGHT = 28.dp
+private val MIN_BLOCK_HEIGHT = 48.dp
 private val BLOCK_RADIUS = 10.dp
 private val BLOCK_SHAPE = RoundedCornerShape(BLOCK_RADIUS)
 private val HATCH = 12.dp

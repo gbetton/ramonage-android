@@ -3,7 +3,7 @@ package com.gbetton.ramonage.feature.appointments
 /** 08:00 – 12:00, then 13:30 – 17:30. */
 val workingHours = WorkingHours(morning = Period(8 * 60, 12 * 60), afternoon = Period(13 * 60 + 30, 17 * 60 + 30))
 
-/** An appointment of a made-up customer, from [start] to [end], "09:30". */
+/** An appointment of a made-up customer, from [start] to [end], "09:30", in [town]. */
 fun appointment(
     start: String,
     end: String,
@@ -14,9 +14,14 @@ fun appointment(
     id = "$lastName-$start",
     start = minutesOf(start),
     end = minutesOf(end),
-    firstName = firstName,
-    lastName = lastName,
-    town = town,
+    customer =
+    AppointmentCustomer(
+        id = "customer-$lastName",
+        firstName = firstName,
+        lastName = lastName,
+        phone = "06 12 34 56 78",
+        address = "12 Rue des Lilas 74000 $town",
+    ),
 )
 
 /** The day of the user guide: four appointments and a training in the late afternoon. */

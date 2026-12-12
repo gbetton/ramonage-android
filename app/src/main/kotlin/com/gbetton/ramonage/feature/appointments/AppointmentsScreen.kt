@@ -18,6 +18,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,15 +50,17 @@ import java.util.Locale
  * arrows. Each day shown is loaded again from the back end.
  *
  * @param today the day in France, which [state] starts from.
- * @param onLoad loads a day again.
+ * @param messages where a phone or a map that cannot be opened is told.
  */
 @Composable
 fun AppointmentsContent(
     state: AppointmentsUiState,
     today: LocalDate,
-    onLoad: (LocalDate) -> Unit,
+    actions: AppointmentsActions,
+    messages: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
+    val onLoad = actions.onLoad
     val pager = rememberPagerState(initialPage = TODAY_PAGE) { PAGE_COUNT }
     val scope = rememberCoroutineScope()
     val dateOf = { page: Int -> today.plusDays((page - TODAY_PAGE).toLong()) }
@@ -69,12 +73,18 @@ fun AppointmentsContent(
             pager = pager,
             onShow = show,
         )
-        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), key = { it }) { page ->
+        HorizontalPager(state = pager, modifier = Modifier.weight(1f), key = { it }) { page ->
             val date = dateOf(page)
-            DayPage(day = state.day(date), onRetry = { onLoad(date) })
+            DayPage(day = state.day(date), onRetry = { onLoad(date) }) { appointment ->
+                AppointmentButtons(appointment, messages, actions.onOpenCustomer)
+            }
         }
+        SnackbarHost(messages, Modifier.fillMaxWidth())
     }
 }
+
+/** What the agenda asks of the app: load a day again, open the details of the customer of this id. */
+class AppointmentsActions(val onLoad: (LocalDate) -> Unit, val onOpenCustomer: (String) -> Unit)
 
 /** The day shown, and the arrows to the next and previous days; a way back to today from any other day. */
 @Composable
@@ -118,7 +128,7 @@ private fun DayHeader(date: LocalDate, today: LocalDate, pager: PagerState, onSh
 
 /** A day: its agenda once loaded, a failure with a way to try again, or a wait. */
 @Composable
-private fun DayPage(day: DayUiState, onRetry: () -> Unit) {
+private fun DayPage(day: DayUiState, onRetry: () -> Unit, actions: @Composable (Appointment) -> Unit) {
     val schedule = day.schedule
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -134,7 +144,7 @@ private fun DayPage(day: DayUiState, onRetry: () -> Unit) {
                         color = Stone400,
                     )
                 }
-                DayGrid(schedule.segments())
+                DayGrid(schedule.segments(), actions)
             }
 
             day.error == null ->

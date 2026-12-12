@@ -38,6 +38,7 @@ import com.gbetton.ramonage.R
 import com.gbetton.ramonage.core.ui.theme.EmberBright
 import com.gbetton.ramonage.core.ui.theme.Stone400
 import com.gbetton.ramonage.core.ui.theme.Stone50
+import com.gbetton.ramonage.feature.appointments.AppointmentsActions
 import com.gbetton.ramonage.feature.appointments.AppointmentsContent
 import com.gbetton.ramonage.feature.appointments.AppointmentsViewModel
 import com.gbetton.ramonage.feature.appointments.today
@@ -83,11 +84,12 @@ private enum class Tab(val route: NavKey, @StringRes val label: Int, @DrawableRe
  *
  * @param customerForm the form of the customer `id`, or of a new customer when null, which calls `onDone` once
  *   closed, with the customer saved if any.
- * @param appointments the agenda of the Rendez-vous tab.
+ * @param appointments the agenda of the Rendez-vous tab, which opens the details of the customer of an id, and tells
+ *   in `messages` what it could not open.
  */
 class HomeScreens(
     val customerForm: @Composable (id: String?, onDone: (Customer?) -> Unit) -> Unit,
-    val appointments: @Composable () -> Unit,
+    val appointments: @Composable (onOpenCustomer: (String) -> Unit, messages: SnackbarHostState) -> Unit,
 )
 
 /**
@@ -128,11 +130,12 @@ fun HomeScreen(
         },
         screens = HomeScreens(
             customerForm = { id, onDone -> CustomerForm(id, state, customers, form, onDone) },
-            appointments = {
+            appointments = { onOpenCustomer, messages ->
                 AppointmentsContent(
                     state = appointmentsState,
                     today = today(),
-                    onLoad = appointments::load,
+                    actions = AppointmentsActions(onLoad = appointments::load, onOpenCustomer = onOpenCustomer),
+                    messages = messages,
                 )
             },
         ),
@@ -226,7 +229,9 @@ fun HomeContent(
                         if (done != null && route.id != null) scope.launch { messages.showSnackbar(saved) }
                     }
                 }
-                entry<AppointmentsRoute> { screens.appointments() }
+                entry<AppointmentsRoute> {
+                    screens.appointments({ backStack.openFromAgenda(it, customers, callbacks) }, messages)
+                }
                 entry<SettingsRoute> { SettingsContent(admin = admin, version = version, onSignOut = onSignOut) }
             },
         )
@@ -236,6 +241,15 @@ fun HomeContent(
 /** The list opens the details of a customer, or the form of a new one, over itself. */
 private fun MutableList<NavKey>.listActions() =
     CustomerListActions(onOpen = { add(CustomerRoute(it)) }, onAdd = { add(CustomerFormRoute(null)) })
+
+/**
+ * Opens the details of the customer [id] over the agenda, in its tab, as from the list. A customer the list does not
+ * have yet, such as one added on the web since, is loaded first.
+ */
+private fun MutableList<NavKey>.openFromAgenda(id: String, customers: CustomersUiState, callbacks: CustomersCallbacks) {
+    if (customers.customer(id) == null) callbacks.refresh()
+    add(CustomerRoute(id))
+}
 
 /** Shows the tab of [route], starting again from its own screen, as the bottom bars of Android apps do. */
 private fun MutableList<NavKey>.showTab(route: NavKey) {
