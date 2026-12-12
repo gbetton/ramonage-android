@@ -12,6 +12,10 @@ import com.gbetton.ramonage.api.model.InsertType
 import com.gbetton.ramonage.core.network.ApiResult
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.feature.address.AddressesRepository
+import com.gbetton.ramonage.feature.appointments.AppointmentsContent
+import com.gbetton.ramonage.feature.appointments.AppointmentsUiState
+import com.gbetton.ramonage.feature.appointments.DayUiState
+import com.gbetton.ramonage.feature.appointments.sampleDay
 import com.gbetton.ramonage.feature.customers.CustomerFormScreen
 import com.gbetton.ramonage.feature.customers.CustomerFormViewModel
 import com.gbetton.ramonage.feature.customers.CustomersRepository
@@ -19,6 +23,7 @@ import com.gbetton.ramonage.feature.customers.CustomersUiState
 import com.gbetton.ramonage.feature.customers.callbacks
 import com.gbetton.ramonage.feature.customers.customer
 import com.gbetton.ramonage.feature.home.HomeContent
+import com.gbetton.ramonage.feature.home.HomeScreens
 import com.gbetton.ramonage.feature.signin.Instance
 import com.gbetton.ramonage.feature.signin.SessionState
 import com.gbetton.ramonage.feature.signin.SignInContent
@@ -34,6 +39,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
 
 /**
  * The screenshots of the user guide in README.md, from the real screens with made-up customers, at the size of a
@@ -70,10 +76,20 @@ class UserGuideScreenshots {
                     callbacks = callbacks(),
                     admin = SignedInAdmin("alex.bernard@example.com", "Alex Bernard"),
                     onSignOut = {},
-                    customerForm = { id, onDone ->
-                        form.open(sampleCustomers.firstOrNull { it.id == id })
-                        CustomerFormScreen(form, isNew = id == null, onDone = onDone)
-                    },
+                    screens =
+                    HomeScreens(
+                        customerForm = { id, onDone ->
+                            form.open(sampleCustomers.firstOrNull { it.id == id })
+                            CustomerFormScreen(form, isNew = id == null, onDone = onDone)
+                        },
+                        appointments = {
+                            AppointmentsContent(
+                                state = AppointmentsUiState(mapOf(MONDAY to DayUiState(schedule = sampleDay))),
+                                today = MONDAY,
+                                onLoad = {},
+                            )
+                        },
+                    ),
                 )
             }
         }
@@ -124,6 +140,13 @@ class UserGuideScreenshots {
     }
 
     @Test
+    fun appointments() {
+        showApp()
+        compose.onNodeWithText("Rendez-vous", useUnmergedTree = true).performClick()
+        capture("appointments")
+    }
+
+    @Test
     fun settings() {
         showApp()
         compose.onNodeWithText("Configuration", useUnmergedTree = true).performClick()
@@ -134,6 +157,7 @@ class UserGuideScreenshots {
         // Half the size of the screen of a Pixel 7: sharp enough to read, light enough for the README.
         const val SCALE = 0.5
         const val SETTLE_MILLIS = 2_000L
+        val MONDAY: LocalDate = LocalDate.of(2026, 12, 14)
 
         private val camille = customer().copy(id = "1", phone = "06 12 34 56 71")
         val sampleCustomers =

@@ -38,6 +38,9 @@ import com.gbetton.ramonage.R
 import com.gbetton.ramonage.core.ui.theme.EmberBright
 import com.gbetton.ramonage.core.ui.theme.Stone400
 import com.gbetton.ramonage.core.ui.theme.Stone50
+import com.gbetton.ramonage.feature.appointments.AppointmentsContent
+import com.gbetton.ramonage.feature.appointments.AppointmentsViewModel
+import com.gbetton.ramonage.feature.appointments.today
 import com.gbetton.ramonage.feature.customers.Customer
 import com.gbetton.ramonage.feature.customers.CustomerDetailActions
 import com.gbetton.ramonage.feature.customers.CustomerDetailContent
@@ -64,12 +67,28 @@ data class CustomerRoute(val id: String) : NavKey
 data class CustomerFormRoute(val id: String?) : NavKey
 
 @Serializable
+data object AppointmentsRoute : NavKey
+
+@Serializable
 data object SettingsRoute : NavKey
 
 private enum class Tab(val route: NavKey, @StringRes val label: Int, @DrawableRes val icon: Int) {
     CUSTOMERS(CustomersRoute, R.string.tab_customers, R.drawable.ic_customers),
+    APPOINTMENTS(AppointmentsRoute, R.string.tab_appointments, R.drawable.ic_calendar),
     SETTINGS(SettingsRoute, R.string.tab_settings, R.drawable.ic_settings),
 }
+
+/**
+ * The screens that [HomeContent] shows but does not make.
+ *
+ * @param customerForm the form of the customer `id`, or of a new customer when null, which calls `onDone` once
+ *   closed, with the customer saved if any.
+ * @param appointments the agenda of the Rendez-vous tab.
+ */
+class HomeScreens(
+    val customerForm: @Composable (id: String?, onDone: (Customer?) -> Unit) -> Unit,
+    val appointments: @Composable () -> Unit,
+)
 
 /**
  * The app once signed in. The customers are loaded again each time the app comes back to the foreground, and a
@@ -89,9 +108,12 @@ fun HomeScreen(
     }
     val form: CustomerFormViewModel = viewModel(factory = CustomerFormViewModel.Factory)
     val formState by form.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(state.sessionExpired, formState.sessionExpired) {
-        if (state.sessionExpired || formState.sessionExpired) {
+    val appointments: AppointmentsViewModel = viewModel(factory = AppointmentsViewModel.Factory)
+    val appointmentsState by appointments.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(state.sessionExpired, formState.sessionExpired, appointmentsState.sessionExpired) {
+        if (state.sessionExpired || formState.sessionExpired || appointmentsState.sessionExpired) {
             form.close()
+            appointments.clear()
             onSessionExpired()
         }
     }
@@ -101,23 +123,43 @@ fun HomeScreen(
         admin = admin,
         onSignOut = {
             form.close()
+            appointments.clear()
             onSignOut()
         },
-        customerForm = { id, onDone ->
-            val customer = id?.let(state::customer)
-            // Opened again after a rotation, the form keeps what was typed; a customer deleted meanwhile closes it.
-            LaunchedEffect(id, customer == null) { if (id == null || customer != null) form.open(customer) }
-            val gone = id != null && state.customers != null && customer == null
-            LaunchedEffect(gone) { if (gone) onDone(null) }
-            CustomerFormScreen(
-                viewModel = form,
-                isNew = id == null,
-                onDone = { saved ->
-                    saved?.let { customers.onCustomerSaved(it, isNew = id == null) }
-                    form.close()
-                    onDone(saved)
-                },
-            )
+        screens = HomeScreens(
+            customerForm = { id, onDone -> CustomerForm(id, state, customers, form, onDone) },
+            appointments = {
+                AppointmentsContent(
+                    state = appointmentsState,
+                    today = today(),
+                    onLoad = appointments::load,
+                )
+            },
+        ),
+    )
+}
+
+/** The form of the customer [id], or of a new one, opened in [form]. */
+@Composable
+private fun CustomerForm(
+    id: String?,
+    state: CustomersUiState,
+    customers: CustomersViewModel,
+    form: CustomerFormViewModel,
+    onDone: (Customer?) -> Unit,
+) {
+    val customer = id?.let(state::customer)
+    // Opened again after a rotation, the form keeps what was typed; a customer deleted meanwhile closes it.
+    LaunchedEffect(id, customer == null) { if (id == null || customer != null) form.open(customer) }
+    val gone = id != null && state.customers != null && customer == null
+    LaunchedEffect(gone) { if (gone) onDone(null) }
+    CustomerFormScreen(
+        viewModel = form,
+        isNew = id == null,
+        onDone = { saved ->
+            saved?.let { customers.onCustomerSaved(it, isNew = id == null) }
+            form.close()
+            onDone(saved)
         },
     )
 }
@@ -129,7 +171,7 @@ fun HomeContent(
     callbacks: CustomersCallbacks,
     admin: SignedInAdmin,
     onSignOut: () -> Unit,
-    customerForm: @Composable (id: String?, onDone: (Customer?) -> Unit) -> Unit,
+    screens: HomeScreens,
 ) {
     val messages = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -178,12 +220,13 @@ fun HomeContent(
                     )
                 }
                 entry<CustomerFormRoute> { route ->
-                    customerForm(route.id) { done ->
+                    screens.customerForm(route.id) { done ->
                         backStack.goBack()
                         // A change is confirmed on the details; a new customer shows in the list.
                         if (done != null && route.id != null) scope.launch { messages.showSnackbar(saved) }
                     }
                 }
+                entry<AppointmentsRoute> { screens.appointments() }
                 entry<SettingsRoute> { SettingsContent(admin = admin, version = version, onSignOut = onSignOut) }
             },
         )

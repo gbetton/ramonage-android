@@ -52,6 +52,16 @@ save that fails keeps what you typed. **Enregistrer** saves the customer: a chan
 | --- | --- |
 | <img src="docs/images/customer-new.png" alt="Form of a new customer showing the required fields" width="270"> | <img src="docs/images/customer-edit.png" alt="Form of a customer filled in" width="270"> |
 
+### Appointments
+
+The **Rendez-vous** tab shows today's agenda, as the web app's agenda does: the working hours from top to bottom,
+each appointment as an orange block as tall as it lasts, with its time slot, the customer's name and town, and each
+free half hour in green. The break between the morning and the afternoon is gray, and so is an absence, with its
+text: its half hours are not free. Swipe left for the next day and right for the day before, or use the arrows;
+**Aujourd'hui** comes back to today. Each day is loaded again each time it is shown.
+
+<img src="docs/images/appointments.png" alt="Today's agenda with appointments, free half hours, the break and an absence" width="270">
+
 ### Configuration
 
 The **Configuration** tab shows the account signed in and the version of the app. **Se déconnecter** ends the
