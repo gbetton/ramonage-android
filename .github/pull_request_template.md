@@ -23,4 +23,4 @@ Closes #
 - [ ] Formatting, lint, tests and build pass locally
 - [ ] Tests are added or updated for the change
 - [ ] Documentation is updated if needed
-- [ ] For a feature or user interface change: README.md is updated
+- [ ] For a feature or user interface change: README.md, the user guide and its screenshots are updated

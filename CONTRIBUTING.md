@@ -105,6 +105,9 @@ Do not commit generated files, build outputs, `.env` files or secrets.
 - **Update the README:** a change to a feature, to the setup or to a technical decision also updates
   [README.md](README.md) in the same pull request; screenshots are taken with made-up data only, never a real
   customer.
+- **Update the user guide:** a change to a feature or to the user interface also updates the
+  [user guide](README.md#user-guide) in the same pull request: its text, and its screenshots, taken again with
+  `./gradlew :app:recordRoborazziDebug --tests '*UserGuideScreenshots'` (add a screenshot there for a new screen).
 - **Merge requirements:**
   - all CI checks pass;
   - a review of the whole change. The reviewer can be another contributor or **the author of the pull request**:
