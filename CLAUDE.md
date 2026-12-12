@@ -45,6 +45,16 @@ choice. Record the decision in the description of the related GitHub issue, in a
 section (read it live with `gh issue view <n> --json body`, save it with `gh issue edit <n> --body-file <file>`):
 the option chosen, the rejected alternatives, and the proposals.
 
+## User guide
+
+The [user guide](README.md#user-guide) in README.md describes the main features, with screenshots and without the
+error cases. Keep it up to date in the same pull request as any change to a feature or to the user interface:
+
+- update its text: new or changed features, labels, behaviors;
+- take the screenshots again with `./gradlew :app:recordRoborazziDebug --tests '*UserGuideScreenshots'` (add one to
+  `UserGuideScreenshots.kt` for a new screen), and look at them before committing;
+- use made-up data only, never a real customer or account.
+
 ## Outdated versions
 
 When a build, CI run or tool reports an outdated version, create a GitHub issue for the upgrade, then implement it

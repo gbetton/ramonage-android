@@ -3,8 +3,61 @@
 Native Android app for chimney sweeping, the mobile client of the [Ramonage web app](https://github.com/gbetton/ramonage-web):
 it calls the REST API of its back end.
 
-For now, the app signs an administrator in with their Google account and says whether the back end let them in. The
-following features come with the [issues](https://github.com/gbetton/ramonage-android/issues).
+An administrator signs in with their Google account, then finds, adds and changes the customers, calls them and gets
+directions to them: see the [user guide](#user-guide). The following features come with the
+[issues](https://github.com/gbetton/ramonage-android/issues).
+
+## User guide
+
+The main features, with screenshots of made-up customers.
+
+### Signing in
+
+Open the app and tap **Se connecter avec Google**, then choose the Google account of an administrator. An account
+that is not an administrator of the instance is refused. The badge under the name says which instance the app is
+connected to (test or production).
+
+<img src="docs/images/sign-in.png" alt="Sign-in screen with the Google button" width="270">
+
+### Customers
+
+The **Clients** tab lists the customers by last name, with their address and their appliances. The search field
+filters the list as you type, by first name, last name or address, ignoring case and accents; the badge then shows
+how many customers match, out of all of them. Pull the list down to load it again.
+
+The round button on the right of each customer opens the phone's dialer with its number, ready to call: the call
+itself is yours to start. It is greyed out for a customer without a phone number.
+
+| List | Search |
+| --- | --- |
+| <img src="docs/images/customers.png" alt="List of customers with their call buttons" width="270"> | <img src="docs/images/customers-search.png" alt="List filtered by the search annecy" width="270"> |
+
+### Customer details
+
+Tap a customer to see its details: contact details, installation and notes. **Appeler** opens the dialer with its
+number, and **Itinéraire** opens Google Maps with the directions to its address. **Modifier**, at the bottom, opens
+its form.
+
+<img src="docs/images/customer-details.png" alt="Details of a customer with Appeler, Itinéraire and Modifier" width="270">
+
+### Adding and changing a customer
+
+**+**, at the top of the list, opens the form of a new customer; **Modifier** opens the form of the customer shown,
+filled in. Last name, phone, address, at least one insert and at least one heating system are required. The phone
+gets its spaces as you type it, and from 3 characters, addresses are suggested. Each error shows under its field; a
+save that fails keeps what you typed. **Enregistrer** saves the customer: a change is confirmed on its details by
+"Modifications enregistrées". Closing the form after a change, with ✕ or the back gesture, asks first.
+
+| New customer, saved empty | Changing a customer |
+| --- | --- |
+| <img src="docs/images/customer-new.png" alt="Form of a new customer showing the required fields" width="270"> | <img src="docs/images/customer-edit.png" alt="Form of a customer filled in" width="270"> |
+
+### Configuration
+
+The **Configuration** tab shows the account signed in and the version of the app. **Se déconnecter** ends the
+session.
+
+<img src="docs/images/settings.png" alt="Configuration tab with the account and the version" width="270">
 
 ## Technical decisions
 
@@ -29,6 +82,7 @@ introduces it. For any decision not recorded here, propose options with their tr
 | Formatting | ktlint through Spotless | Same as ramonage-web |
 | Static analysis | detekt and Android Lint, warnings as errors | Catches code smells and Android mistakes early |
 | Tests | JUnit 4, MockK, kotlinx-coroutines-test, OkHttp MockWebServer; Compose UI tests run on the JVM with Robolectric | Robolectric needs no emulator: the UI tests run with `./gradlew test`, locally and in CI |
+| User guide screenshots | [Roborazzi](https://github.com/takahirom/roborazzi), on the Robolectric UI tests (`userguide/UserGuideScreenshots.kt`), at the size of a Pixel 7 | The real screens with made-up customers, without an emulator or a Google sign-in, and always at the same size |
 | Test coverage | Kover; the build fails below 80 % of the lines, generated code excluded | Same rule as ramonage-web |
 | User-facing strings | `res/values/strings.xml`, in French | No hard-coded text; translatable |
 | Dependency updates | Dependabot (Gradle, GitHub Actions), weekly, grouped | Built into GitHub |
@@ -180,6 +234,7 @@ application id `com.gbetton.ramonage.debug`, so it can live next to a release bu
 | `./gradlew :app:lintDebug` | Android Lint, report in `app/build/reports/` |
 | `./gradlew checkAll` | everything above, as checks, plus the debug build |
 | `scripts/check.sh --format` | formats, then runs the script tests, the secret check and `checkAll` |
+| `./gradlew :app:recordRoborazziDebug --tests '*UserGuideScreenshots'` | takes the screenshots of the [user guide](#user-guide) again, in `docs/images/` |
 
 ## Contributing
 
