@@ -1,5 +1,5 @@
-The icons in app/src/main/res/drawable/ic_{customers,settings,back,account,info,sign_out}.xml are Lucide icons
-(https://lucide.dev), redrawn as Android vector drawables.
+The icons in app/src/main/res/drawable/ic_{customers,settings,back,account,info,sign_out,search,close}.xml are
+Lucide icons (https://lucide.dev), redrawn as Android vector drawables.
 
 ISC License
 

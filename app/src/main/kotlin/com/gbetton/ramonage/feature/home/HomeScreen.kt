@@ -73,13 +73,20 @@ fun HomeScreen(
         customers = state,
         admin = admin,
         onRefresh = customers::refresh,
+        onSearchChange = customers::onSearchChange,
         onSignOut = onSignOut,
     )
 }
 
 /** The screens of the bottom bar's tabs, and the screens they open. */
 @Composable
-fun HomeContent(customers: CustomersUiState, admin: SignedInAdmin, onRefresh: () -> Unit, onSignOut: () -> Unit) {
+fun HomeContent(
+    customers: CustomersUiState,
+    admin: SignedInAdmin,
+    onRefresh: () -> Unit,
+    onSearchChange: (String) -> Unit,
+    onSignOut: () -> Unit,
+) {
     val version = stringResource(R.string.settings_version_value, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
     val backStack = rememberNavBackStack(CustomersRoute)
     val tab = Tab.entries.first { it.route == backStack.first() }
@@ -104,6 +111,7 @@ fun HomeContent(customers: CustomersUiState, admin: SignedInAdmin, onRefresh: ()
                     CustomerListContent(
                         state = customers,
                         onRefresh = onRefresh,
+                        onSearchChange = onSearchChange,
                         onOpen = { backStack.add(CustomerRoute(it)) },
                     )
                 }

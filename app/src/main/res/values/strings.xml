@@ -33,6 +33,11 @@
     <!-- The same words as the customer pages of ramonage-web. -->
     <string name="customers_title">Clients</string>
     <string name="customers_empty">Aucun client pour le moment.</string>
+    <string name="customers_search_placeholder">Rechercher un nom, une adresse</string>
+    <string name="customers_search_clear">Effacer la recherche</string>
+    <string name="customers_no_match">Aucun client ne correspond à « %1$s ».</string>
+    <!-- While searching: the customers found, then all the customers. -->
+    <string name="customers_count_matching">%1$d / %2$d</string>
     <string name="customers_error_title">Liste indisponible</string>
     <string name="customers_error_network">La liste des clients n\'a pas pu être chargée. Le serveur ne répond pas.</string>
     <string name="customers_error_http">La liste des clients n\'a pas pu être chargée. Le serveur a répondu par une erreur (code %1$d).</string>

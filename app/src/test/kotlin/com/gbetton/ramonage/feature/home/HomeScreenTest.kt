@@ -30,6 +30,7 @@ class HomeScreenTest {
                 customers = CustomersUiState(customers = listOf(customer())),
                 admin = SignedInAdmin("admin@example.com", "Alex Bernard"),
                 onRefresh = {},
+                onSearchChange = {},
                 onSignOut = { signOuts++ },
             )
         }

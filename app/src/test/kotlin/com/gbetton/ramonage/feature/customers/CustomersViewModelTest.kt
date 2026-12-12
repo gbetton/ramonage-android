@@ -107,4 +107,19 @@ class CustomersViewModelTest {
         assertFalse(CustomersUiState(error = ApiError.Http(500)).sessionExpired)
         assertFalse(CustomersUiState(error = ApiError.Network).sessionExpired)
     }
+
+    @Test
+    fun `keeps the search across the loads, and forgets it with the customers`() = runTest(dispatcher) {
+        coEvery { repository.customers() } returns ApiResult.Success(listOf(camille, elise))
+        val viewModel = CustomersViewModel(repository)
+        viewModel.onSearchChange("élise")
+
+        viewModel.refresh()
+        advanceUntilIdle()
+        assertEquals("élise", viewModel.uiState.value.search)
+        assertEquals(listOf(elise), viewModel.uiState.value.shown)
+
+        viewModel.clear()
+        assertEquals(CustomersUiState(), viewModel.uiState.value)
+    }
 }
