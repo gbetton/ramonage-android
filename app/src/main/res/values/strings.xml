@@ -82,6 +82,8 @@
     <string name="customer_edit">Modifier le client</string>
     <string name="customer_edit_button">Modifier</string>
     <string name="customer_call">Appeler</string>
+    <string name="customer_call_named">Appeler %1$s</string>
+    <string name="customer_call_no_phone">Pas de numéro de téléphone pour %1$s</string>
     <string name="customer_directions">Itinéraire</string>
     <string name="customer_action_unavailable">Aucune application de cet appareil ne peut ouvrir ce lien.</string>
     <string name="customer_saved">Modifications enregistrées</string>

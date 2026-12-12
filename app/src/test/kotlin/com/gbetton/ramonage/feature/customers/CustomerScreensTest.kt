@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -59,8 +60,8 @@ class CustomerScreensTest {
             CustomerListContent(
                 state = state,
                 callbacks = callbacks(onRefresh = { refreshes++ }),
-                onOpen = { opened = it },
-                onAdd = { adds++ },
+                actions = CustomerListActions(onOpen = { opened = it }, onAdd = { adds++ }),
+                messages = SnackbarHostState(),
             )
         }
     }
@@ -105,6 +106,47 @@ class CustomerScreensTest {
     }
 
     @Test
+    fun `calls a customer from the list, without opening it`() {
+        showList(CustomersUiState(customers = listOf(camille, perrin.copy(phone = ""))))
+        // Robolectric records the activities started, without opening them.
+        val activity = shadowOf(ApplicationProvider.getApplicationContext<Application>())
+
+        compose.onNodeWithContentDescription("Appeler Camille Durand").performClick()
+
+        val dial = activity.nextStartedActivity
+        assertEquals(Intent.ACTION_DIAL, dial.action)
+        assertEquals("tel:0612345678", dial.data.toString())
+        assertEquals(null, opened)
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("PERRIN"))
+        compose.onNodeWithContentDescription("Pas de numéro de téléphone pour Perrin").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `says when no app of the device can call, on the list and on the details`() {
+        // No app answers the intents: Robolectric then refuses to start them, as a device without a dialer does.
+        shadowOf(ApplicationProvider.getApplicationContext<Application>()).checkActivities(true)
+        var showDetails by mutableStateOf(false)
+        compose.setContent {
+            RamonageTheme {
+                val messages = remember { SnackbarHostState() }
+                val state = CustomersUiState(customers = listOf(camille))
+                if (showDetails) {
+                    CustomerDetailContent(camille.id, state, CustomerDetailActions({}, {}, {}), messages)
+                } else {
+                    CustomerListContent(state, callbacks(), CustomerListActions({}, {}), messages)
+                }
+            }
+        }
+
+        compose.onNodeWithContentDescription("Appeler Camille Durand").performClick()
+        compose.onNodeWithText("Aucune application de cet appareil ne peut ouvrir ce lien.").assertIsDisplayed()
+
+        showDetails = true
+        compose.onNodeWithText("Itinéraire").performClick()
+        compose.onNodeWithText("Aucune application de cet appareil ne peut ouvrir ce lien.").assertIsDisplayed()
+    }
+
+    @Test
     fun `adds a customer from the list`() {
         showList(CustomersUiState(customers = listOf(camille)))
 
@@ -121,8 +163,8 @@ class CustomerScreensTest {
                 CustomerListContent(
                     state = state,
                     callbacks = callbacks(onSearch = { state = state.copy(search = it) }),
-                    onOpen = {},
-                    onAdd = {},
+                    actions = CustomerListActions(onOpen = {}, onAdd = {}),
+                    messages = SnackbarHostState(),
                 )
             }
         }
@@ -197,7 +239,7 @@ class CustomerScreensTest {
     fun `explains each load failure`() {
         var state by mutableStateOf(CustomersUiState(error = ApiError.Http(500)))
         compose.setContent {
-            RamonageTheme { CustomerListContent(state, callbacks(), onOpen = {}, onAdd = {}) }
+            RamonageTheme { CustomerListContent(state, callbacks(), CustomerListActions({}, {}), SnackbarHostState()) }
         }
 
         shows("La liste des clients n'a pas pu être chargée. Le serveur a répondu par une erreur (code 500).")

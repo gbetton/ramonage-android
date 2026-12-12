@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,7 +32,14 @@ import androidx.core.net.toUri
 import com.gbetton.ramonage.R
 import com.gbetton.ramonage.core.ui.theme.EmberLight
 import com.gbetton.ramonage.core.ui.theme.Stone400
+import com.gbetton.ramonage.core.ui.theme.Stone600
 import kotlinx.coroutines.launch
+
+/**
+ * What the list asks of the app besides the customers: open the details of the customer of this id, open the form to
+ * add one.
+ */
+class CustomerListActions(val onOpen: (String) -> Unit, val onAdd: () -> Unit)
 
 /** What the details screen asks of the app: load the customers again, go back, change the customer. */
 class CustomerDetailActions(val onRefresh: () -> Unit, val onBack: () -> Unit, val onEdit: () -> Unit)
@@ -38,12 +47,7 @@ class CustomerDetailActions(val onRefresh: () -> Unit, val onBack: () -> Unit, v
 /** *Appeler* and *Itinéraire*, each one off when its phone or address is missing. */
 @Composable
 internal fun QuickActions(customer: Customer, messages: SnackbarHostState) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val unavailable = stringResource(R.string.customer_action_unavailable)
-    val open = { intent: Intent ->
-        if (!context.tryStart(intent)) scope.launch { messages.showSnackbar(unavailable) }
-    }
+    val open = rememberOpener(messages)
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         QuickAction(R.string.customer_call, R.drawable.ic_phone, customer.phone.isNotBlank(), Modifier.weight(1f)) {
             open(dialIntent(customer.phone))
@@ -92,6 +96,47 @@ private fun QuickAction(
         )
     }
 }
+
+/**
+ * Opens an intent of another app, such as the dialer; when no app on the device can, [messages] says so.
+ */
+@Composable
+internal fun rememberOpener(messages: SnackbarHostState): (Intent) -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val unavailable = stringResource(R.string.customer_action_unavailable)
+    return { intent -> if (!context.tryStart(intent)) scope.launch { messages.showSnackbar(unavailable) } }
+}
+
+/**
+ * The round button of a card of the list that calls the customer; greyed out when it has no phone number. Its label
+ * names the customer, as the list shows several of them.
+ */
+@Composable
+internal fun CallButton(customer: Customer, messages: SnackbarHostState) {
+    val open = rememberOpener(messages)
+    val enabled = customer.phone.isNotBlank()
+    OutlinedIconButton(
+        onClick = { open(dialIntent(customer.phone)) },
+        enabled = enabled,
+        modifier = Modifier.size(48.dp),
+        border = BorderStroke(1.dp, if (enabled) Stone600 else MaterialTheme.colorScheme.outline),
+        colors = IconButtonDefaults.outlinedIconButtonColors(containerColor = MaterialTheme.colorScheme.background),
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_phone),
+            contentDescription =
+            stringResource(
+                if (enabled) R.string.customer_call_named else R.string.customer_call_no_phone,
+                customer.fullName,
+            ),
+            tint = if (enabled) EmberLight else Stone400.copy(alpha = DISABLED_ALPHA),
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+private const val DISABLED_ALPHA = 0.45f
 
 /** The dialer, with [phone] ready to call: the call itself is left to the user. */
 fun dialIntent(phone: String) = Intent(Intent.ACTION_DIAL, "tel:${phone.filter { it.isDigit() || it == '+' }}".toUri())
