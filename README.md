@@ -56,6 +56,11 @@ Details:
   sign-in. "Se déconnecter" is in the *Configuration* tab.
 - **Search:** the search field of the list filters the customers already loaded, on the device, by first name, last
   name and address, ignoring case, accents and spaces, as the web app does (`feature/customers/CustomerSearch.kt`).
+- **New customer:** the form applies the rules of the back end before sending (`feature/customers/CustomerForm.kt`:
+  required fields, French phone number, e-mail in lower case, maximum lengths) and sends `POST /api/customers`.
+  Addresses are suggested by `GET /api/addresses` from 3 characters, once the typing pauses; when that service
+  fails, the address typed is kept as it is. The customer added shows in the list at once, then the list is loaded
+  again.
 - **Icons:** [Lucide](https://lucide.dev) icons redrawn as vector drawables, under the ISC license: see
   [`third_party/icons/`](third_party/icons/).
 - **Fonts:** variable fonts from [google/fonts](https://github.com/google/fonts), reduced to the Latin characters

@@ -16,3 +16,10 @@ fun customer() = Customer(
     heatingSystems = listOf(HeatingSystemType.WOOD_STOVE, HeatingSystemType.INSERT),
     fluePipe = true,
 )
+
+/** The actions of the list, each one counted or followed by the test. */
+fun callbacks(onRefresh: () -> Unit = {}, onSearch: (String) -> Unit = {}) = object : CustomersCallbacks {
+    override fun refresh() = onRefresh()
+
+    override fun onSearchChange(search: String) = onSearch(search)
+}

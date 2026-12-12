@@ -1,5 +1,7 @@
 package com.gbetton.ramonage.feature.home
 
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -8,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.feature.customers.CustomersUiState
+import com.gbetton.ramonage.feature.customers.callbacks
 import com.gbetton.ramonage.feature.customers.customer
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
 import org.junit.Assert.assertEquals
@@ -29,9 +32,9 @@ class HomeScreenTest {
             HomeContent(
                 customers = CustomersUiState(customers = listOf(customer())),
                 admin = SignedInAdmin("admin@example.com", "Alex Bernard"),
-                onRefresh = {},
-                onSearchChange = {},
+                callbacks = callbacks(),
                 onSignOut = { signOuts++ },
+                addCustomer = { close -> TextButton(onClick = close) { Text("Formulaire") } },
             )
         }
     }
@@ -43,6 +46,15 @@ class HomeScreenTest {
 
         compose.onNodeWithContentDescription("Retour").performClick()
 
+        compose.onNodeWithText("DURAND Camille").assertIsDisplayed()
+    }
+
+    @Test
+    fun `opens the form to add a customer over the list, and closes it`() {
+        compose.onNodeWithContentDescription("Nouveau client").performClick()
+        compose.onNodeWithText("Formulaire").performClick()
+
+        compose.onNodeWithText("Formulaire").assertDoesNotExist()
         compose.onNodeWithText("DURAND Camille").assertIsDisplayed()
     }
 

@@ -1,0 +1,130 @@
+package com.gbetton.ramonage.feature.customers
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.gbetton.ramonage.RamonageApplication
+import com.gbetton.ramonage.core.network.ApiError
+import com.gbetton.ramonage.core.network.ApiResult
+import com.gbetton.ramonage.feature.address.AddressesRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/**
+ * The form to add a customer.
+ *
+ * @param submitted whether *Enregistrer* was tapped: every field then shows its error.
+ * @param edited the fields typed in or chosen: each one shows its error as soon as it is.
+ * @param saveError why the last save failed; the values stay for another try.
+ * @param saved the customer added, once the back end has saved it.
+ */
+data class CustomerFormUiState(
+    val values: CustomerFormValues = CustomerFormValues(),
+    val submitted: Boolean = false,
+    val edited: Set<CustomerField> = emptySet(),
+    val suggestions: List<String> = emptyList(),
+    val saving: Boolean = false,
+    val saveError: ApiError? = null,
+    val saved: Customer? = null,
+) {
+    /** The errors to show: those of the fields edited, or all of them once the form was submitted. */
+    val errors: Map<CustomerField, FieldError>
+        get() = values.errors().filterKeys { submitted || it in edited }
+
+    /** Whether something was typed or chosen: closing the form then asks for a confirmation. */
+    val changed: Boolean
+        get() = values != CustomerFormValues()
+
+    /** Whether the back end no longer knows the session. */
+    val sessionExpired: Boolean
+        get() = (saveError as? ApiError.Http)?.code == UNAUTHORIZED
+
+    private companion object {
+        const val UNAUTHORIZED = 401
+    }
+}
+
+/** Fills the form to add a customer, suggests addresses, and saves the customer through the back end. */
+class CustomerFormViewModel(private val customers: CustomersRepository, private val addresses: AddressesRepository) :
+    ViewModel() {
+    private val state = MutableStateFlow(CustomerFormUiState())
+    val uiState: StateFlow<CustomerFormUiState> = state.asStateFlow()
+    private var suggesting: Job? = null
+    private var saving: Job? = null
+
+    /** The form with a field typed in or chosen; [field] names it, null for one that has no error (flue pipe). */
+    fun change(field: CustomerField?, values: CustomerFormValues) = state.update {
+        it.copy(values = values, edited = if (field == null) it.edited else it.edited + field)
+    }
+
+    /** The address typed in: the back end suggests whole addresses once the typing pauses. */
+    fun changeAddress(address: String) {
+        change(CustomerField.ADDRESS, state.value.values.copy(address = address))
+        suggesting?.cancel()
+        suggesting =
+            viewModelScope.launch {
+                delay(SUGGESTION_DELAY_MILLIS)
+                // No suggestion when the address service fails: the address typed is kept as it is.
+                val found = (addresses.suggest(address) as? ApiResult.Success)?.value.orEmpty()
+                state.update { it.copy(suggestions = found.filter { label -> label != address }) }
+            }
+    }
+
+    fun pickAddress(address: String) {
+        suggesting?.cancel()
+        change(CustomerField.ADDRESS, state.value.values.copy(address = address))
+        state.update { it.copy(suggestions = emptyList()) }
+    }
+
+    /**
+     * Saves the customer if the form is valid.
+     *
+     * @return the first field in error, for the focus, or null when the form is sent.
+     */
+    fun save(): CustomerField? {
+        val current = state.value
+        // A suggestion still coming would show again under the address.
+        suggesting?.cancel()
+        state.update { it.copy(submitted = true, suggestions = emptyList()) }
+        val invalid = CustomerField.entries.firstOrNull { it in current.values.errors() }
+        if (invalid != null || current.saving) return invalid
+        state.update { it.copy(saving = true, saveError = null) }
+        saving =
+            viewModelScope.launch {
+                val result = customers.create(current.values)
+                state.update {
+                    when (result) {
+                        is ApiResult.Success -> it.copy(saving = false, saved = result.value)
+                        is ApiResult.Failure -> it.copy(saving = false, saveError = result.error)
+                    }
+                }
+            }
+        return null
+    }
+
+    /** An empty form, for the next customer; a save still running is dropped. */
+    fun reset() {
+        suggesting?.cancel()
+        saving?.cancel()
+        state.value = CustomerFormUiState()
+    }
+
+    companion object {
+        const val SUGGESTION_DELAY_MILLIS = 300L
+
+        val Factory =
+            viewModelFactory {
+                initializer {
+                    val container = (this[APPLICATION_KEY] as RamonageApplication).container
+                    CustomerFormViewModel(container.customersRepository, container.addressesRepository)
+                }
+            }
+    }
+}

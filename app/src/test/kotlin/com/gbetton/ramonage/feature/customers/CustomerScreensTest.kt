@@ -31,6 +31,7 @@ class CustomerScreensTest {
     private var refreshes = 0
     private var opened: String? = null
     private var backs = 0
+    private var adds = 0
 
     private val camille = customer()
     private val perrin =
@@ -48,10 +49,12 @@ class CustomerScreensTest {
 
     private fun showList(state: CustomersUiState) = compose.setContent {
         RamonageTheme {
-            CustomerListContent(state, onRefresh = { refreshes++ }, onSearchChange = {}, onOpen = {
-                opened =
-                    it
-            })
+            CustomerListContent(
+                state = state,
+                callbacks = callbacks(onRefresh = { refreshes++ }),
+                onOpen = { opened = it },
+                onAdd = { adds++ },
+            )
         }
     }
 
@@ -59,7 +62,6 @@ class CustomerScreensTest {
         RamonageTheme { CustomerDetailContent(id, state, onRefresh = { refreshes++ }, onBack = { backs++ }) }
     }
 
-    // The screens scroll: on a small screen, the last cards are below the fold.
     // The lists scroll: on a small screen, the last cards are below the fold.
     private fun shows(text: String) {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
@@ -87,15 +89,24 @@ class CustomerScreensTest {
     }
 
     @Test
+    fun `adds a customer from the list`() {
+        showList(CustomersUiState(customers = listOf(camille)))
+
+        compose.onNodeWithContentDescription("Nouveau client").performClick()
+
+        assertEquals(1, adds)
+    }
+
+    @Test
     fun `filters the list as the search is typed, and clears it`() {
         var state by mutableStateOf(CustomersUiState(customers = listOf(camille, perrin)))
         compose.setContent {
             RamonageTheme {
                 CustomerListContent(
                     state = state,
-                    onRefresh = {},
-                    onSearchChange = { state = state.copy(search = it) },
+                    callbacks = callbacks(onSearch = { state = state.copy(search = it) }),
                     onOpen = {},
+                    onAdd = {},
                 )
             }
         }
@@ -170,7 +181,7 @@ class CustomerScreensTest {
     fun `explains each load failure`() {
         var state by mutableStateOf(CustomersUiState(error = ApiError.Http(500)))
         compose.setContent {
-            RamonageTheme { CustomerListContent(state, onRefresh = {}, onSearchChange = {}, onOpen = {}) }
+            RamonageTheme { CustomerListContent(state, callbacks(), onOpen = {}, onAdd = {}) }
         }
 
         shows("La liste des clients n'a pas pu être chargée. Le serveur a répondu par une erreur (code 500).")
