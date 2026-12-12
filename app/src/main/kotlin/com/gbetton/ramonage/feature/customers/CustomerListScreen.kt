@@ -14,17 +14,27 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -33,6 +43,7 @@ import com.gbetton.ramonage.api.model.HeatingSystemType
 import com.gbetton.ramonage.api.model.InsertType
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.ui.AlertCard
+import com.gbetton.ramonage.core.ui.theme.EmberBright
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.core.ui.theme.Stone300
 import com.gbetton.ramonage.core.ui.theme.Stone400
@@ -42,9 +53,12 @@ import com.gbetton.ramonage.core.ui.theme.Stone400
 fun CustomerListContent(
     state: CustomersUiState,
     onRefresh: () -> Unit,
+    onSearchChange: (String) -> Unit,
     onOpen: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Filtered again only when the customers or the search change, not at each recomposition.
+    val shown = remember(state.customers, state.search) { state.shown }
     Column(modifier = modifier.fillMaxSize()) {
         Row(
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 12.dp),
@@ -52,24 +66,79 @@ fun CustomerListContent(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(text = stringResource(R.string.customers_title), style = MaterialTheme.typography.headlineSmall)
-            state.customers?.let { CountBadge(it.size) }
+            if (state.customers != null && shown != null) {
+                CountBadge(
+                    if (state.search.isBlank()) {
+                        state.customers.size.toString()
+                    } else {
+                        stringResource(R.string.customers_count_matching, shown.size, state.customers.size)
+                    },
+                )
+            }
         }
+        SearchField(state.search, onSearchChange, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
         RefreshableList(state, onRefresh, Modifier.weight(1f)) {
             state.error?.let { error -> item { CustomersErrorAlert(error, onRefresh) } }
-            state.customers?.let { customers ->
-                if (customers.isEmpty()) {
+            if (state.customers != null && shown != null) {
+                val message =
+                    when {
+                        state.customers.isEmpty() -> R.string.customers_empty
+                        shown.isEmpty() -> R.string.customers_no_match
+                        else -> null
+                    }
+                message?.let {
                     item {
                         Text(
-                            text = stringResource(R.string.customers_empty),
+                            text = stringResource(it, state.search.trim()),
                             style = MaterialTheme.typography.bodyLarge,
                             color = Stone300,
                         )
                     }
                 }
-                items(customers, key = { it.id }) { customer -> CustomerCard(customer) { onOpen(customer.id) } }
+                items(shown, key = { it.id }) { customer -> CustomerCard(customer) { onOpen(customer.id) } }
             }
         }
     }
+}
+
+/** The search field of the list, with a button to clear it once something is typed. */
+@Composable
+private fun SearchField(search: String, onSearchChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    val focusManager = LocalFocusManager.current
+    OutlinedTextField(
+        value = search,
+        onValueChange = onSearchChange,
+        modifier = modifier.fillMaxWidth(),
+        textStyle = MaterialTheme.typography.bodyLarge,
+        placeholder = {
+            Text(text = stringResource(R.string.customers_search_placeholder), color = Stone400)
+        },
+        // Decorative: the placeholder says what the field is for.
+        leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null, tint = Stone400) },
+        trailingIcon = {
+            if (search.isNotEmpty()) {
+                IconButton(onClick = { onSearchChange("") }) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_close),
+                        contentDescription = stringResource(R.string.customers_search_clear),
+                        tint = Stone300,
+                    )
+                }
+            }
+        },
+        singleLine = true,
+        shape = RoundedCornerShape(12.dp),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+        colors =
+        OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+            focusedBorderColor = EmberBright,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+            cursorColor = EmberBright,
+        ),
+    )
 }
 
 /**
@@ -102,14 +171,14 @@ internal fun RefreshableList(
 }
 
 @Composable
-private fun CountBadge(count: Int) {
+private fun CountBadge(text: String) {
     Surface(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
         Text(
-            text = count.toString(),
+            text = text,
             style = MaterialTheme.typography.labelLarge,
             color = Stone300,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
@@ -175,6 +244,7 @@ private fun CustomerListPreview() {
             CustomerListContent(
                 state = CustomersUiState(customers = previewCustomers),
                 onRefresh = {},
+                onSearchChange = {},
                 onOpen = {},
             )
         }

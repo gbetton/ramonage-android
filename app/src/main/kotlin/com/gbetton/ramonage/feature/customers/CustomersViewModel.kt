@@ -21,12 +21,18 @@ import kotlinx.coroutines.launch
  * @param customers the last list loaded, null until one is.
  * @param loading whether a load runs: the first one, or a refresh while [customers] stay shown.
  * @param error why the last load failed, null when it succeeded.
+ * @param search the text typed in the search field of the list.
  */
 data class CustomersUiState(
     val customers: List<Customer>? = null,
     val loading: Boolean = false,
     val error: ApiError? = null,
+    val search: String = "",
 ) {
+    /** The customers the list shows: those [search] finds. */
+    val shown: List<Customer>?
+        get() = customers?.matching(search)
+
     /** Whether the back end no longer knows the session: the administrator must sign in again. */
     val sessionExpired: Boolean
         get() = (error as? ApiError.Http)?.code == UNAUTHORIZED
@@ -52,12 +58,14 @@ class CustomersViewModel(private val repository: CustomersRepository) : ViewMode
                 val result = repository.customers()
                 state.update {
                     when (result) {
-                        is ApiResult.Success -> CustomersUiState(customers = result.value)
+                        is ApiResult.Success -> it.copy(customers = result.value, loading = false, error = null)
                         is ApiResult.Failure -> it.copy(loading = false, error = result.error)
                     }
                 }
             }
     }
+
+    fun onSearchChange(search: String) = state.update { it.copy(search = search) }
 
     /** Forgets the customers, at sign-out: the next administrator starts from a new load. */
     fun clear() {

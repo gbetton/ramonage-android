@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gbetton.ramonage.api.model.HeatingSystemType
 import com.gbetton.ramonage.api.model.InsertType
@@ -46,7 +47,12 @@ class CustomerScreensTest {
         )
 
     private fun showList(state: CustomersUiState) = compose.setContent {
-        RamonageTheme { CustomerListContent(state, onRefresh = { refreshes++ }, onOpen = { opened = it }) }
+        RamonageTheme {
+            CustomerListContent(state, onRefresh = { refreshes++ }, onSearchChange = {}, onOpen = {
+                opened =
+                    it
+            })
+        }
     }
 
     private fun showDetails(id: String, state: CustomersUiState) = compose.setContent {
@@ -78,6 +84,39 @@ class CustomerScreensTest {
         shows("Appareils non renseignés")
         compose.onNodeWithText("DURAND Camille").performClick()
         assertEquals(camille.id, opened)
+    }
+
+    @Test
+    fun `filters the list as the search is typed, and clears it`() {
+        var state by mutableStateOf(CustomersUiState(customers = listOf(camille, perrin)))
+        compose.setContent {
+            RamonageTheme {
+                CustomerListContent(
+                    state = state,
+                    onRefresh = {},
+                    onSearchChange = { state = state.copy(search = it) },
+                    onOpen = {},
+                )
+            }
+        }
+
+        compose.onNodeWithText("Rechercher un nom, une adresse").performTextInput("faverges")
+
+        showsTitle("1 / 2")
+        shows("PERRIN")
+        compose.onNodeWithText("DURAND Camille").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Effacer la recherche").performClick()
+        showsTitle("2")
+        shows("DURAND Camille")
+        compose.onNodeWithContentDescription("Effacer la recherche").assertDoesNotExist()
+    }
+
+    @Test
+    fun `says when no customer matches the search`() {
+        showList(CustomersUiState(customers = listOf(camille, perrin), search = " chamonix "))
+
+        showsTitle("0 / 2")
+        shows("Aucun client ne correspond à « chamonix ».")
     }
 
     @Test
@@ -130,7 +169,9 @@ class CustomerScreensTest {
     @Test
     fun `explains each load failure`() {
         var state by mutableStateOf(CustomersUiState(error = ApiError.Http(500)))
-        compose.setContent { RamonageTheme { CustomerListContent(state, onRefresh = {}, onOpen = {}) } }
+        compose.setContent {
+            RamonageTheme { CustomerListContent(state, onRefresh = {}, onSearchChange = {}, onOpen = {}) }
+        }
 
         shows("La liste des clients n'a pas pu être chargée. Le serveur a répondu par une erreur (code 500).")
         state = CustomersUiState(customers = listOf(camille), error = ApiError.InvalidResponse)
