@@ -29,3 +29,11 @@ val AlertOnDarkBorder = Color(0xFF7F1D1D)
 val GoogleButtonBackground = Color(0xFFFFFFFF)
 val GoogleButtonBorder = Color(0xFF747775)
 val GoogleButtonText = Color(0xFF1F1F1F)
+
+// The free time of the agenda, green as in ramonage-web.
+val Lime300 = Color(0xFFBEF264)
+val Lime700 = Color(0xFF4D7C0F)
+val LimeTint = Color(0x1A84CC16)
+
+// The break and the absences of the agenda.
+val SootDeep = Color(0xFF231F1D)

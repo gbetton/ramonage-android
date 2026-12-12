@@ -120,6 +120,12 @@ Details:
   dialer with the number (`ACTION_DIAL`: the call is never placed by the app, and no permission is needed);
   *Itinéraire* opens a Google Maps directions URL to the address, from where the user is, which the Google Maps app
   handles, or the browser without it.
+- **Appointments:** each day shown asks, together, `GET /api/appointments` from midnight to midnight in France,
+  `GET /api/working-hours` and `GET /api/absences` of that day. `feature/appointments/DaySchedule.kt` cuts the day as
+  the web agenda does: from the start of the morning to the end of the afternoon, widened to every appointment, in
+  half hours of the working hours; a half hour without an appointment is free unless an absence takes it. The town is
+  what follows the postal code in the address. The days stay in the `ViewModel` until sign-out, shown while they load
+  again.
 - **Icons:** [Lucide](https://lucide.dev) icons redrawn as vector drawables, under the ISC license: see
   [`third_party/icons/`](third_party/icons/).
 - **Fonts:** variable fonts from [google/fonts](https://github.com/google/fonts), reduced to the Latin characters

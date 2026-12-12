@@ -70,6 +70,25 @@
     <string name="heating_range_cooker">Fourneau</string>
     <string name="heating_cesa">CESA system</string>
 
+    <!-- The agenda of a day, with the words of ramonage-web's agenda. -->
+    <string name="appointments_today">Aujourd\'hui</string>
+    <string name="appointments_tomorrow">Demain</string>
+    <string name="appointments_yesterday">Hier</string>
+    <string name="appointments_back_to_today">Aujourd\'hui</string>
+    <string name="appointments_previous_day">Jour précédent</string>
+    <string name="appointments_next_day">Jour suivant</string>
+    <string name="appointments_empty">Aucun rendez-vous ce jour.</string>
+    <!-- A free half hour, from its start. -->
+    <string name="appointments_free">Libre · %1$s</string>
+    <string name="appointments_break">Pause</string>
+    <!-- An absence, from its start to its end. -->
+    <string name="appointments_absent">Absent · %1$s – %2$s</string>
+    <string name="appointments_absent_day">Absent toute la journée</string>
+    <string name="appointments_error_title">Rendez-vous indisponibles</string>
+    <string name="appointments_error_network">Les rendez-vous n\'ont pas pu être chargés. Le serveur ne répond pas.</string>
+    <string name="appointments_error_http">Les rendez-vous n\'ont pas pu être chargés. Le serveur a répondu par une erreur (code %1$d).</string>
+    <string name="appointments_error_invalid_response">Les rendez-vous n\'ont pas pu être chargés. La réponse du serveur est illisible.</string>
+
     <string name="settings_title">Configuration</string>
     <string name="settings_account_and_app">Compte et application</string>
     <string name="settings_version">Version</string>
