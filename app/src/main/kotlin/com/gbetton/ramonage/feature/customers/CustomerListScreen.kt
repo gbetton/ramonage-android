@@ -27,6 +27,8 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -54,17 +56,16 @@ import com.gbetton.ramonage.core.ui.theme.Stone300
 import com.gbetton.ramonage.core.ui.theme.Stone400
 
 /**
- * The customers, as cards; pulled down, the list is loaded again.
+ * The customers, as cards with a button to call each one; pulled down, the list is loaded again.
  *
- * @param onOpen opens the details of the customer of this id.
- * @param onAdd opens the form to add a customer.
+ * @param messages the messages shown at the bottom of the list, such as a call no app can make.
  */
 @Composable
 fun CustomerListContent(
     state: CustomersUiState,
     callbacks: CustomersCallbacks,
-    onOpen: (String) -> Unit,
-    onAdd: () -> Unit,
+    actions: CustomerListActions,
+    messages: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
     // Filtered again only when the customers or the search change, not at each recomposition.
@@ -86,7 +87,7 @@ fun CustomerListContent(
                 )
             }
             Spacer(Modifier.weight(1f))
-            AddButton(onAdd)
+            AddButton(actions.onAdd)
         }
         SearchField(
             state.search,
@@ -111,9 +112,12 @@ fun CustomerListContent(
                         )
                     }
                 }
-                items(shown, key = { it.id }) { customer -> CustomerCard(customer) { onOpen(customer.id) } }
+                items(shown, key = { it.id }) { customer ->
+                    CustomerCard(customer, messages) { actions.onOpen(customer.id) }
+                }
             }
         }
+        SnackbarHost(messages, Modifier.fillMaxWidth())
     }
 }
 
@@ -215,7 +219,7 @@ private fun CountBadge(text: String) {
 }
 
 @Composable
-private fun CustomerCard(customer: Customer, onClick: () -> Unit) {
+private fun CustomerCard(customer: Customer, messages: SnackbarHostState, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -223,27 +227,37 @@ private fun CustomerCard(customer: Customer, onClick: () -> Unit) {
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+        Row(
+            modifier = Modifier.padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            CustomerSummary(customer, Modifier.weight(1f))
+            CallButton(customer, messages)
+        }
+    }
+}
+
+/** The name, address and appliances of a card. */
+@Composable
+private fun CustomerSummary(customer: Customer, modifier: Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = customer.sortName,
+            style = MaterialTheme.typography.bodyLarge,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(text = customer.address, style = MaterialTheme.typography.bodyMedium, color = Stone300)
+        if (customer.inserts.isEmpty() && customer.heatingSystems.isEmpty()) {
             Text(
-                text = customer.sortName,
-                style = MaterialTheme.typography.bodyLarge,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
+                text = stringResource(R.string.customer_no_appliance),
+                style = MaterialTheme.typography.bodySmall,
+                color = Stone400,
+                modifier = Modifier.padding(top = 4.dp),
             )
-            Text(text = customer.address, style = MaterialTheme.typography.bodyMedium, color = Stone300)
-            if (customer.inserts.isEmpty() && customer.heatingSystems.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.customer_no_appliance),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Stone400,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            } else {
-                ApplianceTags(customer.inserts, customer.heatingSystems, Modifier.padding(top = 4.dp))
-            }
+        } else {
+            ApplianceTags(customer.inserts, customer.heatingSystems, Modifier.padding(top = 4.dp))
         }
     }
 }
@@ -277,8 +291,8 @@ private fun CustomerListPreview() {
 
                     override fun onSearchChange(search: String) = Unit
                 },
-                onOpen = {},
-                onAdd = {},
+                actions = CustomerListActions(onOpen = {}, onAdd = {}),
+                messages = SnackbarHostState(),
             )
         }
     }

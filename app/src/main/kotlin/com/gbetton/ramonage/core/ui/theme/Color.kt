@@ -17,6 +17,9 @@ val Stone50 = Color(0xFFFAFAF9)
 val Stone200 = Color(0xFFE7E5E4)
 val Stone300 = Color(0xFFD6D3D1)
 val Stone400 = Color(0xFFA8A29E)
+
+// The outline of the call buttons of the list, lighter than the outline of the cards they sit on.
+val Stone600 = Color(0xFF57534E)
 val AlertOnDark = Color(0xFFFECACA)
 val AlertOnDarkTitle = Color(0xFFFEE2E2)
 val AlertOnDarkBackground = Color(0xFF450A0A)

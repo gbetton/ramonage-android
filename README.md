@@ -62,9 +62,10 @@ Details:
   `GET /api/addresses` from 3 characters, once the typing pauses; when that service fails, the address typed is kept
   as it is. The customer saved shows in the list at once, then the list is loaded again. The form lives in an
   activity-scoped `ViewModel`, so a rotation keeps what was typed.
-- **Call and directions:** *Appeler* opens the dialer with the number (`ACTION_DIAL`: the call is never placed by
-  the app, and no permission is needed); *Itinéraire* opens a Google Maps directions URL to the address, from where the
-  user is, which the Google Maps app handles, or the browser without it.
+- **Call and directions:** the call button of each card of the list, and *Appeler* on the details, open the
+  dialer with the number (`ACTION_DIAL`: the call is never placed by the app, and no permission is needed);
+  *Itinéraire* opens a Google Maps directions URL to the address, from where the user is, which the Google Maps app
+  handles, or the browser without it.
 - **Icons:** [Lucide](https://lucide.dev) icons redrawn as vector drawables, under the ISC license: see
   [`third_party/icons/`](third_party/icons/).
 - **Fonts:** variable fonts from [google/fonts](https://github.com/google/fonts), reduced to the Latin characters

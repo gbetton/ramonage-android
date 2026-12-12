@@ -43,6 +43,7 @@ import com.gbetton.ramonage.feature.customers.CustomerDetailActions
 import com.gbetton.ramonage.feature.customers.CustomerDetailContent
 import com.gbetton.ramonage.feature.customers.CustomerFormScreen
 import com.gbetton.ramonage.feature.customers.CustomerFormViewModel
+import com.gbetton.ramonage.feature.customers.CustomerListActions
 import com.gbetton.ramonage.feature.customers.CustomerListContent
 import com.gbetton.ramonage.feature.customers.CustomersCallbacks
 import com.gbetton.ramonage.feature.customers.CustomersUiState
@@ -159,8 +160,8 @@ fun HomeContent(
                     CustomerListContent(
                         state = customers,
                         callbacks = callbacks,
-                        onOpen = { backStack.add(CustomerRoute(it)) },
-                        onAdd = { backStack.add(CustomerFormRoute(null)) },
+                        actions = backStack.listActions(),
+                        messages = messages,
                     )
                 }
                 entry<CustomerRoute> { route ->
@@ -188,6 +189,10 @@ fun HomeContent(
         )
     }
 }
+
+/** The list opens the details of a customer, or the form of a new one, over itself. */
+private fun MutableList<NavKey>.listActions() =
+    CustomerListActions(onOpen = { add(CustomerRoute(it)) }, onAdd = { add(CustomerFormRoute(null)) })
 
 /** Shows the tab of [route], starting again from its own screen, as the bottom bars of Android apps do. */
 private fun MutableList<NavKey>.showTab(route: NavKey) {
