@@ -20,6 +20,19 @@ data class CustomerFormValues(
     val heatingSystems: List<HeatingSystemType> = emptyList(),
 )
 
+/** The form filled with [this] customer, to change it. */
+fun Customer.toFormValues() = CustomerFormValues(
+    firstName = firstName.orEmpty(),
+    lastName = lastName,
+    phone = phone,
+    email = email.orEmpty(),
+    address = address,
+    notes = notes.orEmpty(),
+    inserts = inserts,
+    fluePipe = fluePipe,
+    heatingSystems = heatingSystems,
+)
+
 /** The fields of the form, in their order on screen: the focus goes to the first one in error. */
 enum class CustomerField(val maxLength: Int? = null) {
     FIRST_NAME(NAME_MAX_LENGTH),

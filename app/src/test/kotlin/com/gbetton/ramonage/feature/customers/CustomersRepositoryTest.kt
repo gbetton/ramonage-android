@@ -134,6 +134,30 @@ class CustomersRepositoryTest {
     }
 
     @Test
+    fun `changes a customer and gives it as the back end saved it`() = runTest {
+        server.enqueue(
+            json(
+                """
+                {"id":"c","lastName":"Durand","phone":"06 12 34 56 79","address":"12 Rue des Lilas 74000 Annecy",
+                 "inserts":["wood"],"fluePipe":false,"heatingSystems":["insert"],
+                 "createdAt":"2026-12-12T09:00:00Z","updatedAt":"2026-12-12T10:00:00Z"}
+                """,
+            ),
+        )
+        val form = customer().toFormValues().copy(phone = "06 12 34 56 79")
+
+        val result = repository().update("c", form)
+
+        assertEquals("06 12 34 56 79", (result as ApiResult.Success).value.phone)
+        val request = server.takeRequest()
+        assertEquals("PUT", request.method)
+        assertEquals("/api/customers/c", request.url.encodedPath)
+        val body = request.body?.utf8().orEmpty()
+        assertTrue(body, body.contains("\"phone\":\"06 12 34 56 79\""))
+        assertTrue(body, body.contains("\"firstName\":\"Camille\""))
+    }
+
+    @Test
     fun `reports a customer the back end refuses`() = runTest {
         server.enqueue(json("", code = 400))
 

@@ -41,7 +41,7 @@ val Customer.sortName: String
 val Customer.fullName: String
     get() = listOfNotNull(firstName?.takeIf { it.isNotBlank() }, lastName).joinToString(" ")
 
-/** Reads the customers from the back end. */
+/** Reads and saves the customers through the back end. */
 class CustomersRepository(
     private val customersApi: CustomersApi,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -54,6 +54,11 @@ class CustomersRepository(
     /** Adds a customer from a valid form; gives it as the back end saved it. */
     suspend fun create(values: CustomerFormValues): ApiResult<Customer> = withContext(ioDispatcher) {
         apiCall { customersApi.createCustomer(values.toDetails()) }.map { it.toCustomer() }
+    }
+
+    /** Replaces the details of customer [id] with a valid form; gives it as the back end saved it. */
+    suspend fun update(id: String, values: CustomerFormValues): ApiResult<Customer> = withContext(ioDispatcher) {
+        apiCall { customersApi.updateCustomer(id, values.toDetails()) }.map { it.toCustomer() }
     }
 }
 
