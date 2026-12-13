@@ -54,6 +54,18 @@ suspend fun <T : Any> apiCall(call: suspend () -> Response<T>): ApiResult<T> = t
     ApiResult.Failure(ApiError.InvalidResponse)
 }
 
+/** Runs a call whose success has no content, such as a deletion (204 No Content), and turns it into an [ApiResult]. */
+suspend fun apiCallWithoutContent(call: suspend () -> Response<Unit>): ApiResult<Unit> = try {
+    val response = call()
+    if (response.isSuccessful) {
+        ApiResult.Success(Unit)
+    } else {
+        ApiResult.Failure(ApiError.Http(response.code(), reason(response.errorBody())))
+    }
+} catch (_: IOException) {
+    ApiResult.Failure(ApiError.Network)
+}
+
 /** The `code` of an error body, which names why the back end refused; anything else in the body is ignored. */
 private fun reason(body: ResponseBody?): String? = try {
     val json = body?.string()?.takeIf { it.isNotBlank() } ?: return null

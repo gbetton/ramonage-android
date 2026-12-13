@@ -2,6 +2,8 @@ package com.gbetton.ramonage.feature.appointments
 
 import com.gbetton.ramonage.api.AbsencesApi
 import com.gbetton.ramonage.api.AppointmentsApi
+import com.gbetton.ramonage.api.DistancesApi
+import com.gbetton.ramonage.api.PlanningApi
 import com.gbetton.ramonage.api.WorkingHoursApi
 import com.gbetton.ramonage.core.network.ApiClient
 import com.gbetton.ramonage.core.network.ApiError
@@ -23,9 +25,12 @@ import java.time.LocalDate
 class AppointmentsRepositoryTest {
     private val server = MockWebServer()
     private val requests = mutableListOf<String>()
+    private val bodies = mutableListOf<String>()
     private var appointments = "[]"
     private var absences = "[]"
     private var appointmentsCode = 200
+    private var travel = "distance"
+    private var changeCode = 200
 
     @Before
     fun setUp() {
@@ -33,11 +38,18 @@ class AppointmentsRepositoryTest {
             object : Dispatcher() {
                 override fun dispatch(request: RecordedRequest): MockResponse {
                     val url = request.url
-                    synchronized(requests) { requests += url.encodedPath + "?" + (url.encodedQuery ?: "") }
-                    return when (url.encodedPath) {
-                        "/api/appointments" -> json(appointments, appointmentsCode)
-                        "/api/working-hours" -> json(HOURS)
-                        "/api/absences" -> json(absences)
+                    synchronized(requests) {
+                        requests += "${request.method} ${url.encodedPath}?${url.encodedQuery ?: ""}"
+                        request.body?.utf8()?.takeIf { it.isNotEmpty() }?.let { bodies += it }
+                    }
+                    return when {
+                        url.encodedPath == "/api/appointments" -> json(appointments, appointmentsCode)
+                        url.encodedPath == "/api/working-hours" -> json(HOURS)
+                        url.encodedPath == "/api/absences" -> json(absences)
+                        url.encodedPath == "/api/planning-settings" -> json("""{"travel":"$travel"}""")
+                        url.encodedPath.endsWith("/distances") -> json(distances(url.queryParameterValues("to")))
+                        request.method == "PUT" -> json(APPOINTMENT, changeCode)
+                        request.method == "DELETE" -> MockResponse.Builder().code(changeCode).build()
                         else -> json("{}", 404)
                     }
                 }
@@ -51,9 +63,13 @@ class AppointmentsRepositoryTest {
     private fun TestScope.repository(): AppointmentsRepository {
         val retrofit = ApiClient.create(server.url("/").toString())
         return AppointmentsRepository(
-            appointmentsApi = retrofit.create(AppointmentsApi::class.java),
-            workingHoursApi = retrofit.create(WorkingHoursApi::class.java),
-            absencesApi = retrofit.create(AbsencesApi::class.java),
+            AppointmentsApis(
+                appointments = retrofit.create(AppointmentsApi::class.java),
+                workingHours = retrofit.create(WorkingHoursApi::class.java),
+                absences = retrofit.create(AbsencesApi::class.java),
+                distances = retrofit.create(DistancesApi::class.java),
+                planning = retrofit.create(PlanningApi::class.java),
+            ),
             ioDispatcher = StandardTestDispatcher(testScheduler),
         )
     }
@@ -101,9 +117,9 @@ class AppointmentsRepositoryTest {
         )
         assertEquals(
             setOf(
-                "/api/appointments?from=2026-12-14T00%3A00%3A00%2B01%3A00&to=2026-12-15T00%3A00%3A00%2B01%3A00",
-                "/api/working-hours?",
-                "/api/absences?from=2026-12-14&to=2026-12-15",
+                "GET /api/appointments?from=2026-12-14T00%3A00%3A00%2B01%3A00&to=2026-12-15T00%3A00%3A00%2B01%3A00",
+                "GET /api/working-hours?",
+                "GET /api/absences?from=2026-12-14&to=2026-12-15",
             ),
             requests.toSet(),
         )
@@ -132,7 +148,95 @@ class AppointmentsRepositoryTest {
         assertEquals(ApiResult.Failure(ApiError.Http(401)), repository().day(LocalDate.of(2026, 12, 14)))
     }
 
+    @Test
+    fun `gives each day of a period its appointments and absences, by the day they start in France`() = runTest {
+        appointments =
+            """
+            [{"id":"a","customer":{"id":"c1","lastName":"Durand","phone":"06","address":"Annecy"},
+              "startsAt":"2026-12-14T23:30:00Z","durationMinutes":30,"notes":"Portail"},
+             {"id":"b","customer":{"id":"c1","lastName":"Durand","phone":"06","address":"Annecy"},
+              "startsAt":"2026-12-14T08:00:00Z","durationMinutes":30,"notes":" "}]
+            """
+        absences = """[{"id":"x","date":"2026-12-16"}]"""
+
+        val period = (
+            repository().period(
+                LocalDate.of(2026, 12, 1),
+                LocalDate.of(2027, 1, 1),
+            ) as ApiResult.Success
+            ).value
+
+        assertEquals(listOf("b"), period.appointments.getValue(LocalDate.of(2026, 12, 14)).map { it.id })
+        assertEquals("Portail", period.appointments.getValue(LocalDate.of(2026, 12, 15)).single().notes)
+        assertEquals(null, period.day(LocalDate.of(2026, 12, 14)).appointments.single().notes)
+        assertEquals(listOf(Absence(null, null, null)), period.day(LocalDate.of(2026, 12, 16)).absences)
+        assertEquals(emptyList<Appointment>(), period.day(LocalDate.of(2026, 12, 14), exceptId = "b").appointments)
+    }
+
+    @Test
+    fun `gives how the roads are shown`() = runTest {
+        assertEquals(ApiResult.Success(Travel.DISTANCE), repository().travel())
+        travel = "time"
+        assertEquals(ApiResult.Success(Travel.TIME), repository().travel())
+    }
+
+    @Test
+    fun `asks the roads 20 at a time, without the customer itself, and drops those not known`() = runTest {
+        val others = (1..60).map { "c$it" } + "c1" + "me"
+
+        val roads = (repository().roads("me", others) as ApiResult.Success).value
+
+        assertEquals(3, requests.count { it.contains("/distances") })
+        assertEquals((2..60).associate { "c$it" to Road(it * 100, it * 10) }, roads)
+    }
+
+    @Test
+    fun `moves an appointment with its customer, its start in France, its duration and its notes`() = runTest {
+        val values = AppointmentFormValues(LocalDate.of(2026, 7, 1), 9 * 60 + 30, 11 * 60, "  Portail  ")
+
+        val result = repository().update("a", "c1", values)
+
+        assertEquals(ApiResult.Success(Unit), result)
+        assertEquals("PUT /api/appointments/a?", requests.single())
+        assertEquals(
+            """{"customerId":"c1","startsAt":"2026-07-01T09:30:00+02:00","durationMinutes":90,"notes":"Portail"}""",
+            bodies.single(),
+        )
+    }
+
+    @Test
+    fun `tells a slot taken by another appointment`() = runTest {
+        changeCode = 409
+        val values = AppointmentFormValues(LocalDate.of(2026, 7, 1), 9 * 60, 10 * 60, "")
+
+        assertEquals(ApiResult.Failure(ApiError.Http(409)), repository().update("a", "c1", values))
+    }
+
+    @Test
+    fun `deletes an appointment, the back end answering without content`() = runTest {
+        changeCode = 204
+
+        assertEquals(ApiResult.Success(Unit), repository().delete("a"))
+        assertEquals("DELETE /api/appointments/a?", requests.single())
+    }
+
     private companion object {
+        const val APPOINTMENT =
+            """{"id":"a","customer":{"id":"c1","lastName":"Durand","phone":"06","address":"Annecy"},
+               "startsAt":"2026-07-01T09:30:00+02:00","durationMinutes":90}"""
+
+        /** The roads to [to]: from "c2" on, 100 m and 10 s for each unit of the number; unknown for "c1". */
+        fun distances(to: List<String?>) = to.filterNotNull().joinToString(",", "[", "]") {
+            val n = it.removePrefix("c").toInt()
+            if (n ==
+                1
+            ) {
+                """{"customerId":"$it"}"""
+            } else {
+                """{"customerId":"$it","meters":${n * 100},"seconds":${n * 10}}"""
+            }
+        }
+
         const val HOURS = """{"morning":{"start":"08:00","end":"12:00"},"afternoon":{"start":"13:30","end":"17:30"}}"""
     }
 }
