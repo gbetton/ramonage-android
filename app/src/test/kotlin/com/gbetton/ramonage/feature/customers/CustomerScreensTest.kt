@@ -169,7 +169,7 @@ class CustomerScreensTest {
             }
         }
 
-        compose.onNodeWithText("Rechercher un nom, une adresse").performTextInput("faverges")
+        compose.onNodeWithText("Rechercher un nom, un téléphone, une ville").performTextInput("faverges")
 
         showsTitle("1 / 2")
         shows("PERRIN")

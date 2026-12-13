@@ -22,8 +22,8 @@ connected to (test or production).
 ### Customers
 
 The **Clients** tab lists the customers by last name, with their address and their appliances. The search field
-filters the list as you type, by first name, last name or address, ignoring case and accents; the badge then shows
-how many customers match, out of all of them. Pull the list down to load it again.
+filters the list as you type, by first name, last name, phone, e-mail or address, ignoring case and accents; the badge
+then shows how many customers match, out of all of them. Pull the list down to load it again.
 
 The round button on the right of each customer opens the phone's dialer with its number, ready to call: the call
 itself is yours to start. It is greyed out for a customer without a phone number.
@@ -138,7 +138,8 @@ Details:
   pulled down; an answer 401 means that the back end no longer knows the session, and takes the app back to the
   sign-in. "Se déconnecter" is in the *Configuration* tab.
 - **Search:** the search field of the list filters the customers already loaded, on the device, by first name, last
-  name and address, ignoring case, accents and spaces, as the web app does (`feature/customers/CustomerSearch.kt`).
+  name, phone, e-mail and address, ignoring case, accents and spaces, as the web app does
+  (`feature/customers/CustomerSearch.kt`).
 - **Customer form:** adding (`POST /api/customers`) and changing (`PUT /api/customers/{id}`) a customer share one
   full-screen form, which applies the rules of the back end before sending (`feature/customers/CustomerForm.kt`:
   required fields, French phone number, e-mail in lower case, maximum lengths). Addresses are suggested by

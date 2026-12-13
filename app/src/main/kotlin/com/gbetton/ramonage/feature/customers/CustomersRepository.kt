@@ -30,7 +30,9 @@ data class Customer(
     val fluePipe: Boolean,
 ) {
     /** The texts the search looks into, simplified once: the list is filtered again at each letter typed. */
-    internal val searchedTexts: List<String> by lazy { listOf(fullName, sortName, address).map(::simplify) }
+    internal val searchedTexts: List<String> by lazy {
+        listOfNotNull(fullName, sortName, phone, email, address).map(::simplify)
+    }
 }
 
 /** "DURAND Camille": the name as the list is sorted, the last name standing out. */
