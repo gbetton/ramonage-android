@@ -43,6 +43,7 @@ class AppointmentsRepositoryTest {
                         request.body?.utf8()?.takeIf { it.isNotEmpty() }?.let { bodies += it }
                     }
                     return when {
+                        request.method == "POST" -> json(APPOINTMENT, if (changeCode == 200) 201 else changeCode)
                         url.encodedPath == "/api/appointments" -> json(appointments, appointmentsCode)
                         url.encodedPath == "/api/working-hours" -> json(HOURS)
                         url.encodedPath == "/api/absences" -> json(absences)
@@ -192,9 +193,9 @@ class AppointmentsRepositoryTest {
 
     @Test
     fun `moves an appointment with its customer, its start in France, its duration and its notes`() = runTest {
-        val values = AppointmentFormValues(LocalDate.of(2026, 7, 1), 9 * 60 + 30, 11 * 60, "  Portail  ")
+        val values = AppointmentFormValues(CUSTOMER, LocalDate.of(2026, 7, 1), 9 * 60 + 30, 11 * 60, "  Portail  ")
 
-        val result = repository().update("a", "c1", values)
+        val result = repository().update("a", values)
 
         assertEquals(ApiResult.Success(Unit), result)
         assertEquals("PUT /api/appointments/a?", requests.single())
@@ -207,9 +208,24 @@ class AppointmentsRepositoryTest {
     @Test
     fun `tells a slot taken by another appointment`() = runTest {
         changeCode = 409
-        val values = AppointmentFormValues(LocalDate.of(2026, 7, 1), 9 * 60, 10 * 60, "")
+        val values = AppointmentFormValues(CUSTOMER, LocalDate.of(2026, 7, 1), 9 * 60, 10 * 60, "")
 
-        assertEquals(ApiResult.Failure(ApiError.Http(409)), repository().update("a", "c1", values))
+        assertEquals(ApiResult.Failure(ApiError.Http(409)), repository().update("a", values))
+        assertEquals(ApiResult.Failure(ApiError.Http(409)), repository().create(values))
+    }
+
+    @Test
+    fun `adds an appointment with its customer, its start in France, its duration and no blank notes`() = runTest {
+        val values = AppointmentFormValues(CUSTOMER, LocalDate.of(2026, 12, 14), 14 * 60, 15 * 60 + 30, "   ")
+
+        val result = repository().create(values)
+
+        assertEquals(ApiResult.Success(Unit), result)
+        assertEquals("POST /api/appointments?", requests.single())
+        assertEquals(
+            """{"customerId":"c1","startsAt":"2026-12-14T14:00:00+01:00","durationMinutes":90}""",
+            bodies.single(),
+        )
     }
 
     @Test
@@ -221,6 +237,8 @@ class AppointmentsRepositoryTest {
     }
 
     private companion object {
+        val CUSTOMER = AppointmentCustomer("c1", "Camille", "Durand", "06", "Annecy")
+
         const val APPOINTMENT =
             """{"id":"a","customer":{"id":"c1","lastName":"Durand","phone":"06","address":"Annecy"},
                "startsAt":"2026-07-01T09:30:00+02:00","durationMinutes":90}"""

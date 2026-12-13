@@ -41,7 +41,6 @@ import com.gbetton.ramonage.core.ui.theme.Stone400
 import com.gbetton.ramonage.core.ui.theme.Stone50
 import com.gbetton.ramonage.feature.appointments.Appointment
 import com.gbetton.ramonage.feature.appointments.AppointmentFormResult
-import com.gbetton.ramonage.feature.appointments.AppointmentFormScreen
 import com.gbetton.ramonage.feature.appointments.AppointmentFormViewModel
 import com.gbetton.ramonage.feature.appointments.AppointmentsActions
 import com.gbetton.ramonage.feature.appointments.AppointmentsContent
@@ -77,9 +76,12 @@ data class CustomerFormRoute(val id: String?) : NavKey
 @Serializable
 data object AppointmentsRoute : NavKey
 
-/** The form of the appointment [id], on the day [date] ("2026-12-14") where the agenda showed it. */
+/**
+ * The form of the appointment [id], on the day [date] ("2026-12-14") where the agenda showed it; of a new appointment
+ * on that day when [id] is null, for the customer [customerId] if given.
+ */
 @Serializable
-data class AppointmentFormRoute(val id: String, val date: String) : NavKey
+data class AppointmentFormRoute(val id: String?, val date: String, val customerId: String? = null) : NavKey
 
 @Serializable
 data object SettingsRoute : NavKey
@@ -97,17 +99,24 @@ private enum class Tab(val route: NavKey, @StringRes val label: Int, @DrawableRe
  *   closed, with the customer saved if any.
  * @param appointments the agenda of the Rendez-vous tab, which opens the details of the customer of an id, or the form
  *   of an appointment, and tells in `messages` what it could not open.
- * @param appointmentForm the form of the appointment `id` of the day `date`, which calls `onDone` once closed, with
- *   what was done if anything.
+ * @param appointmentForm the form of an appointment, or of a new one, which calls `onDone` once closed, with what was
+ *   done if anything.
  */
 class HomeScreens(
     val customerForm: @Composable (id: String?, onDone: (Customer?) -> Unit) -> Unit,
     val appointments: @Composable (navigation: AgendaNavigation, messages: SnackbarHostState) -> Unit,
-    val appointmentForm: @Composable (id: String, date: LocalDate, onDone: (AppointmentFormResult?) -> Unit) -> Unit,
+    val appointmentForm: @Composable (form: AppointmentFormRoute, onDone: (AppointmentFormResult?) -> Unit) -> Unit,
 )
 
-/** Where the agenda goes: the details of the customer of an id, the form of an appointment of a day. */
-class AgendaNavigation(val onOpenCustomer: (String) -> Unit, val onEdit: (Appointment, LocalDate) -> Unit)
+/**
+ * Where the agenda goes: the details of the customer of an id, the form of an appointment of a day, the form of a new
+ * appointment on a day.
+ */
+class AgendaNavigation(
+    val onOpenCustomer: (String) -> Unit,
+    val onEdit: (Appointment, LocalDate) -> Unit,
+    val onNew: (LocalDate) -> Unit = {},
+)
 
 /**
  * The app once signed in. The customers are loaded again each time the app comes back to the foreground, and a
@@ -163,12 +172,13 @@ fun HomeScreen(
                         onLoad = appointments::load,
                         onOpenCustomer = navigation.onOpenCustomer,
                         onEdit = navigation.onEdit,
+                        onNew = navigation.onNew,
                     ),
                     messages = messages,
                 )
             },
-            appointmentForm = { id, date, onDone ->
-                AppointmentForm(id, date, appointments, appointmentForm, onDone)
+            appointmentForm = { route, onDone ->
+                AppointmentFormEntry(route, state, AppointmentForms(appointments, appointmentForm), onDone)
             },
         ),
     )
@@ -195,40 +205,6 @@ private fun CustomerForm(
             saved?.let { customers.onCustomerSaved(it, isNew = id == null) }
             form.close()
             onDone(saved)
-        },
-    )
-}
-
-/**
- * The form of the appointment [id] of the day [date], opened in [form]. Once saved or deleted, the days it was and is
- * on are loaded again.
- */
-@Composable
-private fun AppointmentForm(
-    id: String,
-    date: LocalDate,
-    appointments: AppointmentsViewModel,
-    form: AppointmentFormViewModel,
-    onDone: (AppointmentFormResult?) -> Unit,
-) {
-    val state by appointments.uiState.collectAsStateWithLifecycle()
-    val day = state.day(date)
-    val appointment = day.schedule?.appointments?.find { it.id == id }
-    // After the app was restarted on the form, its day is loaded again; an appointment deleted meanwhile closes it.
-    LaunchedEffect(date) { if (day.schedule == null) appointments.load(date) }
-    LaunchedEffect(appointment) { appointment?.let { form.open(it, date) } }
-    val gone = day.schedule != null && appointment == null && !day.loading && day.error == null
-    LaunchedEffect(gone) { if (gone) onDone(null) }
-    AppointmentFormScreen(
-        viewModel = form,
-        today = today(),
-        onDone = { done ->
-            done?.let {
-                appointments.load(it.date)
-                appointments.load(it.newDate)
-            }
-            form.close()
-            onDone(done)
         },
     )
 }
@@ -283,6 +259,7 @@ fun HomeContent(
                             onRefresh = callbacks::refresh,
                             onBack = { backStack.goBack() },
                             onEdit = { backStack.add(CustomerFormRoute(route.id)) },
+                            onNewAppointment = { backStack.add(AppointmentFormRoute(null, "${today()}", route.id)) },
                         ),
                         messages = messages.host,
                     )
@@ -323,15 +300,25 @@ private fun EntryProviderScope<NavKey>.appointmentEntries(
             AgendaNavigation(
                 onOpenCustomer = onOpenCustomer,
                 onEdit = { appointment, date -> backStack.add(AppointmentFormRoute(appointment.id, "$date")) },
+                onNew = { date -> backStack.add(AppointmentFormRoute(null, "$date")) },
             )
         screens.appointments(navigation, messages.host)
     }
     entry<AppointmentFormRoute> { route ->
         val saved = stringResource(R.string.appointment_saved)
         val deleted = stringResource(R.string.appointment_deleted)
-        screens.appointmentForm(route.id, LocalDate.parse(route.date)) { done ->
+        val created = stringResource(R.string.appointment_created)
+        screens.appointmentForm(route) { done ->
             backStack.goBack()
-            done?.let { messages.show(if (it.deleted) deleted else saved) }
+            done?.let {
+                messages.show(
+                    when {
+                        it.deleted -> deleted
+                        it.created -> created
+                        else -> saved
+                    },
+                )
+            }
         }
     }
 }

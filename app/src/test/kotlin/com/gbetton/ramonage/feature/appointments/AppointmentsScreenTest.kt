@@ -78,10 +78,10 @@ class AppointmentsScreenTest {
     }
 
     @Test
-    fun `shows the next day with the arrow, and comes back to today`() {
+    fun `shows the next day, and comes back to today`() {
         show(emptyMap())
 
-        compose.onNodeWithContentDescription("Jour suivant").performClick()
+        compose.onRoot().performTouchInput { swipeLeft() }
 
         compose.onNodeWithText("Demain").assertIsDisplayed()
         compose.onNodeWithText("Mardi 15 décembre").assertIsDisplayed()
@@ -109,12 +109,12 @@ class AppointmentsScreenTest {
     fun `names a farther day by its weekday, and the year when it is not this one`() {
         show(emptyMap())
 
-        repeat(3) { compose.onNodeWithContentDescription("Jour précédent").performClick() }
+        repeat(3) { compose.onRoot().performTouchInput { swipeRight() } }
         compose.onNodeWithText("Vendredi").assertIsDisplayed()
         compose.onNodeWithText("11 décembre").assertIsDisplayed()
-        repeat(20) { compose.onNodeWithContentDescription("Jour suivant").performClick() }
+        repeat(20) { compose.onRoot().performTouchInput { swipeLeft() } }
         compose.onNodeWithText("31 décembre").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Jour suivant").performClick()
+        compose.onRoot().performTouchInput { swipeLeft() }
         compose.onNodeWithText("1 janvier 2027").assertIsDisplayed()
     }
 

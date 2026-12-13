@@ -43,9 +43,14 @@ class AppointmentFormScreenTest {
         coEvery { repository.roads(any(), any()) } returns
             ApiResult.Success(mapOf(favre.customer.id to Road(4_200, 300)))
         val viewModel = AppointmentFormViewModel(repository) { monday }
-        viewModel.open(changed, monday)
+        viewModel.open(monday, changed)
         compose.setContent {
-            RamonageTheme { AppointmentFormScreen(viewModel, today = monday, onDone = { results += it }) }
+            RamonageTheme {
+                AppointmentFormScreen(viewModel, today = monday, customers = emptyList(), onDone = {
+                    results +=
+                        it
+                })
+            }
         }
     }
 
@@ -76,7 +81,7 @@ class AppointmentFormScreenTest {
 
     @Test
     fun `tells a slot already taken`() {
-        coEvery { repository.update(any(), any(), any()) } returns ApiResult.Failure(ApiError.Http(409))
+        coEvery { repository.update(any(), any()) } returns ApiResult.Failure(ApiError.Http(409))
 
         compose.onNodeWithText("Enregistrer").performClick()
 
@@ -102,7 +107,7 @@ class AppointmentFormScreenTest {
     @Test
     fun `cannot be closed while a save runs`() {
         val answer = CompletableDeferred<ApiResult<Unit>>()
-        coEvery { repository.update(any(), any(), any()) } coAnswers { answer.await() }
+        coEvery { repository.update(any(), any()) } coAnswers { answer.await() }
 
         compose.onNodeWithText("Enregistrer").performClick()
         compose.onNodeWithContentDescription("Fermer").assertIsNotEnabled().performClick()

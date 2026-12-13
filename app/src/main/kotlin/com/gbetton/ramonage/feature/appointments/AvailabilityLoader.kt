@@ -22,6 +22,7 @@ internal class AvailabilityLoader(
     private val today: () -> LocalDate,
 ) {
     private val jobs = mutableListOf<Job>()
+    private val roadJobs = mutableListOf<Job>()
     private val asked = mutableSetOf<String>()
     private var pendingRoads = 0
 
@@ -67,7 +68,7 @@ internal class AvailabilityLoader(
      */
     private fun askRoads() {
         val current = state.value
-        val customer = current.appointment?.customer?.id ?: return
+        val customer = current.values?.customer?.id ?: return
         val day = current.dayCustomers().distinct().filter { it != customer && it !in asked }
         asked += day
         val calendar = current.calendarCustomers(today()).distinct().filter { it != customer && it !in asked }
@@ -75,7 +76,8 @@ internal class AvailabilityLoader(
         if (day.isEmpty() && calendar.isEmpty()) return
         pendingRoads++
         state.update { it.copy(roadsLoading = true) }
-        launch {
+        roadJobs.removeAll { !it.isActive }
+        roadJobs += scope.launch {
             listOf(day, calendar).filter { it.isNotEmpty() }.forEach { others -> addRoads(customer, others) }
             pendingRoads--
             state.update { it.copy(roadsLoading = pendingRoads > 0) }
@@ -95,6 +97,16 @@ internal class AvailabilityLoader(
         }
     }
 
+    /** Forgets the roads of the customer before, and asks those from the customer chosen, if any. */
+    fun changeCustomer() {
+        roadJobs.forEach { it.cancel() }
+        roadJobs.clear()
+        asked.clear()
+        pendingRoads = 0
+        state.update { it.copy(roads = emptyMap(), roadsLoading = false) }
+        askRoads()
+    }
+
     fun launch(block: suspend () -> Unit) {
         jobs.removeAll { !it.isActive }
         jobs += scope.launch { block() }
@@ -102,8 +114,9 @@ internal class AvailabilityLoader(
 
     /** Drops what still runs, and forgets the roads asked: the next form asks its own. */
     fun cancel() {
-        jobs.forEach { it.cancel() }
+        (jobs + roadJobs).forEach { it.cancel() }
         jobs.clear()
+        roadJobs.clear()
         asked.clear()
         pendingRoads = 0
     }

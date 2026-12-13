@@ -35,10 +35,10 @@ itself is yours to start. It is greyed out for a customer without a phone number
 ### Customer details
 
 Tap a customer to see its details: contact details, installation and notes. **Appeler** opens the dialer with its
-number, and **Itinéraire** opens Google Maps with the directions to its address. **Modifier**, at the bottom, opens
-its form.
+number, **Itinéraire** opens Google Maps with the directions to its address, and **Rendez-vous** opens the form of a
+new appointment for this customer, today. **Modifier**, at the bottom, opens its form.
 
-<img src="docs/images/customer-details.png" alt="Details of a customer with Appeler, Itinéraire and Modifier" width="270">
+<img src="docs/images/customer-details.png" alt="Details of a customer with Appeler, Itinéraire, Rendez-vous and Modifier" width="270">
 
 ### Adding and changing a customer
 
@@ -57,8 +57,9 @@ save that fails keeps what you typed. **Enregistrer** saves the customer: a chan
 The **Rendez-vous** tab shows today's agenda, as the web app's agenda does: the working hours from top to bottom,
 each appointment as an orange block as tall as it lasts, with its time slot, the customer's name and, under it, the
 town, and each free half hour in green. The break between the morning and the afternoon is gray, and so is an absence, with its
-text: its half hours are not free. Swipe left for the next day and right for the day before, or use the arrows;
-**Aujourd'hui** comes back to today. Each day is loaded again each time it is shown.
+text: its half hours are not free. Swipe left for the next day and right for the day before;
+**Aujourd'hui** comes back to today. The orange **+** opens the form of a new appointment on the day shown. Each day
+is loaded again each time it is shown.
 
 The three icons of each appointment call its customer (the dialer opens with the number, greyed out without
 one), open the customer's details, in the Rendez-vous tab, and open Google Maps with the directions to the address.
@@ -80,6 +81,14 @@ and confirms what was done. Closing the form after a change asks for a confirmat
 | Calendar and day | Times and notes |
 | --- | --- |
 | <img src="docs/images/appointment-edit.png" alt="Form of an appointment with the nearness, the calendar of the month and the day's slots" width="270"> | <img src="docs/images/appointment-edit-times.png" alt="Day's slots with a far slot and an absence, the start, the end and the notes" width="270"> |
+
+**Nouveau rendez-vous** is the same form, without **Supprimer**. From the agenda, **Client \*** searches the customer
+as you type, by name, phone, e-mail or address, and suggests up to 8 of them just below; ✕ clears the customer chosen
+to search another one. From a customer's details, the customer is already chosen. The near and far slots show once
+the customer is chosen. The start and the end are empty until chosen. **Créer le rendez-vous** tells what is
+missing, adds the appointment, then the agenda shows it and confirms it.
+
+<img src="docs/images/appointment-new.png" alt="Form of a new appointment with the customers found for ann" width="270">
 
 ### Configuration
 
@@ -163,8 +172,9 @@ Details:
   once: those of the day chosen first, then those of the half-days of the month with a free slot. The back end
   measures about 4 new roads a second, so they are asked 20 at a time, one request after the other, each answered
   within the 10 seconds the app waits. The absences count
-  as free time there, as on the web. `PUT /api/appointments/{id}` saves the change, with the start in France; the
-  back end refuses an overlap (409 Conflict). `DELETE /api/appointments/{id}` answers without content (204). The
+  as free time there, as on the web. `POST /api/appointments` adds an appointment and
+  `PUT /api/appointments/{id}` saves a change, with the start in France; the back end refuses an overlap (409
+  Conflict). The customer of a new appointment is searched among the customers already loaded, as the list does. `DELETE /api/appointments/{id}` answers without content (204). The
   form lives in an activity-scoped `ViewModel`, so a rotation keeps what was chosen.
 - **Icons:** [Lucide](https://lucide.dev) icons redrawn as vector drawables, under the ISC license: see
   [`third_party/icons/`](third_party/icons/).

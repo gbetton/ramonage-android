@@ -45,6 +45,7 @@ internal fun TimeFields(state: AppointmentFormUiState, viewModel: AppointmentFor
                     choice = TimeChoice(values.start, startOptions(hours, values.start)),
                     onChoose = viewModel::chooseStart,
                     modifier = Modifier.testTag("start"),
+                    isError = state.startMissing,
                 )
             }
             Box(Modifier.weight(1f)) {
@@ -59,6 +60,13 @@ internal fun TimeFields(state: AppointmentFormUiState, viewModel: AppointmentFor
         }
         val duration = values.duration
         when {
+            state.startMissing ->
+                Text(
+                    text = stringResource(R.string.appointment_form_start_missing),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = AlertOnDark,
+                )
+
             error != null ->
                 Text(
                     text =

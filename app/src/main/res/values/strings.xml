@@ -76,8 +76,6 @@
     <string name="appointments_tomorrow">Demain</string>
     <string name="appointments_yesterday">Hier</string>
     <string name="appointments_back_to_today">Aujourd\'hui</string>
-    <string name="appointments_previous_day">Jour précédent</string>
-    <string name="appointments_next_day">Jour suivant</string>
     <string name="appointments_empty">Aucun rendez-vous ce jour.</string>
     <!-- A free half hour, from its start. -->
     <string name="appointments_free">Libre · %1$s</string>
@@ -95,10 +93,21 @@
     <string name="appointments_error_http">Les rendez-vous n\'ont pas pu être chargés. Le serveur a répondu par une erreur (code %1$d).</string>
     <string name="appointments_error_invalid_response">Les rendez-vous n\'ont pas pu être chargés. La réponse du serveur est illisible.</string>
 
-    <!-- The form to change an appointment, with the texts of ramonage-web. -->
+    <!-- The form to add or change an appointment, with the texts of ramonage-web. -->
     <string name="appointment_edit">Modifier le rendez-vous</string>
+    <string name="appointment_new">Nouveau rendez-vous</string>
+    <string name="appointment_new_on">Nouveau rendez-vous le %1$s</string>
+    <string name="appointment_new_for">Nouveau rendez-vous pour %1$s</string>
+    <string name="appointment_new_short">Rendez-vous</string>
+    <string name="appointment_create">Créer le rendez-vous</string>
+    <string name="appointment_created">Rendez-vous créé</string>
     <string name="appointment_edit_open">Modifier le rendez-vous de %1$s</string>
     <string name="appointment_form_customer">Client</string>
+    <string name="appointment_form_customer_required">Client *</string>
+    <string name="appointment_form_customer_placeholder">Rechercher un nom, un téléphone, une ville</string>
+    <string name="appointment_form_customer_suggestions">Clients correspondants</string>
+    <string name="appointment_form_customer_missing">Choisissez un client dans la liste.</string>
+    <string name="appointment_form_customer_change">Changer de client</string>
     <!-- "DURAND Camille – Annecy" -->
     <string name="appointment_form_customer_chosen">%1$s – %2$s</string>
     <string name="appointment_form_nearness">Proche jusqu\'à</string>
@@ -112,6 +121,7 @@
     <string name="appointment_form_notes">Notes</string>
     <string name="appointment_form_save">Enregistrer</string>
     <string name="appointment_form_delete">Supprimer</string>
+    <string name="appointment_form_start_missing">Choisissez l\'heure de début.</string>
     <string name="appointment_form_end_missing">Choisissez l\'heure de fin.</string>
     <string name="appointment_form_end_not_after_start">La fin doit être après le début.</string>
     <string name="appointment_form_save_error">L\'enregistrement n\'a pas abouti. Réessayez.</string>

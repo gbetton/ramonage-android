@@ -15,8 +15,17 @@ import kotlinx.coroutines.flow.update
 import java.time.LocalDate
 import java.time.YearMonth
 
-/** What the form ends with: the appointment saved or deleted, from the day [date] to the day [newDate]. */
-data class AppointmentFormResult(val deleted: Boolean, val date: LocalDate, val newDate: LocalDate)
+/**
+ * What the form ends with: the appointment added, saved or deleted, from the day [date] to the day [newDate].
+ *
+ * @param created whether the appointment is a new one.
+ */
+data class AppointmentFormResult(
+    val deleted: Boolean,
+    val date: LocalDate,
+    val newDate: LocalDate,
+    val created: Boolean = false,
+)
 
 /** Why the last save of the form failed. */
 enum class SaveError {
@@ -26,10 +35,14 @@ enum class SaveError {
 }
 
 /**
- * The form to change an appointment, or to delete it.
+ * The form to add an appointment, or to change or delete one.
  *
- * @param appointment the appointment changed, null before the form is opened.
- * @param date the day the appointment was on when the form opened.
+ * @param appointment the appointment changed, null for a new one.
+ * @param date the day the appointment was on when the form opened, or the day a new one was proposed on; null before
+ *   the form is opened.
+ * @param customerFixed whether the customer cannot be changed: that of an appointment, or of a new one added from the
+ *   customer's details.
+ * @param customerSearch the text typed to find the customer of a new appointment.
  * @param initial the values the form opened with: closing it once they are changed asks for a confirmation.
  * @param endChosen whether the end was chosen: a new start then keeps it while it can.
  * @param submitted whether *Enregistrer* was tapped: the end then shows its error.
@@ -45,6 +58,8 @@ enum class SaveError {
 data class AppointmentFormUiState(
     val appointment: Appointment? = null,
     val date: LocalDate? = null,
+    val customerFixed: Boolean = false,
+    val customerSearch: String = "",
     val initial: AppointmentFormValues? = null,
     val values: AppointmentFormValues? = initial,
     val endChosen: Boolean = false,
@@ -65,13 +80,25 @@ data class AppointmentFormUiState(
     val done: Boolean = false,
     val sessionExpired: Boolean = false,
 ) {
-    /** Whether something was changed: closing the form then asks for a confirmation. */
+    /** Whether the form adds an appointment, rather than changes one. */
+    val isNew: Boolean
+        get() = appointment == null
+
+    /** Whether something was changed or typed: closing the form then asks for a confirmation. */
     val changed: Boolean
-        get() = values != initial
+        get() = values != initial || (values?.customer == null && customerSearch.isNotBlank())
 
     /** The error of the end to show: once it was chosen, or once the form was submitted. */
     val endError: EndError?
         get() = values?.endError()?.takeIf { submitted || endChosen }
+
+    /** Whether to show that no customer is chosen: once the form was submitted, as on the web. */
+    val customerMissing: Boolean
+        get() = submitted && values?.customer == null
+
+    /** Whether to show that no start is chosen: once the form was submitted. */
+    val startMissing: Boolean
+        get() = submitted && values?.start == null
 
     /** The day [date], without the appointment changed, once its month is loaded. */
     fun day(date: LocalDate): DaySchedule? = months[YearMonth.from(date)]?.day(date, appointment?.id)
@@ -82,7 +109,7 @@ data class AppointmentFormUiState(
      */
     val isNear: ((String) -> Boolean)?
         get() {
-            val customer = appointment?.customer?.id ?: return null
+            val customer = values?.customer?.id ?: return null
             val travel = travel ?: return null
             return if (roadsLoading) null else isNear(customer, roads, travel, nearness)
         }
@@ -94,7 +121,7 @@ data class AppointmentFormUiState(
     }
 }
 
-/** Fills the form of an appointment, and saves or deletes it through the back end. */
+/** Fills the form of an appointment, and adds, saves or deletes it through the back end. */
 class AppointmentFormViewModel(private val repository: AppointmentsRepository, today: () -> LocalDate = ::today) :
     ViewModel() {
     private val state = MutableStateFlow(AppointmentFormUiState())
@@ -102,17 +129,23 @@ class AppointmentFormViewModel(private val repository: AppointmentsRepository, t
     private val loader = AvailabilityLoader(repository, state, viewModelScope, today)
 
     /**
-     * Opens the form of [appointment], on the day [date]. The form already open for it is kept as it is, when the
-     * screen is shown again (rotation).
+     * Opens the form of [appointment] of the day [date], or of a new appointment on that day, for [customer] if given.
+     * The form already open for the same appointment is kept as it is, when the screen is shown again (rotation).
      */
-    fun open(appointment: Appointment, date: LocalDate) {
-        if (state.value.appointment?.id == appointment.id && !state.value.done) return
+    fun open(date: LocalDate, appointment: Appointment? = null, customer: AppointmentCustomer? = null) {
+        val current = state.value
+        val same =
+            current.date != null && current.appointment?.id == appointment?.id &&
+                (appointment != null || current.customerFixed == (customer != null))
+        if (same && !current.done) return
         close()
+        val initial = if (appointment == null) newFormValues(date, customer) else formValues(appointment, date)
         state.value =
             AppointmentFormUiState(
                 appointment = appointment,
                 date = date,
-                initial = formValues(appointment, date),
+                customerFixed = initial.customer != null,
+                initial = initial,
                 month = YearMonth.from(date),
             )
         loader.start(date)
@@ -125,11 +158,6 @@ class AppointmentFormViewModel(private val repository: AppointmentsRepository, t
 
     fun changeNearness(nearness: Int) = state.update { it.copy(nearness = nearness) }
 
-    fun chooseDate(date: LocalDate) {
-        state.update { it.copy(values = it.values?.copy(date = date)) }
-        loader.loadMonth(YearMonth.from(date))
-    }
-
     /** Sets the start, from the menu or the day's slots, and moves the end with it unless it was chosen. */
     fun chooseStart(start: Int) = state.update { current ->
         val hours = current.months.values.firstOrNull()?.hours
@@ -138,24 +166,40 @@ class AppointmentFormViewModel(private val repository: AppointmentsRepository, t
         current.copy(values = values?.copy(start = start, end = end))
     }
 
-    /** The end chosen or the notes typed, kept to [MAX_NOTES_LENGTH] characters. */
-    fun change(values: AppointmentFormValues) = state.update {
-        it.copy(
-            values = values.copy(notes = values.notes.take(MAX_NOTES_LENGTH)),
-            endChosen = it.endChosen || values.end != it.values?.end,
-        )
+    /**
+     * The customer, the day, the end or the notes chosen, the notes kept to [MAX_NOTES_LENGTH] characters. Another day
+     * loads its month; another customer asks the roads from it.
+     */
+    fun change(values: AppointmentFormValues) {
+        val before = state.value.values
+        state.update {
+            it.copy(
+                values = values.copy(notes = values.notes.take(MAX_NOTES_LENGTH)),
+                endChosen = it.endChosen || values.end != before?.end,
+            )
+        }
+        if (values.customer != before?.customer) loader.changeCustomer()
+        if (values.date != before?.date) loader.loadMonth(YearMonth.from(values.date))
     }
 
-    /** Saves the appointment if the form is valid. */
+    /** The text typed to find the customer of a new appointment: no customer is chosen any more. */
+    fun searchCustomer(search: String) {
+        val values = state.value.values ?: return
+        if (state.value.customerFixed) return
+        state.update { it.copy(customerSearch = search) }
+        if (values.customer != null) change(values.copy(customer = null))
+    }
+
+    /** Adds or saves the appointment if the form is valid. */
     fun save() {
         state.update { it.copy(submitted = true) }
         val current = state.value.takeIf { !it.saving && !it.deleting }
-        val appointment = current?.appointment
-        val values = current?.values?.takeIf { it.endError() == null }
-        if (appointment == null || values == null) return
+        val values = current?.values?.takeIf { it.errors().none } ?: return
+        val appointment = current.appointment
         state.update { it.copy(saving = true, saveError = null) }
         loader.launch {
-            val result = repository.update(appointment.id, appointment.customer.id, values)
+            val result =
+                if (appointment == null) repository.create(values) else repository.update(appointment.id, values)
             state.update {
                 when (result) {
                     is ApiResult.Success -> it.copy(saving = false, done = true)
