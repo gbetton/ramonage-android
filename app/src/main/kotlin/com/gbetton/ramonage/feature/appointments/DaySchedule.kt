@@ -10,11 +10,17 @@ import java.util.Locale
  *
  * @param start and [end] in minutes of the day, in France; [end] is at most midnight, for an appointment that ends
  *   the next day.
- * @param phone empty when the customer has none.
+ * @param notes null when there are none.
  */
-data class Appointment(val id: String, val start: Int, val end: Int, val customer: AppointmentCustomer)
+data class Appointment(
+    val id: String,
+    val start: Int,
+    val end: Int,
+    val customer: AppointmentCustomer,
+    val notes: String? = null,
+)
 
-/** The customer of an appointment. */
+/** The customer of an appointment; [phone] is empty when the customer has none. */
 data class AppointmentCustomer(
     val id: String,
     val firstName: String?,
@@ -49,6 +55,20 @@ data class WorkingHours(val morning: Period, val afternoon: Period) {
 
 /** A day of the agenda: its appointments, sorted by start, its absences, and the working hours. */
 data class DaySchedule(val hours: WorkingHours, val appointments: List<Appointment>, val absences: List<Absence>)
+
+/** Several days of the agenda: the appointments, sorted by start, and the absences of each day; the working hours. */
+data class PeriodSchedule(
+    val hours: WorkingHours,
+    val appointments: Map<LocalDate, List<Appointment>>,
+    val absences: Map<LocalDate, List<Absence>>,
+) {
+    /** The day [date], without the appointment [exceptId] if given: the one being changed does not take its slot. */
+    fun day(date: LocalDate, exceptId: String? = null) = DaySchedule(
+        hours = hours,
+        appointments = appointments[date].orEmpty().filter { it.id != exceptId },
+        absences = absences[date].orEmpty(),
+    )
+}
 
 /** A part of the day, in minutes of the day, as the agenda shows it. */
 sealed interface DaySegment {
@@ -162,4 +182,4 @@ fun timeText(minutes: Int): String = "%02d:%02d".format(
 /** Minutes of the day from a time "09:30". */
 fun minutesOf(time: String): Int = LocalTime.parse(time).let { it.hour * MINUTES_PER_HOUR + it.minute }
 
-private const val MINUTES_PER_HOUR = 60
+internal const val MINUTES_PER_HOUR = 60

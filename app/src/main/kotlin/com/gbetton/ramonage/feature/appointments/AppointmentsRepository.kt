@@ -2,9 +2,15 @@ package com.gbetton.ramonage.feature.appointments
 
 import com.gbetton.ramonage.api.AbsencesApi
 import com.gbetton.ramonage.api.AppointmentsApi
+import com.gbetton.ramonage.api.DistancesApi
+import com.gbetton.ramonage.api.PlanningApi
 import com.gbetton.ramonage.api.WorkingHoursApi
+import com.gbetton.ramonage.api.model.AppointmentDetails
+import com.gbetton.ramonage.api.model.PlanningSettings
 import com.gbetton.ramonage.core.network.ApiResult
 import com.gbetton.ramonage.core.network.apiCall
+import com.gbetton.ramonage.core.network.apiCallWithoutContent
+import com.gbetton.ramonage.core.network.map
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -17,32 +23,104 @@ import com.gbetton.ramonage.api.model.Absence as ApiAbsence
 import com.gbetton.ramonage.api.model.Appointment as ApiAppointment
 import com.gbetton.ramonage.api.model.WorkingHours as ApiWorkingHours
 
-/** Reads the agenda of a day through the back end: its appointments, its absences and the working hours. */
+/** The APIs of the agenda, generated from the contract of the back end. */
+class AppointmentsApis(
+    val appointments: AppointmentsApi,
+    val workingHours: WorkingHoursApi,
+    val absences: AbsencesApi,
+    val distances: DistancesApi,
+    val planning: PlanningApi,
+)
+
+/** How the road to the other appointments is shown and compared, as in the planning settings of ramonage-web. */
+enum class Travel { DISTANCE, TIME }
+
+/** The road by car to a customer: its length, in meters, and how long it takes to drive, in seconds. */
+data class Road(val meters: Int, val seconds: Int)
+
+/** Reads the agenda through the back end, and changes or deletes its appointments. */
 class AppointmentsRepository(
-    private val appointmentsApi: AppointmentsApi,
-    private val workingHoursApi: WorkingHoursApi,
-    private val absencesApi: AbsencesApi,
+    private val apis: AppointmentsApis,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     /** The day [date] in France, as the back end gives it; the first failure of its three calls otherwise. */
-    suspend fun day(date: LocalDate): ApiResult<DaySchedule> = withContext(ioDispatcher) {
+    suspend fun day(date: LocalDate): ApiResult<DaySchedule> = period(date, date.plusDays(1)).map { it.day(date) }
+
+    /**
+     * The days from [from], included, to [to], excluded, at most 31 of them: their appointments, their absences and the
+     * working hours, asked together; the first failure of the three calls otherwise.
+     */
+    suspend fun period(from: LocalDate, to: LocalDate): ApiResult<PeriodSchedule> = withContext(ioDispatcher) {
         coroutineScope {
-            val from = date.atStartOfDay(FRANCE)
-            val to = date.plusDays(1).atStartOfDay(FRANCE)
             val appointments =
-                async { apiCall { appointmentsApi.listAppointments(from.format(ISO), to.format(ISO)) } }
-            val hours = async { apiCall { workingHoursApi.getWorkingHours() } }
-            val absences = async { apiCall { absencesApi.listAbsences(date.toString(), date.plusDays(1).toString()) } }
-            combine(date, appointments.await(), hours.await(), absences.await())
+                async {
+                    apiCall {
+                        apis.appointments.listAppointments(
+                            from.atStartOfDay(FRANCE).format(ISO),
+                            to.atStartOfDay(FRANCE).format(ISO),
+                        )
+                    }
+                }
+            val hours = async { apiCall { apis.workingHours.getWorkingHours() } }
+            val absences = async { apiCall { apis.absences.listAbsences(from.toString(), to.toString()) } }
+            combine(appointments.await(), hours.await(), absences.await())
         }
     }
 
+    /** How the road to the other appointments is shown: as a distance or as a driving time. */
+    suspend fun travel(): ApiResult<Travel> = withContext(ioDispatcher) {
+        apiCall { apis.planning.getPlanningSettings() }.map {
+            if (it.travel == PlanningSettings.Travel.TIME) Travel.TIME else Travel.DISTANCE
+        }
+    }
+
+    /**
+     * The roads by car from the customer [customerId] to each of [others] whose road is known. The back end measures
+     * about 4 new roads a second, all requests together: they are asked [ROADS_PER_REQUEST] at a time, one request
+     * after the other, so that each answer comes before the client stops waiting; the first failure otherwise.
+     */
+    suspend fun roads(customerId: String, others: Collection<String>): ApiResult<Map<String, Road>> =
+        withContext(ioDispatcher) {
+            val roads = mutableMapOf<String, Road>()
+            for (batch in others.distinct().filter { it != customerId }.sorted().chunked(ROADS_PER_REQUEST)) {
+                when (val result = apiCall { apis.distances.listCustomerDistances(customerId, batch) }) {
+                    is ApiResult.Failure -> return@withContext result
+
+                    is ApiResult.Success ->
+                        result.value.forEach { road ->
+                            val meters = road.meters
+                            val seconds = road.seconds
+                            if (meters != null && seconds != null) roads[road.customerId] = Road(meters, seconds)
+                        }
+                }
+            }
+            ApiResult.Success(roads)
+        }
+
+    /** Moves the appointment [id] of the customer [customerId], or changes its notes, from a valid form. */
+    suspend fun update(id: String, customerId: String, values: AppointmentFormValues): ApiResult<Unit> =
+        withContext(ioDispatcher) {
+            val startsAt = values.date.atTime(values.start / MINUTES_PER_HOUR, values.start % MINUTES_PER_HOUR)
+            val details =
+                AppointmentDetails(
+                    customerId = customerId,
+                    startsAt = startsAt.atZone(FRANCE).format(ISO),
+                    durationMinutes = checkNotNull(values.duration) { "The appointment form is not valid" },
+                    notes = values.notes.trim().takeIf { it.isNotEmpty() },
+                )
+            apiCall { apis.appointments.updateAppointment(id, details) }.map {}
+        }
+
+    /** Deletes the appointment [id]: the back end answers without content. */
+    suspend fun delete(id: String): ApiResult<Unit> = withContext(ioDispatcher) {
+        apiCallWithoutContent { apis.appointments.deleteAppointment(id) }
+    }
+
     private fun combine(
-        date: LocalDate,
         appointments: ApiResult<List<ApiAppointment>>,
         hours: ApiResult<ApiWorkingHours>,
         absences: ApiResult<List<ApiAbsence>>,
-    ): ApiResult<DaySchedule> = when {
+    ): ApiResult<PeriodSchedule> = when {
         appointments is ApiResult.Failure -> appointments
 
         hours is ApiResult.Failure -> hours
@@ -51,12 +129,14 @@ class AppointmentsRepository(
 
         else ->
             ApiResult.Success(
-                DaySchedule(
+                PeriodSchedule(
                     hours = (hours as ApiResult.Success).value.toWorkingHours(),
                     appointments =
-                    (appointments as ApiResult.Success).value.map { it.toAppointment(date) }.sortedBy { it.start },
-                    absences = (absences as ApiResult.Success).value.filter { it.date == date.toString() }
-                        .map { it.toAbsence() },
+                    (appointments as ApiResult.Success).value.map { it.toDated() }
+                        .groupBy({ it.first }, { it.second })
+                        .mapValues { (_, list) -> list.sortedBy { it.start } },
+                    absences =
+                    (absences as ApiResult.Success).value.groupBy({ LocalDate.parse(it.date) }, { it.toAbsence() }),
                 ),
             )
     }
@@ -64,8 +144,16 @@ class AppointmentsRepository(
     private companion object {
         val ISO: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX")
 
-        fun ApiAppointment.toAppointment(date: LocalDate): Appointment {
+        /**
+         * The customers asked in one request for roads: measured in about 5 seconds when none is known yet, within
+         * the 10 seconds the client waits for an answer, and below the 50 the back end takes.
+         */
+        const val ROADS_PER_REQUEST = 20
+
+        /** The appointment, on the day it starts in France. */
+        fun ApiAppointment.toDated(): Pair<LocalDate, Appointment> {
             val startsAt = OffsetDateTime.parse(startsAt).atZoneSameInstant(FRANCE)
+            val date = startsAt.toLocalDate()
             val endsAt = startsAt.plusMinutes(durationMinutes.toLong())
             val start = startsAt.hour * MINUTES_PER_HOUR + startsAt.minute
             // An appointment that goes on past midnight is shown until the end of its day.
@@ -75,19 +163,21 @@ class AppointmentsRepository(
                 } else {
                     DAY_MINUTES
                 }
-            return Appointment(
-                id = id,
-                start = start,
-                end = maxOf(end, start + 1),
-                customer =
-                AppointmentCustomer(
-                    id = customer.id,
-                    firstName = customer.firstName?.takeIf { it.isNotBlank() },
-                    lastName = customer.lastName,
-                    phone = customer.phone,
-                    address = customer.address,
-                ),
-            )
+            return date to
+                Appointment(
+                    id = id,
+                    start = start,
+                    end = maxOf(end, start + 1),
+                    customer =
+                    AppointmentCustomer(
+                        id = customer.id,
+                        firstName = customer.firstName?.takeIf { it.isNotBlank() },
+                        lastName = customer.lastName,
+                        phone = customer.phone,
+                        address = customer.address,
+                    ),
+                    notes = notes?.takeIf { it.isNotBlank() },
+                )
         }
 
         fun ApiWorkingHours.toWorkingHours() = WorkingHours(
@@ -100,7 +190,5 @@ class AppointmentsRepository(
             end = end?.let(::minutesOf),
             text = text?.takeIf { it.isNotBlank() },
         )
-
-        const val MINUTES_PER_HOUR = 60
     }
 }

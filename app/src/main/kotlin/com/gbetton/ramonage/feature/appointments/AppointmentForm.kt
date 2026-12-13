@@ -1,0 +1,79 @@
+package com.gbetton.ramonage.feature.appointments
+
+import java.time.LocalDate
+
+/**
+ * The fields of the form of an appointment, as chosen: its day, its start and its end in minutes of the day, in
+ * France, and its notes as typed. [end] is null when no end can follow the start.
+ */
+data class AppointmentFormValues(val date: LocalDate, val start: Int, val end: Int?, val notes: String) {
+    /** How long the appointment lasts, in minutes, or null while the times do not give a positive duration. */
+    val duration: Int?
+        get() = end?.let { it - start }?.takeIf { it > 0 }
+}
+
+/** Why the end of the form is not valid, as in ramonage-web. */
+enum class EndError { MISSING, NOT_AFTER_START }
+
+/** The longest notes of an appointment, as the back end takes them. */
+const val MAX_NOTES_LENGTH = 2000
+
+/** The latest end of an appointment that starts outside the working hours: it ends on the day it starts. */
+private const val LAST_END_OF_DAY = DAY_MINUTES - SLOT_MINUTES
+
+/** The usual length of a visit, proposed once the start is chosen. */
+private const val USUAL_MINUTES = 60
+
+/** The form of the appointment [appointment] of the day [date]. */
+fun formValues(appointment: Appointment, date: LocalDate) = AppointmentFormValues(
+    date = date,
+    start = appointment.start,
+    end = appointment.end,
+    notes = appointment.notes.orEmpty(),
+)
+
+/**
+ * The times a start can be: every half hour of the morning and of the afternoon but their ends, and [current], so
+ * that an older time stays shown.
+ */
+fun startOptions(hours: WorkingHours, current: Int): List<Int> = withCurrent(
+    listOf(hours.morning, hours.afternoon).flatMap { (it.start until it.end step SLOT_MINUTES).toList() },
+    current,
+)
+
+/** The times an end can be: those after [start], within its period, and [current] if any. */
+fun endOptions(hours: WorkingHours, start: Int, current: Int?): List<Int> =
+    if (current == null) endsAfter(hours, start) else withCurrent(endsAfter(hours, start), current)
+
+/**
+ * The ends after [start], until the end of its period, so that an appointment never spans the break; until the end of
+ * the day for a start outside the working hours, such as an appointment scheduled before they changed.
+ */
+private fun endsAfter(hours: WorkingHours, start: Int): List<Int> {
+    val period = listOf(hours.morning, hours.afternoon).find { start in it }
+    val last = period?.end ?: LAST_END_OF_DAY
+    return (start + SLOT_MINUTES..last step SLOT_MINUTES).toList()
+}
+
+private fun withCurrent(times: List<Int>, current: Int): List<Int> =
+    if (current in times) times else (times + current).sorted()
+
+/**
+ * The end proposed once the start is chosen: an hour later, the usual length of a visit, or half an hour later at the
+ * end of a period; null when no end can follow it.
+ */
+fun proposedEnd(hours: WorkingHours, start: Int): Int? {
+    val ends = endsAfter(hours, start)
+    return listOf(start + USUAL_MINUTES, start + SLOT_MINUTES).find { it in ends }
+}
+
+/** The end once the start changes: the one chosen if it still can end the appointment, or the one proposed. */
+fun endAfter(hours: WorkingHours, start: Int, end: Int?, endChosen: Boolean): Int? =
+    if (endChosen && end != null && end in endsAfter(hours, start)) end else proposedEnd(hours, start)
+
+/** What is wrong with the end of the form, or null when the form can be saved. */
+fun AppointmentFormValues.endError(): EndError? = when {
+    end == null -> EndError.MISSING
+    duration == null -> EndError.NOT_AFTER_START
+    else -> null
+}
