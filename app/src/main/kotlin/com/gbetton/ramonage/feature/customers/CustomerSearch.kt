@@ -3,16 +3,19 @@ package com.gbetton.ramonage.feature.customers
 import java.text.Normalizer
 
 /**
- * Whether the customer's first name, last name or address contains [search], ignoring case, accents and spaces, as
- * the web app does: "elise martin" finds "Élise Martin", "durandcamille" finds "Camille Durand".
+ * Whether the customer's first name, last name, phone, e-mail or address contains [search], ignoring case, accents and
+ * spaces, as the web app does: "elise martin" finds "Élise Martin", "durandcamille" finds "Camille Durand", "0612"
+ * finds "06 12 34 56 71".
  */
-fun Customer.matches(search: String): Boolean {
+fun Customer.matches(search: String): Boolean = contains(simplify(search))
+
+/** The customers that [search] finds, all of them when it is blank; [search] is simplified once for them all. */
+fun List<Customer>.matching(search: String): List<Customer> {
     val wanted = simplify(search)
-    return wanted.isEmpty() || searchedTexts.any { it.contains(wanted) }
+    return filter { it.contains(wanted) }
 }
 
-/** The customers that [search] finds, all of them when it is blank. */
-fun List<Customer>.matching(search: String): List<Customer> = filter { it.matches(search) }
+private fun Customer.contains(wanted: String) = wanted.isEmpty() || searchedTexts.any { it.contains(wanted) }
 
 private val diacritics = Regex("\\p{Mn}+")
 private val spaces = Regex("\\s+")

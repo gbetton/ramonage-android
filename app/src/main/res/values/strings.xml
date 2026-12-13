@@ -34,7 +34,7 @@
     <!-- The same words as the customer pages of ramonage-web. -->
     <string name="customers_title">Clients</string>
     <string name="customers_empty">Aucun client pour le moment.</string>
-    <string name="customers_search_placeholder">Rechercher un nom, une adresse</string>
+    <string name="customers_search_placeholder">Rechercher un nom, un téléphone, une ville</string>
     <string name="customers_search_clear">Effacer la recherche</string>
     <string name="customers_no_match">Aucun client ne correspond à « %1$s ».</string>
     <!-- While searching: the customers found, then all the customers. -->

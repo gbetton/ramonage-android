@@ -37,9 +37,13 @@ class CustomerSearchTest {
     }
 
     @Test
-    fun `does not search the phone nor the e-mail`() {
-        assertFalse(customer().matches("06 12"))
-        assertFalse(customer().matches("example.com"))
+    fun `finds a customer by phone or e-mail, as the web does`() {
+        val camille = customer()
+
+        assertTrue(camille.matches(camille.phone.take(5)))
+        assertTrue(camille.matches(camille.phone.filter { it.isDigit() }))
+        assertTrue(camille.matches(checkNotNull(camille.email).substringAfter("@")))
+        assertFalse(camille.matches("07 99"))
     }
 
     @Test
