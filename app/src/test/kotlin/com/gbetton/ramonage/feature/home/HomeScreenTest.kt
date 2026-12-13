@@ -1,6 +1,7 @@
 package com.gbetton.ramonage.feature.home
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.test.assertIsDisplayed
@@ -11,6 +12,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
+import com.gbetton.ramonage.feature.appointments.AppointmentFormResult
+import com.gbetton.ramonage.feature.appointments.appointment
 import com.gbetton.ramonage.feature.customers.CustomersUiState
 import com.gbetton.ramonage.feature.customers.callbacks
 import com.gbetton.ramonage.feature.customers.customer
@@ -21,6 +24,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 class HomeScreenTest {
@@ -47,11 +51,27 @@ class HomeScreenTest {
                             TextButton(onClick = { onDone(customer()) }) { Text("Valider") }
                         }
                     },
-                    appointments = { onOpenCustomer, _ ->
+                    appointments = { navigation, messages ->
                         Column {
                             Text("Agenda")
-                            TextButton(onClick = { onOpenCustomer(customer().id) }) { Text("Fiche") }
-                            TextButton(onClick = { onOpenCustomer("new") }) { Text("Nouveau") }
+                            SnackbarHost(messages)
+                            TextButton(onClick = { navigation.onOpenCustomer(customer().id) }) { Text("Fiche") }
+                            TextButton(onClick = { navigation.onOpenCustomer("new") }) { Text("Nouveau") }
+                            TextButton(onClick = { navigation.onEdit(appointment("09:00", "10:00"), MONDAY) }) {
+                                Text("Ouvrir le rendez-vous")
+                            }
+                        }
+                    },
+                    appointmentForm = { id, date, onDone ->
+                        Column {
+                            Text("Formulaire $id du $date")
+                            TextButton(onClick = { onDone(null) }) { Text("Fermer") }
+                            TextButton(onClick = { onDone(AppointmentFormResult(false, date, date)) }) {
+                                Text("Enregistrer")
+                            }
+                            TextButton(onClick = { onDone(AppointmentFormResult(true, date, date)) }) {
+                                Text("Supprimer")
+                            }
                         }
                     },
                 ),
@@ -163,6 +183,33 @@ class HomeScreenTest {
     }
 
     @Test
+    fun `opens the form of an appointment on the whole screen, and confirms a change on the agenda`() {
+        compose.onNodeWithText("Rendez-vous", useUnmergedTree = true).performClick()
+
+        compose.onNodeWithText("Ouvrir le rendez-vous").performClick()
+        compose.onNodeWithText("Formulaire Durand-09:00 du 2026-12-14").assertIsDisplayed()
+        compose.onNodeWithText("Configuration", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("Enregistrer").performClick()
+
+        compose.onNodeWithText("Agenda").assertIsDisplayed()
+        compose.onNodeWithText("Modifications enregistrées").assertIsDisplayed()
+    }
+
+    @Test
+    fun `confirms the deletion of an appointment, and gives up the form without a message`() {
+        compose.onNodeWithText("Rendez-vous", useUnmergedTree = true).performClick()
+
+        compose.onNodeWithText("Ouvrir le rendez-vous").performClick()
+        compose.onNodeWithText("Fermer").performClick()
+        compose.onNodeWithText("Agenda").assertIsDisplayed()
+        compose.onNodeWithText("Rendez-vous supprimé").assertDoesNotExist()
+        compose.onNodeWithText("Ouvrir le rendez-vous").performClick()
+        compose.onNodeWithText("Supprimer").performClick()
+
+        compose.onNodeWithText("Rendez-vous supprimé").assertIsDisplayed()
+    }
+
+    @Test
     fun `loads the customers again to open one the list does not have yet`() {
         compose.onNodeWithText("Rendez-vous", useUnmergedTree = true).performClick()
 
@@ -172,5 +219,9 @@ class HomeScreenTest {
         compose.onNodeWithText("Nouveau").performClick()
 
         assertEquals(1, refreshes)
+    }
+
+    private companion object {
+        val MONDAY: LocalDate = LocalDate.of(2026, 12, 14)
     }
 }

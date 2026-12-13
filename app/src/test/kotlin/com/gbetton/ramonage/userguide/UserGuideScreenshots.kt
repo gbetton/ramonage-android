@@ -3,20 +3,30 @@ package com.gbetton.ramonage.userguide
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gbetton.ramonage.api.model.HeatingSystemType
 import com.gbetton.ramonage.api.model.InsertType
 import com.gbetton.ramonage.core.network.ApiResult
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.feature.address.AddressesRepository
+import com.gbetton.ramonage.feature.appointments.AppointmentFormScreen
+import com.gbetton.ramonage.feature.appointments.AppointmentFormViewModel
 import com.gbetton.ramonage.feature.appointments.AppointmentsActions
 import com.gbetton.ramonage.feature.appointments.AppointmentsContent
+import com.gbetton.ramonage.feature.appointments.AppointmentsRepository
 import com.gbetton.ramonage.feature.appointments.AppointmentsUiState
 import com.gbetton.ramonage.feature.appointments.DayUiState
+import com.gbetton.ramonage.feature.appointments.PeriodSchedule
+import com.gbetton.ramonage.feature.appointments.Road
+import com.gbetton.ramonage.feature.appointments.Travel
+import com.gbetton.ramonage.feature.appointments.appointment
 import com.gbetton.ramonage.feature.appointments.sampleDay
+import com.gbetton.ramonage.feature.appointments.workingHours
 import com.gbetton.ramonage.feature.customers.CustomerFormScreen
 import com.gbetton.ramonage.feature.customers.CustomerFormViewModel
 import com.gbetton.ramonage.feature.customers.CustomersRepository
@@ -57,6 +67,8 @@ class UserGuideScreenshots {
     private val customersRepository = mockk<CustomersRepository>()
     private val addresses = mockk<AddressesRepository>()
     private val form = CustomerFormViewModel(customersRepository, addresses)
+    private val appointmentsRepository = mockk<AppointmentsRepository>()
+    private val appointmentForm = AppointmentFormViewModel(appointmentsRepository) { MONDAY }
 
     private fun capture(name: String) {
         // Once the ripples and other animations have ended.
@@ -70,6 +82,9 @@ class UserGuideScreenshots {
 
     private fun showApp(search: String = "") {
         coEvery { addresses.suggest(any()) } returns ApiResult.Success(emptyList())
+        coEvery { appointmentsRepository.travel() } returns ApiResult.Success(Travel.DISTANCE)
+        coEvery { appointmentsRepository.period(any(), any()) } returns ApiResult.Success(sampleMonth)
+        coEvery { appointmentsRepository.roads(any(), any()) } returns ApiResult.Success(sampleRoads)
         compose.setContent {
             RamonageTheme {
                 HomeContent(
@@ -83,13 +98,22 @@ class UserGuideScreenshots {
                             form.open(sampleCustomers.firstOrNull { it.id == id })
                             CustomerFormScreen(form, isNew = id == null, onDone = onDone)
                         },
-                        appointments = { onOpenCustomer, messages ->
+                        appointments = { navigation, messages ->
                             AppointmentsContent(
                                 state = AppointmentsUiState(mapOf(MONDAY to DayUiState(schedule = sampleDay))),
                                 today = MONDAY,
-                                actions = AppointmentsActions(onLoad = {}, onOpenCustomer = onOpenCustomer),
+                                actions =
+                                AppointmentsActions(
+                                    onLoad = {},
+                                    onOpenCustomer = navigation.onOpenCustomer,
+                                    onEdit = navigation.onEdit,
+                                ),
                                 messages = messages,
                             )
+                        },
+                        appointmentForm = { id, date, onDone ->
+                            sampleDay.appointments.find { it.id == id }?.let { appointmentForm.open(it, date) }
+                            AppointmentFormScreen(appointmentForm, today = MONDAY, onDone = onDone)
                         },
                     ),
                 )
@@ -149,6 +173,23 @@ class UserGuideScreenshots {
     }
 
     @Test
+    fun `appointment-edit`() {
+        showApp()
+        compose.onNodeWithText("Rendez-vous", useUnmergedTree = true).performClick()
+        compose.onNodeWithTag("appointment-Favre-09:30").performClick()
+        capture("appointment-edit")
+    }
+
+    @Test
+    fun `appointment-edit-times`() {
+        showApp()
+        compose.onNodeWithText("Rendez-vous", useUnmergedTree = true).performClick()
+        compose.onNodeWithTag("appointment-Favre-09:30").performClick()
+        compose.onNodeWithTag("notes").performScrollTo()
+        capture("appointment-edit-times")
+    }
+
+    @Test
     fun settings() {
         showApp()
         compose.onNodeWithText("Configuration", useUnmergedTree = true).performClick()
@@ -160,6 +201,38 @@ class UserGuideScreenshots {
         const val SCALE = 0.5
         const val SETTLE_MILLIS = 2_000L
         val MONDAY: LocalDate = LocalDate.of(2026, 12, 14)
+
+        /** December 2026 around [sampleDay]: a full morning, a busy week, a day without appointments. */
+        val sampleMonth =
+            PeriodSchedule(
+                hours = workingHours,
+                appointments =
+                mapOf(
+                    MONDAY to sampleDay.appointments,
+                    MONDAY.plusDays(1) to
+                        listOf(appointment("08:00", "12:00", "Martin", "Élise", "Talloires-Montmin")),
+                    MONDAY.plusDays(2) to
+                        listOf(
+                            appointment("09:00", "10:00", "Perrin", null, "Rumilly"),
+                            appointment("14:00", "15:00", "Perrin", null, "Rumilly"),
+                        ),
+                    MONDAY.plusDays(3) to listOf(appointment("10:00", "11:00", "Durand", "Camille", "Annecy")),
+                    MONDAY.plusDays(8) to
+                        listOf(
+                            appointment("08:00", "12:00", "Martin", "Élise", "Talloires-Montmin"),
+                            appointment("13:30", "17:30", "Perrin", null, "Rumilly"),
+                        ),
+                ),
+                absences = mapOf(MONDAY to sampleDay.absences),
+            )
+
+        /** The roads from Lucien Favre, in Sevrier: Annecy is near, Talloires and Rumilly are farther. */
+        val sampleRoads =
+            mapOf(
+                "customer-Durand" to Road(meters = 6_400, seconds = 540),
+                "customer-Martin" to Road(meters = 13_800, seconds = 1_140),
+                "customer-Perrin" to Road(meters = 27_000, seconds = 1_800),
+            )
 
         private val camille = customer().copy(id = "1", phone = "06 12 34 56 71")
         val sampleCustomers =

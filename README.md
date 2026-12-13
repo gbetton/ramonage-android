@@ -65,6 +65,22 @@ one), open the customer's details, in the Rendez-vous tab, and open Google Maps 
 
 <img src="docs/images/appointments.png" alt="Today's agenda with appointments, free half hours, the break and an absence" width="270">
 
+Tapping an appointment elsewhere than on its icons opens **Modifier le rendez-vous**, on the whole screen, as the
+web app's form: the customer, which does not change, then **Proche jusqu'à**, from 10 to 60 km (or minutes, when the
+planning settings of the web app show driving times). The calendar of the month has two bars under each day to come,
+for its morning and its afternoon: green when a free slot is near another appointment, within that limit, or when
+the half-day is empty; orange when its free slots are all far; a day with a near slot is circled in green, a full day
+in gray. Sundays cannot be chosen. Under it, the day chosen is drawn as in the agenda, with the time of each half hour on the
+left: its free half hours, green when near and pale orange when far, its appointments with the distance to their
+customer after the town, and its absences hatched in gray, which can still be chosen. Tapping a free half hour sets the start; **Début** and **Fin** can also be chosen in their menus, and the end
+follows the start, an hour later, until it is chosen. **Enregistrer** saves the change; a slot taken by another
+appointment is refused. **Supprimer** deletes the appointment after a confirmation. The agenda is then loaded again
+and confirms what was done. Closing the form after a change asks for a confirmation.
+
+| Calendar and day | Times and notes |
+| --- | --- |
+| <img src="docs/images/appointment-edit.png" alt="Form of an appointment with the nearness, the calendar of the month and the day's slots" width="270"> | <img src="docs/images/appointment-edit-times.png" alt="Day's slots with a far slot and an absence, the start, the end and the notes" width="270"> |
+
 ### Configuration
 
 The **Configuration** tab shows the account signed in and the version of the app. **Se déconnecter** ends the
@@ -139,6 +155,16 @@ Details:
   half hours of the working hours; a half hour without an appointment is free unless an absence takes it. The town is
   what follows the postal code in the address. The days stay in the `ViewModel` until sign-out, shown while they load
   again.
+- **Changing an appointment:** the form ports the logic of the web app's form (`feature/appointments/`
+  `AppointmentForm.kt`, `Proximity.kt`): each month shown asks the same three calls for the whole month; then
+  `GET /api/planning-settings` says whether the roads are distances or driving times, and
+  `GET /api/customers/{id}/distances` gives the roads to the customers that can change what is shown, each asked
+  once: those of the day chosen first, then those of the half-days of the month with a free slot. The back end
+  measures about 4 new roads a second, so they are asked 20 at a time, one request after the other, each answered
+  within the 10 seconds the app waits. The absences count
+  as free time there, as on the web. `PUT /api/appointments/{id}` saves the change, with the start in France; the
+  back end refuses an overlap (409 Conflict). `DELETE /api/appointments/{id}` answers without content (204). The
+  form lives in an activity-scoped `ViewModel`, so a rotation keeps what was chosen.
 - **Icons:** [Lucide](https://lucide.dev) icons redrawn as vector drawables, under the ISC license: see
   [`third_party/icons/`](third_party/icons/).
 - **Fonts:** variable fonts from [google/fonts](https://github.com/google/fonts), reduced to the Latin characters

@@ -37,13 +37,19 @@ class AppointmentsScreenTest {
     private val monday = LocalDate.of(2026, 12, 14)
     private val loads = mutableListOf<LocalDate>()
     private val opened = mutableListOf<String>()
+    private val edited = mutableListOf<Pair<String, LocalDate>>()
 
     private fun show(days: Map<LocalDate, DayUiState>) = compose.setContent {
         RamonageTheme {
             AppointmentsContent(
                 state = AppointmentsUiState(days),
                 today = monday,
-                actions = AppointmentsActions(onLoad = { loads += it }, onOpenCustomer = { opened += it }),
+                actions =
+                AppointmentsActions(
+                    onLoad = { loads += it },
+                    onOpenCustomer = { opened += it },
+                    onEdit = { appointment, date -> edited += appointment.id to date },
+                ),
                 messages = remember { SnackbarHostState() },
             )
         }
@@ -164,6 +170,16 @@ class AppointmentsScreenTest {
 
         compose.onNodeWithContentDescription("Fiche de Camille Durand").performClick()
         assertEquals(listOf("customer-Durand"), opened)
+    }
+
+    @Test
+    fun `opens the form of an appointment tapped beside its buttons`() {
+        showOne(appointment("09:00", "10:00"))
+
+        compose.onNodeWithTag("appointment-Durand-09:00").performClick()
+
+        assertEquals(listOf("Durand-09:00" to monday), edited)
+        assertEquals(emptyList<String>(), opened)
     }
 
     @Test

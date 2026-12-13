@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -38,6 +39,10 @@ import com.gbetton.ramonage.R
 import com.gbetton.ramonage.core.ui.theme.EmberBright
 import com.gbetton.ramonage.core.ui.theme.Stone400
 import com.gbetton.ramonage.core.ui.theme.Stone50
+import com.gbetton.ramonage.feature.appointments.Appointment
+import com.gbetton.ramonage.feature.appointments.AppointmentFormResult
+import com.gbetton.ramonage.feature.appointments.AppointmentFormScreen
+import com.gbetton.ramonage.feature.appointments.AppointmentFormViewModel
 import com.gbetton.ramonage.feature.appointments.AppointmentsActions
 import com.gbetton.ramonage.feature.appointments.AppointmentsContent
 import com.gbetton.ramonage.feature.appointments.AppointmentsViewModel
@@ -54,8 +59,10 @@ import com.gbetton.ramonage.feature.customers.CustomersUiState
 import com.gbetton.ramonage.feature.customers.CustomersViewModel
 import com.gbetton.ramonage.feature.settings.SettingsContent
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import java.time.LocalDate
 
 @Serializable
 data object CustomersRoute : NavKey
@@ -69,6 +76,10 @@ data class CustomerFormRoute(val id: String?) : NavKey
 
 @Serializable
 data object AppointmentsRoute : NavKey
+
+/** The form of the appointment [id], on the day [date] ("2026-12-14") where the agenda showed it. */
+@Serializable
+data class AppointmentFormRoute(val id: String, val date: String) : NavKey
 
 @Serializable
 data object SettingsRoute : NavKey
@@ -84,13 +95,19 @@ private enum class Tab(val route: NavKey, @StringRes val label: Int, @DrawableRe
  *
  * @param customerForm the form of the customer `id`, or of a new customer when null, which calls `onDone` once
  *   closed, with the customer saved if any.
- * @param appointments the agenda of the Rendez-vous tab, which opens the details of the customer of an id, and tells
- *   in `messages` what it could not open.
+ * @param appointments the agenda of the Rendez-vous tab, which opens the details of the customer of an id, or the form
+ *   of an appointment, and tells in `messages` what it could not open.
+ * @param appointmentForm the form of the appointment `id` of the day `date`, which calls `onDone` once closed, with
+ *   what was done if anything.
  */
 class HomeScreens(
     val customerForm: @Composable (id: String?, onDone: (Customer?) -> Unit) -> Unit,
-    val appointments: @Composable (onOpenCustomer: (String) -> Unit, messages: SnackbarHostState) -> Unit,
+    val appointments: @Composable (navigation: AgendaNavigation, messages: SnackbarHostState) -> Unit,
+    val appointmentForm: @Composable (id: String, date: LocalDate, onDone: (AppointmentFormResult?) -> Unit) -> Unit,
 )
+
+/** Where the agenda goes: the details of the customer of an id, the form of an appointment of a day. */
+class AgendaNavigation(val onOpenCustomer: (String) -> Unit, val onEdit: (Appointment, LocalDate) -> Unit)
 
 /**
  * The app once signed in. The customers are loaded again each time the app comes back to the foreground, and a
@@ -112,9 +129,15 @@ fun HomeScreen(
     val formState by form.uiState.collectAsStateWithLifecycle()
     val appointments: AppointmentsViewModel = viewModel(factory = AppointmentsViewModel.Factory)
     val appointmentsState by appointments.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(state.sessionExpired, formState.sessionExpired, appointmentsState.sessionExpired) {
-        if (state.sessionExpired || formState.sessionExpired || appointmentsState.sessionExpired) {
+    val appointmentForm: AppointmentFormViewModel = viewModel(factory = AppointmentFormViewModel.Factory)
+    val appointmentFormState by appointmentForm.uiState.collectAsStateWithLifecycle()
+    val expired =
+        state.sessionExpired || formState.sessionExpired || appointmentsState.sessionExpired ||
+            appointmentFormState.sessionExpired
+    LaunchedEffect(expired) {
+        if (expired) {
             form.close()
+            appointmentForm.close()
             appointments.clear()
             onSessionExpired()
         }
@@ -125,18 +148,27 @@ fun HomeScreen(
         admin = admin,
         onSignOut = {
             form.close()
+            appointmentForm.close()
             appointments.clear()
             onSignOut()
         },
         screens = HomeScreens(
             customerForm = { id, onDone -> CustomerForm(id, state, customers, form, onDone) },
-            appointments = { onOpenCustomer, messages ->
+            appointments = { navigation, messages ->
                 AppointmentsContent(
                     state = appointmentsState,
                     today = today(),
-                    actions = AppointmentsActions(onLoad = appointments::load, onOpenCustomer = onOpenCustomer),
+                    actions =
+                    AppointmentsActions(
+                        onLoad = appointments::load,
+                        onOpenCustomer = navigation.onOpenCustomer,
+                        onEdit = navigation.onEdit,
+                    ),
                     messages = messages,
                 )
+            },
+            appointmentForm = { id, date, onDone ->
+                AppointmentForm(id, date, appointments, appointmentForm, onDone)
             },
         ),
     )
@@ -167,6 +199,40 @@ private fun CustomerForm(
     )
 }
 
+/**
+ * The form of the appointment [id] of the day [date], opened in [form]. Once saved or deleted, the days it was and is
+ * on are loaded again.
+ */
+@Composable
+private fun AppointmentForm(
+    id: String,
+    date: LocalDate,
+    appointments: AppointmentsViewModel,
+    form: AppointmentFormViewModel,
+    onDone: (AppointmentFormResult?) -> Unit,
+) {
+    val state by appointments.uiState.collectAsStateWithLifecycle()
+    val day = state.day(date)
+    val appointment = day.schedule?.appointments?.find { it.id == id }
+    // After the app was restarted on the form, its day is loaded again; an appointment deleted meanwhile closes it.
+    LaunchedEffect(date) { if (day.schedule == null) appointments.load(date) }
+    LaunchedEffect(appointment) { appointment?.let { form.open(it, date) } }
+    val gone = day.schedule != null && appointment == null && !day.loading && day.error == null
+    LaunchedEffect(gone) { if (gone) onDone(null) }
+    AppointmentFormScreen(
+        viewModel = form,
+        today = today(),
+        onDone = { done ->
+            done?.let {
+                appointments.load(it.date)
+                appointments.load(it.newDate)
+            }
+            form.close()
+            onDone(done)
+        },
+    )
+}
+
 /** The screens of the bottom bar's tabs, and the screens they open. */
 @Composable
 fun HomeContent(
@@ -176,14 +242,13 @@ fun HomeContent(
     onSignOut: () -> Unit,
     screens: HomeScreens,
 ) {
-    val messages = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
+    val messages = HomeMessages(remember { SnackbarHostState() }, rememberCoroutineScope())
     val saved = stringResource(R.string.customer_saved)
     val version = stringResource(R.string.settings_version_value, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
     val backStack = rememberNavBackStack(CustomersRoute)
     val tab = Tab.entries.first { it.route == backStack.first() }
     // The forms take the whole screen: no bottom bar under them.
-    val inForm = backStack.last() is CustomerFormRoute
+    val inForm = backStack.last() is CustomerFormRoute || backStack.last() is AppointmentFormRoute
     Scaffold(
         bottomBar = {
             if (!inForm) {
@@ -206,7 +271,7 @@ fun HomeContent(
                         state = customers,
                         callbacks = callbacks,
                         actions = backStack.listActions(),
-                        messages = messages,
+                        messages = messages.host,
                     )
                 }
                 entry<CustomerRoute> { route ->
@@ -219,22 +284,55 @@ fun HomeContent(
                             onBack = { backStack.goBack() },
                             onEdit = { backStack.add(CustomerFormRoute(route.id)) },
                         ),
-                        messages = messages,
+                        messages = messages.host,
                     )
                 }
                 entry<CustomerFormRoute> { route ->
                     screens.customerForm(route.id) { done ->
                         backStack.goBack()
                         // A change is confirmed on the details; a new customer shows in the list.
-                        if (done != null && route.id != null) scope.launch { messages.showSnackbar(saved) }
+                        if (done != null && route.id != null) messages.show(saved)
                     }
                 }
-                entry<AppointmentsRoute> {
-                    screens.appointments({ backStack.openFromAgenda(it, customers, callbacks) }, messages)
-                }
+                appointmentEntries(backStack, screens, messages) { backStack.openFromAgenda(it, customers, callbacks) }
                 entry<SettingsRoute> { SettingsContent(admin = admin, version = version, onSignOut = onSignOut) }
             },
         )
+    }
+}
+
+/** The messages at the bottom of the screens, which stay shown when the screen that sent them closes. */
+private class HomeMessages(val host: SnackbarHostState, private val scope: CoroutineScope) {
+    fun show(text: String) {
+        scope.launch { host.showSnackbar(text) }
+    }
+}
+
+/**
+ * The agenda, which opens the details of a customer through [onOpenCustomer], and the form of an appointment over
+ * itself; once the form is closed, [messages] tells what was done.
+ */
+private fun EntryProviderScope<NavKey>.appointmentEntries(
+    backStack: MutableList<NavKey>,
+    screens: HomeScreens,
+    messages: HomeMessages,
+    onOpenCustomer: (String) -> Unit,
+) {
+    entry<AppointmentsRoute> {
+        val navigation =
+            AgendaNavigation(
+                onOpenCustomer = onOpenCustomer,
+                onEdit = { appointment, date -> backStack.add(AppointmentFormRoute(appointment.id, "$date")) },
+            )
+        screens.appointments(navigation, messages.host)
+    }
+    entry<AppointmentFormRoute> { route ->
+        val saved = stringResource(R.string.appointment_saved)
+        val deleted = stringResource(R.string.appointment_deleted)
+        screens.appointmentForm(route.id, LocalDate.parse(route.date)) { done ->
+            backStack.goBack()
+            done?.let { messages.show(if (it.deleted) deleted else saved) }
+        }
     }
 }
 
