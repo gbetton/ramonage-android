@@ -71,12 +71,12 @@ class DayGridActions(
 )
 
 /**
- * The start of an appointment picked among the free half hours of the day: [chosen], and the starts [near] another
- * appointment, null while the roads are not known; a half hour during one of [absences] can still be picked. [road]
- * gives the road from the customer to the one of an appointment, if known.
+ * The start of an appointment picked among the free half hours of the day: [chosen], if any, and the starts [near]
+ * another appointment, null while the roads are not known; a half hour during one of [absences] can still be picked.
+ * [road] gives the road from the customer to the one of an appointment, if known.
  */
 class SlotPicking(
-    val chosen: Int,
+    val chosen: Int?,
     val near: Set<Int>?,
     val absences: List<Absence>,
     val onPick: (Int) -> Unit,

@@ -8,6 +8,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -27,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.gbetton.ramonage.R
@@ -41,14 +44,26 @@ import kotlinx.coroutines.launch
  */
 class CustomerListActions(val onOpen: (String) -> Unit, val onAdd: () -> Unit)
 
-/** What the details screen asks of the app: load the customers again, go back, change the customer. */
-class CustomerDetailActions(val onRefresh: () -> Unit, val onBack: () -> Unit, val onEdit: () -> Unit)
+/**
+ * What the details screen asks of the app: load the customers again, go back, change the customer, add an
+ * appointment for it.
+ */
+class CustomerDetailActions(
+    val onRefresh: () -> Unit,
+    val onBack: () -> Unit,
+    val onEdit: () -> Unit,
+    val onNewAppointment: () -> Unit = {},
+)
 
-/** *Appeler* and *Itinéraire*, each one off when its phone or address is missing. */
+/**
+ * *Appeler* and *Itinéraire*, each one off when its phone or address is missing, and *Rendez-vous*, which adds an
+ * appointment for the customer.
+ */
 @Composable
-internal fun QuickActions(customer: Customer, messages: SnackbarHostState) {
+internal fun QuickActions(customer: Customer, messages: SnackbarHostState, onNewAppointment: () -> Unit) {
     val open = rememberOpener(messages)
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    val newAppointment = stringResource(R.string.appointment_new_for, customer.fullName)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         QuickAction(R.string.customer_call, R.drawable.ic_phone, customer.phone.isNotBlank(), Modifier.weight(1f)) {
             open(dialIntent(customer.phone))
         }
@@ -60,6 +75,13 @@ internal fun QuickActions(customer: Customer, messages: SnackbarHostState) {
         ) {
             open(mapsIntent(customer.address))
         }
+        QuickAction(
+            R.string.appointment_new_short,
+            R.drawable.ic_calendar,
+            true,
+            Modifier.weight(1f).semantics { contentDescription = newAppointment },
+            onNewAppointment,
+        )
     }
 }
 
@@ -76,6 +98,8 @@ private fun QuickAction(
         enabled = enabled,
         modifier = modifier.heightIn(min = 56.dp),
         shape = RoundedCornerShape(12.dp),
+        // Three side by side: less room around their texts.
+        contentPadding = PaddingValues(horizontal = 4.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         colors =
         ButtonDefaults.outlinedButtonColors(
@@ -87,12 +111,12 @@ private fun QuickAction(
             painterResource(icon),
             contentDescription = null,
             tint = if (enabled) EmberLight else Stone400,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(18.dp),
         )
         Text(
             text = stringResource(label),
             style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(start = 8.dp),
+            modifier = Modifier.padding(start = 4.dp),
         )
     }
 }

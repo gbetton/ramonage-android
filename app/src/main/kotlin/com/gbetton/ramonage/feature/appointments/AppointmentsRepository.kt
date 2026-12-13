@@ -97,19 +97,15 @@ class AppointmentsRepository(
             ApiResult.Success(roads)
         }
 
-    /** Moves the appointment [id] of the customer [customerId], or changes its notes, from a valid form. */
-    suspend fun update(id: String, customerId: String, values: AppointmentFormValues): ApiResult<Unit> =
-        withContext(ioDispatcher) {
-            val startsAt = values.date.atTime(values.start / MINUTES_PER_HOUR, values.start % MINUTES_PER_HOUR)
-            val details =
-                AppointmentDetails(
-                    customerId = customerId,
-                    startsAt = startsAt.atZone(FRANCE).format(ISO),
-                    durationMinutes = checkNotNull(values.duration) { "The appointment form is not valid" },
-                    notes = values.notes.trim().takeIf { it.isNotEmpty() },
-                )
-            apiCall { apis.appointments.updateAppointment(id, details) }.map {}
-        }
+    /** Adds an appointment from a valid form. */
+    suspend fun create(values: AppointmentFormValues): ApiResult<Unit> = withContext(ioDispatcher) {
+        apiCall { apis.appointments.createAppointment(values.toDetails()) }.map {}
+    }
+
+    /** Moves the appointment [id], or changes its notes, from a valid form. */
+    suspend fun update(id: String, values: AppointmentFormValues): ApiResult<Unit> = withContext(ioDispatcher) {
+        apiCall { apis.appointments.updateAppointment(id, values.toDetails()) }.map {}
+    }
 
     /** Deletes the appointment [id]: the back end answers without content. */
     suspend fun delete(id: String): ApiResult<Unit> = withContext(ioDispatcher) {
@@ -149,6 +145,21 @@ class AppointmentsRepository(
          * the 10 seconds the client waits for an answer, and below the 50 the back end takes.
          */
         const val ROADS_PER_REQUEST = 20
+
+        const val INVALID_FORM = "The appointment form is not valid"
+
+        /** What the back end saves of a valid form. */
+        fun AppointmentFormValues.toDetails(): AppointmentDetails {
+            val customer = checkNotNull(customer) { INVALID_FORM }
+            val start = checkNotNull(start) { INVALID_FORM }
+            val startsAt = date.atTime(start / MINUTES_PER_HOUR, start % MINUTES_PER_HOUR)
+            return AppointmentDetails(
+                customerId = customer.id,
+                startsAt = startsAt.atZone(FRANCE).format(ISO),
+                durationMinutes = checkNotNull(duration) { INVALID_FORM },
+                notes = notes.trim().takeIf { it.isNotEmpty() },
+            )
+        }
 
         /** The appointment, on the day it starts in France. */
         fun ApiAppointment.toDated(): Pair<LocalDate, Appointment> {

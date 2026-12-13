@@ -42,8 +42,9 @@ import com.gbetton.ramonage.core.ui.theme.Stone300
 import com.gbetton.ramonage.core.ui.theme.Stone400
 
 /**
- * The details of a customer: buttons to call it and to open its address in Google Maps, its contact details,
- * installation and notes, and *Modifier* at the bottom. Pulled down, the customers are loaded again.
+ * The details of a customer: buttons to call it, to open its address in Google Maps and to add an appointment for
+ * it, its contact details, installation and notes, and *Modifier* at the bottom. Pulled down, the customers are
+ * loaded again.
  *
  * @param id the customer shown, looked up in [state] at each load: once deleted, it goes back to the list. A customer
  *   not in the list yet, such as one added on the web since and opened from the agenda, is looked up again once the
@@ -83,7 +84,7 @@ fun CustomerDetailContent(
         RefreshableList(state, onRefresh, Modifier.weight(1f)) {
             state.error?.let { error -> item { CustomersErrorAlert(error, onRefresh) } }
             customer?.let {
-                item { QuickActions(it, messages) }
+                item { QuickActions(it, messages, actions.onNewAppointment) }
                 item { ContactCard(it) }
                 item { InstallationCard(it) }
                 it.notes?.let { notes -> item { NotesCard(notes) } }

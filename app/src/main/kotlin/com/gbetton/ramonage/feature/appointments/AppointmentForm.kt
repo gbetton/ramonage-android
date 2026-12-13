@@ -3,17 +3,30 @@ package com.gbetton.ramonage.feature.appointments
 import java.time.LocalDate
 
 /**
- * The fields of the form of an appointment, as chosen: its day, its start and its end in minutes of the day, in
- * France, and its notes as typed. [end] is null when no end can follow the start.
+ * The fields of the form of an appointment, as chosen: its customer, its day, its start and its end in minutes of the
+ * day, in France, and its notes as typed. [customer] and [start] are null until chosen; [end] is null until chosen, or
+ * when no end can follow the start.
  */
-data class AppointmentFormValues(val date: LocalDate, val start: Int, val end: Int?, val notes: String) {
+data class AppointmentFormValues(
+    val customer: AppointmentCustomer?,
+    val date: LocalDate,
+    val start: Int?,
+    val end: Int?,
+    val notes: String,
+) {
     /** How long the appointment lasts, in minutes, or null while the times do not give a positive duration. */
     val duration: Int?
-        get() = end?.let { it - start }?.takeIf { it > 0 }
+        get() = start?.let { start -> end?.let { it - start } }?.takeIf { it > 0 }
 }
 
 /** Why the end of the form is not valid, as in ramonage-web. */
 enum class EndError { MISSING, NOT_AFTER_START }
+
+/** What is wrong with the form, as in ramonage-web: each field missing, and the end. */
+data class FormErrors(val customerMissing: Boolean, val startMissing: Boolean, val end: EndError?) {
+    val none: Boolean
+        get() = !customerMissing && !startMissing && end == null
+}
 
 /** The longest notes of an appointment, as the back end takes them. */
 const val MAX_NOTES_LENGTH = 2000
@@ -26,24 +39,29 @@ private const val USUAL_MINUTES = 60
 
 /** The form of the appointment [appointment] of the day [date]. */
 fun formValues(appointment: Appointment, date: LocalDate) = AppointmentFormValues(
+    customer = appointment.customer,
     date = date,
     start = appointment.start,
     end = appointment.end,
     notes = appointment.notes.orEmpty(),
 )
 
+/** The form of a new appointment on the day [date], for [customer] if already known. */
+fun newFormValues(date: LocalDate, customer: AppointmentCustomer?) =
+    AppointmentFormValues(customer = customer, date = date, start = null, end = null, notes = "")
+
 /**
- * The times a start can be: every half hour of the morning and of the afternoon but their ends, and [current], so
- * that an older time stays shown.
+ * The times a start can be: every half hour of the morning and of the afternoon but their ends, and [current] if any,
+ * so that an older time stays shown.
  */
-fun startOptions(hours: WorkingHours, current: Int): List<Int> = withCurrent(
+fun startOptions(hours: WorkingHours, current: Int?): List<Int> = withCurrent(
     listOf(hours.morning, hours.afternoon).flatMap { (it.start until it.end step SLOT_MINUTES).toList() },
     current,
 )
 
-/** The times an end can be: those after [start], within its period, and [current] if any. */
-fun endOptions(hours: WorkingHours, start: Int, current: Int?): List<Int> =
-    if (current == null) endsAfter(hours, start) else withCurrent(endsAfter(hours, start), current)
+/** The times an end can be: those after [start], within its period, and [current] if any; none before the start. */
+fun endOptions(hours: WorkingHours, start: Int?, current: Int?): List<Int> =
+    if (start == null) emptyList() else withCurrent(endsAfter(hours, start), current)
 
 /**
  * The ends after [start], until the end of its period, so that an appointment never spans the break; until the end of
@@ -55,8 +73,8 @@ private fun endsAfter(hours: WorkingHours, start: Int): List<Int> {
     return (start + SLOT_MINUTES..last step SLOT_MINUTES).toList()
 }
 
-private fun withCurrent(times: List<Int>, current: Int): List<Int> =
-    if (current in times) times else (times + current).sorted()
+private fun withCurrent(times: List<Int>, current: Int?): List<Int> =
+    if (current == null || current in times) times else (times + current).sorted()
 
 /**
  * The end proposed once the start is chosen: an hour later, the usual length of a visit, or half an hour later at the
@@ -71,9 +89,13 @@ fun proposedEnd(hours: WorkingHours, start: Int): Int? {
 fun endAfter(hours: WorkingHours, start: Int, end: Int?, endChosen: Boolean): Int? =
     if (endChosen && end != null && end in endsAfter(hours, start)) end else proposedEnd(hours, start)
 
-/** What is wrong with the end of the form, or null when the form can be saved. */
+/** What is wrong with the end of the form, or null when it is valid. */
 fun AppointmentFormValues.endError(): EndError? = when {
     end == null -> EndError.MISSING
-    duration == null -> EndError.NOT_AFTER_START
+    start != null && duration == null -> EndError.NOT_AFTER_START
     else -> null
 }
+
+/** What is wrong with the form; [FormErrors.none] when it can be saved. */
+fun AppointmentFormValues.errors() =
+    FormErrors(customerMissing = customer == null, startMissing = start == null, end = endError())

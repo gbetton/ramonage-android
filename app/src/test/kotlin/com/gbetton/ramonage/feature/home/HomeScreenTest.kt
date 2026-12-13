@@ -5,6 +5,9 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -14,6 +17,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.feature.appointments.AppointmentFormResult
 import com.gbetton.ramonage.feature.appointments.appointment
+import com.gbetton.ramonage.feature.appointments.today
 import com.gbetton.ramonage.feature.customers.CustomersUiState
 import com.gbetton.ramonage.feature.customers.callbacks
 import com.gbetton.ramonage.feature.customers.customer
@@ -60,13 +64,17 @@ class HomeScreenTest {
                             TextButton(onClick = { navigation.onEdit(appointment("09:00", "10:00"), MONDAY) }) {
                                 Text("Ouvrir le rendez-vous")
                             }
+                            TextButton(onClick = { navigation.onNew(MONDAY) }) { Text("Ajouter") }
                         }
                     },
-                    appointmentForm = { id, date, onDone ->
+                    appointmentForm = { form, onDone ->
+                        val date = LocalDate.parse(form.date)
                         Column {
-                            Text("Formulaire $id du $date")
+                            Text("Formulaire ${form.id ?: "nouveau"} du $date pour ${form.customerId ?: "?"}")
                             TextButton(onClick = { onDone(null) }) { Text("Fermer") }
-                            TextButton(onClick = { onDone(AppointmentFormResult(false, date, date)) }) {
+                            TextButton(onClick = {
+                                onDone(AppointmentFormResult(false, date, date, form.id == null))
+                            }) {
                                 Text("Enregistrer")
                             }
                             TextButton(onClick = { onDone(AppointmentFormResult(true, date, date)) }) {
@@ -176,7 +184,7 @@ class HomeScreenTest {
 
         compose.onNodeWithText("Fiche").performClick()
         compose.onNodeWithText("Coordonnées").assertIsDisplayed()
-        compose.onNodeWithText("Rendez-vous", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNode(hasText("Rendez-vous") and isSelectable()).assertIsSelected()
         compose.onNodeWithContentDescription("Retour").performClick()
 
         compose.onNodeWithText("Agenda").assertIsDisplayed()
@@ -187,7 +195,7 @@ class HomeScreenTest {
         compose.onNodeWithText("Rendez-vous", useUnmergedTree = true).performClick()
 
         compose.onNodeWithText("Ouvrir le rendez-vous").performClick()
-        compose.onNodeWithText("Formulaire Durand-09:00 du 2026-12-14").assertIsDisplayed()
+        compose.onNodeWithText("Formulaire Durand-09:00 du 2026-12-14 pour ?").assertIsDisplayed()
         compose.onNodeWithText("Configuration", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithText("Enregistrer").performClick()
 
@@ -207,6 +215,31 @@ class HomeScreenTest {
         compose.onNodeWithText("Supprimer").performClick()
 
         compose.onNodeWithText("Rendez-vous supprimé").assertIsDisplayed()
+    }
+
+    @Test
+    fun `adds an appointment from the agenda, and confirms it there`() {
+        compose.onNodeWithText("Rendez-vous", useUnmergedTree = true).performClick()
+
+        compose.onNodeWithText("Ajouter").performClick()
+        compose.onNodeWithText("Formulaire nouveau du 2026-12-14 pour ?").assertIsDisplayed()
+        compose.onNodeWithText("Enregistrer").performClick()
+
+        compose.onNodeWithText("Agenda").assertIsDisplayed()
+        compose.onNodeWithText("Rendez-vous créé").assertIsDisplayed()
+    }
+
+    @Test
+    fun `adds an appointment for a customer from its details, and goes back to them`() {
+        compose.onNodeWithText("DURAND Camille").performClick()
+
+        compose.onNodeWithContentDescription("Nouveau rendez-vous pour Camille Durand").performClick()
+        compose.onNodeWithText("Formulaire nouveau du ${today()} pour ${customer().id}").assertIsDisplayed()
+        compose.onNodeWithText("Configuration", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("Enregistrer").performClick()
+
+        compose.onNodeWithText("Coordonnées").assertIsDisplayed()
+        compose.onNodeWithText("Rendez-vous créé").assertIsDisplayed()
     }
 
     @Test

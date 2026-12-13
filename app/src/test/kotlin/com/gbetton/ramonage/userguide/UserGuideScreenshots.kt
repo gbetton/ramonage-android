@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gbetton.ramonage.api.model.HeatingSystemType
 import com.gbetton.ramonage.api.model.InsertType
@@ -107,13 +108,26 @@ class UserGuideScreenshots {
                                     onLoad = {},
                                     onOpenCustomer = navigation.onOpenCustomer,
                                     onEdit = navigation.onEdit,
+                                    onNew = navigation.onNew,
                                 ),
                                 messages = messages,
                             )
                         },
-                        appointmentForm = { id, date, onDone ->
-                            sampleDay.appointments.find { it.id == id }?.let { appointmentForm.open(it, date) }
-                            AppointmentFormScreen(appointmentForm, today = MONDAY, onDone = onDone)
+                        appointmentForm = { route, onDone ->
+                            val date = LocalDate.parse(route.date)
+                            if (route.id == null) {
+                                appointmentForm.open(date)
+                            } else {
+                                sampleDay.appointments.find {
+                                    it.id == route.id
+                                }?.let { appointmentForm.open(date, it) }
+                            }
+                            AppointmentFormScreen(
+                                appointmentForm,
+                                today = MONDAY,
+                                customers = sampleCustomers,
+                                onDone = onDone,
+                            )
                         },
                     ),
                 )
@@ -187,6 +201,15 @@ class UserGuideScreenshots {
         compose.onNodeWithTag("appointment-Favre-09:30").performClick()
         compose.onNodeWithTag("notes").performScrollTo()
         capture("appointment-edit-times")
+    }
+
+    @Test
+    fun `appointment-new`() {
+        showApp()
+        compose.onNodeWithText("Rendez-vous", useUnmergedTree = true).performClick()
+        compose.onNodeWithContentDescription("Nouveau rendez-vous le lundi 14 décembre").performClick()
+        compose.onNodeWithTag("customer").performTextInput("ann")
+        capture("appointment-new")
     }
 
     @Test

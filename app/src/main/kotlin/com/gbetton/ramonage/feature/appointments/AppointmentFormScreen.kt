@@ -28,7 +28,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -58,21 +57,25 @@ import com.gbetton.ramonage.core.ui.theme.Soot
 import com.gbetton.ramonage.core.ui.theme.SootBorder
 import com.gbetton.ramonage.core.ui.theme.SootRaised
 import com.gbetton.ramonage.core.ui.theme.Stone300
+import com.gbetton.ramonage.feature.customers.Customer
 import com.gbetton.ramonage.feature.customers.DiscardDialog
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
 /**
- * The form to change an appointment, on a screen of its own, as in ramonage-web: its customer, the nearness of the
- * other appointments, the calendar of the month, the slots of the day chosen, the start and the end, then notes, with
- * *Supprimer* and *Enregistrer* at its bottom. Closing it after a change asks for a confirmation.
+ * The form to add or change an appointment, on a screen of its own, as in ramonage-web: its customer, the nearness of
+ * the other appointments, the calendar of the month, the slots of the day chosen, the start and the end, then notes,
+ * with *Supprimer* and *Enregistrer* at its bottom, or *Créer le rendez-vous* for a new one. Closing it after a change
+ * asks for a confirmation.
  *
+ * @param customers the customers to search the customer of a new appointment among.
  * @param onDone called once the form is to close, with what was done, or null when given up.
  */
 @Composable
 fun AppointmentFormScreen(
     viewModel: AppointmentFormViewModel,
     today: LocalDate,
+    customers: List<Customer>,
     onDone: (AppointmentFormResult?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -91,17 +94,17 @@ fun AppointmentFormScreen(
         val date = state.date
         val values = state.values
         if (state.done && date != null && values != null) {
-            onDone(AppointmentFormResult(deleted = state.deleted, date, values.date))
+            onDone(AppointmentFormResult(deleted = state.deleted, date, values.date, created = state.isNew))
         }
     }
     BackHandler(onBack = close)
     Column(modifier = modifier.fillMaxSize().imePadding()) {
-        FormTop(enabled = !busy, onClose = close)
+        FormTop(title = stringResource(formTitle(state)), enabled = !busy, onClose = close)
         HorizontalDivider(color = SootRaised)
         if (state.values == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         } else {
-            FormFields(state, viewModel, today)
+            FormFields(state, FormInputs(viewModel, today, customers))
             FormButtons(state, viewModel)
         }
     }
@@ -117,8 +120,12 @@ fun AppointmentFormScreen(
     if (state.confirmingDelete) DeleteDialog(state, viewModel)
 }
 
+/** The title of the form; that of a change while an appointment to change is loaded. */
+private fun formTitle(state: AppointmentFormUiState) =
+    if (state.date != null && state.isNew) R.string.appointment_new else R.string.appointment_edit
+
 @Composable
-private fun FormTop(enabled: Boolean, onClose: () -> Unit) {
+private fun FormTop(title: String, enabled: Boolean, onClose: () -> Unit) {
     Row(
         modifier = Modifier.padding(start = 8.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -128,19 +135,19 @@ private fun FormTop(enabled: Boolean, onClose: () -> Unit) {
             Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.close))
         }
         Text(
-            text = stringResource(R.string.appointment_edit),
+            text = title,
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.semantics { heading() },
         )
     }
 }
 
+/** What the fields of the form need besides its state. */
+private class FormInputs(val viewModel: AppointmentFormViewModel, val today: LocalDate, val customers: List<Customer>)
+
 @Composable
-private fun ColumnScope.FormFields(
-    state: AppointmentFormUiState,
-    viewModel: AppointmentFormViewModel,
-    today: LocalDate,
-) {
+private fun ColumnScope.FormFields(state: AppointmentFormUiState, inputs: FormInputs) {
+    val viewModel = inputs.viewModel
     val scroll = rememberScrollState()
     LaunchedEffect(state.saveError) { if (state.saveError != null) scroll.animateScrollTo(0) }
     Column(
@@ -149,7 +156,7 @@ private fun ColumnScope.FormFields(
     ) {
         state.saveError?.let {
             AlertCard(
-                title = stringResource(R.string.appointment_edit),
+                title = stringResource(formTitle(state)),
                 text =
                 stringResource(
                     if (it ==
@@ -168,29 +175,12 @@ private fun ColumnScope.FormFields(
                 text = stringResource(R.string.appointment_form_month_error),
             )
         }
-        state.appointment?.customer?.let { customer ->
-            Field(stringResource(R.string.appointment_form_customer)) {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = SootRaised,
-                    border = BorderStroke(1.dp, SootBorder),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = stringResource(
-                            R.string.appointment_form_customer_chosen,
-                            customer.sortName,
-                            customer.town,
-                        ),
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                    )
-                }
-            }
-        }
+        CustomerField(state, inputs.customers, viewModel)
         NearnessSlider(state, viewModel::changeNearness)
         Field(stringResource(R.string.appointment_form_date)) {
-            AvailabilityCalendar(state, today, viewModel::showMonth, viewModel::chooseDate)
+            AvailabilityCalendar(state, inputs.today, viewModel::showMonth) { date ->
+                state.values?.let { viewModel.change(it.copy(date = date)) }
+            }
         }
         DaySlots(state, viewModel::chooseStart)
         TimeFields(state, viewModel)
@@ -265,16 +255,7 @@ private fun FormButtons(state: AppointmentFormUiState, viewModel: AppointmentFor
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        OutlinedButton(
-            onClick = { viewModel.confirmDelete(true) },
-            enabled = !state.saving && !state.deleting,
-            shape = RoundedCornerShape(12.dp),
-            border = BorderStroke(1.dp, AlertOnDarkBorder),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = AlertOnDark),
-            modifier = Modifier.height(52.dp),
-        ) {
-            Text(stringResource(R.string.appointment_form_delete), fontWeight = FontWeight.SemiBold)
-        }
+        if (!state.isNew) DeleteButton(state, viewModel)
         Button(
             onClick = viewModel::save,
             enabled = !state.saving && !state.deleting,
@@ -285,9 +266,26 @@ private fun FormButtons(state: AppointmentFormUiState, viewModel: AppointmentFor
             if (state.saving) {
                 CircularProgressIndicator(color = Soot, strokeWidth = 2.dp, modifier = Modifier.height(20.dp))
             } else {
-                Text(stringResource(R.string.appointment_form_save), fontWeight = FontWeight.Bold)
+                Text(
+                    stringResource(if (state.isNew) R.string.appointment_create else R.string.appointment_form_save),
+                    fontWeight = FontWeight.Bold,
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun DeleteButton(state: AppointmentFormUiState, viewModel: AppointmentFormViewModel) {
+    OutlinedButton(
+        onClick = { viewModel.confirmDelete(true) },
+        enabled = !state.saving && !state.deleting,
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, AlertOnDarkBorder),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = AlertOnDark),
+        modifier = Modifier.height(52.dp),
+    ) {
+        Text(stringResource(R.string.appointment_form_delete), fontWeight = FontWeight.SemiBold)
     }
 }
 

@@ -49,7 +49,7 @@ class AppointmentFormViewModelTest {
 
     private fun opened(): AppointmentFormViewModel {
         val viewModel = AppointmentFormViewModel(repository) { monday }
-        viewModel.open(changed, monday)
+        viewModel.open(monday, changed)
         return viewModel
     }
 
@@ -100,7 +100,7 @@ class AppointmentFormViewModelTest {
         coEvery { repository.roads(any(), any()) } returns
             ApiResult.Success(mapOf(favre.customer.id to Road(4_000, 300)))
 
-        viewModel.chooseDate(monday)
+        viewModel.change(viewModel.uiState.value.values!!.copy(date = monday.plusDays(1)))
         advanceUntilIdle()
 
         assertEquals(Road(4_000, 300), viewModel.uiState.value.roads[favre.customer.id])
@@ -129,7 +129,7 @@ class AppointmentFormViewModelTest {
         advanceUntilIdle()
 
         viewModel.showMonth(YearMonth.of(2027, 1))
-        viewModel.chooseDate(LocalDate.of(2027, 2, 3))
+        viewModel.change(viewModel.uiState.value.values!!.copy(date = LocalDate.of(2027, 2, 3)))
         advanceUntilIdle()
 
         coVerify { repository.period(LocalDate.of(2027, 1, 1), LocalDate.of(2027, 2, 1)) }
@@ -141,16 +141,16 @@ class AppointmentFormViewModelTest {
     fun `saves the appointment, or tells a slot already taken`() = runTest(dispatcher) {
         val viewModel = opened()
         advanceUntilIdle()
-        coEvery { repository.update(any(), any(), any()) } returns ApiResult.Failure(ApiError.Http(409))
+        coEvery { repository.update(any(), any()) } returns ApiResult.Failure(ApiError.Http(409))
 
         viewModel.save()
         advanceUntilIdle()
         assertEquals(SaveError.CONFLICT, viewModel.uiState.value.saveError)
-        coEvery { repository.update(any(), any(), any()) } returns ApiResult.Failure(ApiError.Network)
+        coEvery { repository.update(any(), any()) } returns ApiResult.Failure(ApiError.Network)
         viewModel.save()
         advanceUntilIdle()
         assertEquals(SaveError.OTHER, viewModel.uiState.value.saveError)
-        coEvery { repository.update(changed.id, changed.customer.id, formValues(changed, monday)) } returns
+        coEvery { repository.update(changed.id, formValues(changed, monday)) } returns
             ApiResult.Success(Unit)
         viewModel.save()
         advanceUntilIdle()
@@ -169,7 +169,81 @@ class AppointmentFormViewModelTest {
         advanceUntilIdle()
 
         assertEquals(EndError.NOT_AFTER_START, viewModel.uiState.value.endError)
-        coVerify(exactly = 0) { repository.update(any(), any(), any()) }
+        coVerify(exactly = 0) { repository.update(any(), any()) }
+    }
+
+    @Test
+    fun `opens a new appointment on a day, without proximity until a customer is chosen`() = runTest(dispatcher) {
+        val viewModel = AppointmentFormViewModel(repository) { monday }
+        viewModel.open(monday)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.isNew)
+        assertFalse(state.customerFixed)
+        assertEquals(newFormValues(monday, null), state.values)
+        assertEquals(listOf(changed, favre), state.day(monday)?.appointments)
+        assertNull(state.isNear)
+        assertFalse(state.changed)
+        coVerify(exactly = 0) { repository.roads(any(), any()) }
+    }
+
+    @Test
+    fun `asks the roads from the customer chosen, and forgets those of the one before`() = runTest(dispatcher) {
+        val viewModel = AppointmentFormViewModel(repository) { monday }
+        viewModel.open(monday)
+        advanceUntilIdle()
+
+        viewModel.searchCustomer("fav")
+        assertTrue(viewModel.uiState.value.changed)
+        viewModel.change(viewModel.uiState.value.values!!.copy(customer = favre.customer))
+        advanceUntilIdle()
+        coVerify { repository.roads(favre.customer.id, listOf(changed.customer.id)) }
+        assertTrue(viewModel.uiState.value.isNear != null)
+        viewModel.searchCustomer("")
+
+        val state = viewModel.uiState.value
+        assertNull(state.values?.customer)
+        assertEquals(emptyMap<String, Road>(), state.roads)
+        assertNull(state.isNear)
+        assertFalse(state.changed)
+    }
+
+    @Test
+    fun `opens a new appointment for a customer, who cannot be changed`() = runTest(dispatcher) {
+        val viewModel = AppointmentFormViewModel(repository) { monday }
+        viewModel.open(monday, customer = favre.customer)
+        advanceUntilIdle()
+
+        viewModel.searchCustomer("dur")
+
+        val state = viewModel.uiState.value
+        assertTrue(state.customerFixed)
+        assertEquals(favre.customer, state.values?.customer)
+        assertEquals("", state.customerSearch)
+        coVerify { repository.roads(favre.customer.id, listOf(changed.customer.id)) }
+    }
+
+    @Test
+    fun `adds a new appointment once its customer and times are chosen`() = runTest(dispatcher) {
+        val viewModel = AppointmentFormViewModel(repository) { monday }
+        viewModel.open(monday)
+        advanceUntilIdle()
+        coEvery { repository.create(any()) } returns ApiResult.Success(Unit)
+
+        viewModel.save()
+        assertTrue(viewModel.uiState.value.customerMissing)
+        assertTrue(viewModel.uiState.value.startMissing)
+        assertEquals(EndError.MISSING, viewModel.uiState.value.endError)
+        coVerify(exactly = 0) { repository.create(any()) }
+        viewModel.change(viewModel.uiState.value.values!!.copy(customer = favre.customer))
+        viewModel.chooseStart(minutesOf("14:00"))
+        viewModel.save()
+        advanceUntilIdle()
+
+        val values = AppointmentFormValues(favre.customer, monday, minutesOf("14:00"), minutesOf("15:00"), "")
+        coVerify { repository.create(values) }
+        assertTrue(viewModel.uiState.value.done)
     }
 
     @Test

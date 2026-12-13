@@ -8,14 +8,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
@@ -37,6 +38,7 @@ import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.ui.AlertCard
 import com.gbetton.ramonage.core.ui.theme.EmberBright
 import com.gbetton.ramonage.core.ui.theme.EmberLight
+import com.gbetton.ramonage.core.ui.theme.Soot
 import com.gbetton.ramonage.core.ui.theme.Stone300
 import com.gbetton.ramonage.core.ui.theme.Stone400
 import kotlinx.coroutines.launch
@@ -46,8 +48,8 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 /**
- * The agenda, one day at a time, today first: swiping left shows the next day, swiping right the day before, as do the
- * arrows. Each day shown is loaded again from the back end.
+ * The agenda, one day at a time, today first: swiping left shows the next day, swiping right the day before. Each day
+ * shown is loaded again from the back end.
  *
  * @param today the day in France, which [state] starts from.
  * @param messages where a phone or a map that cannot be opened is told.
@@ -70,8 +72,8 @@ fun AppointmentsContent(
         DayHeader(
             date = dateOf(pager.currentPage),
             today = today,
-            pager = pager,
             onShow = show,
+            onNew = actions.onNew,
         )
         HorizontalPager(state = pager, modifier = Modifier.weight(1f), key = { it }) { page ->
             val date = dateOf(page)
@@ -89,21 +91,25 @@ fun AppointmentsContent(
 
 /**
  * What the agenda asks of the app: load a day again, open the details of the customer of this id, open the form of
- * an appointment of a day.
+ * an appointment of a day, open the form of a new appointment on a day.
  */
 class AppointmentsActions(
     val onLoad: (LocalDate) -> Unit,
     val onOpenCustomer: (String) -> Unit,
     val onEdit: (Appointment, LocalDate) -> Unit,
+    val onNew: (LocalDate) -> Unit = {},
 )
 
-/** The day shown, and the arrows to the next and previous days; a way back to today from any other day. */
+/**
+ * The day shown, and the button to add an appointment on it; a way back to today from any other day. The days change
+ * by swiping, without arrows: the header leaves the whole room to the day's name.
+ */
 @Composable
-private fun DayHeader(date: LocalDate, today: LocalDate, pager: PagerState, onShow: (Int) -> Unit) {
+private fun DayHeader(date: LocalDate, today: LocalDate, onShow: (Int) -> Unit, onNew: (LocalDate) -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 24.dp, bottom = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -122,16 +128,14 @@ private fun DayHeader(date: LocalDate, today: LocalDate, pager: PagerState, onSh
                 )
             }
         }
-        IconButton(onClick = { onShow(pager.currentPage - 1) }) {
+        FilledIconButton(
+            onClick = { onNew(date) },
+            modifier = Modifier.size(40.dp),
+            colors = IconButtonDefaults.filledIconButtonColors(containerColor = EmberBright, contentColor = Soot),
+        ) {
             Icon(
-                painter = painterResource(R.drawable.ic_chevron_left),
-                contentDescription = stringResource(R.string.appointments_previous_day),
-            )
-        }
-        IconButton(onClick = { onShow(pager.currentPage + 1) }) {
-            Icon(
-                painter = painterResource(R.drawable.ic_chevron_right),
-                contentDescription = stringResource(R.string.appointments_next_day),
+                painter = painterResource(R.drawable.ic_add),
+                contentDescription = stringResource(R.string.appointment_new_on, dayText(date)),
             )
         }
     }
