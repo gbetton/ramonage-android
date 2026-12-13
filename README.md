@@ -36,9 +36,16 @@ itself is yours to start. It is greyed out for a customer without a phone number
 
 Tap a customer to see its details: contact details, installation and notes. **Appeler** opens the dialer with its
 number, **Itinéraire** opens Google Maps with the directions to its address, and **Rendez-vous** opens the form of a
-new appointment for this customer, today. **Modifier**, at the bottom, opens its form.
+new appointment for this customer, today. **Historique des rendez-vous**, after the details, opens its appointment
+history. **Modifier**, at the bottom, opens its form.
 
-<img src="docs/images/customer-details.png" alt="Details of a customer with Appeler, Itinéraire, Rendez-vous and Modifier" width="270">
+The history shows the customer's appointments on a timeline grouped by year, the most recent first, as on the web:
+each with its day and its times, *à venir* and an orange dot when it is still to come, and its notes below. Pull it
+down to load it again; it is also loaded again each time it is opened.
+
+| Details | Appointment history |
+| --- | --- |
+| <img src="docs/images/customer-details.png" alt="Details of a customer with Appeler, Itinéraire, Rendez-vous, Historique des rendez-vous and Modifier" width="270"> | <img src="docs/images/customer-history.png" alt="Appointment history of a customer on a timeline grouped by year" width="270"> |
 
 ### Adding and changing a customer
 
@@ -149,6 +156,9 @@ Details:
 - **Search:** the search field of the list filters the customers already loaded, on the device, by first name, last
   name, phone, e-mail and address, ignoring case, accents and spaces, as the web app does
   (`feature/customers/CustomerSearch.kt`).
+- **Appointment history:** `GET /api/customers/{id}/appointments` gives the appointments of a customer, the most
+  recent first, which the timeline keeps; an appointment is upcoming from its start in France on. A customer the back
+  end does not know (404) is told.
 - **Customer form:** adding (`POST /api/customers`) and changing (`PUT /api/customers/{id}`) a customer share one
   full-screen form, which applies the rules of the back end before sending (`feature/customers/CustomerForm.kt`:
   required fields, French phone number, e-mail in lower case, maximum lengths). Addresses are suggested by

@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.home
 
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -7,11 +8,31 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gbetton.ramonage.feature.appointments.AppointmentFormResult
 import com.gbetton.ramonage.feature.appointments.AppointmentFormScreen
 import com.gbetton.ramonage.feature.appointments.AppointmentFormViewModel
+import com.gbetton.ramonage.feature.appointments.AppointmentsActions
+import com.gbetton.ramonage.feature.appointments.AppointmentsContent
 import com.gbetton.ramonage.feature.appointments.AppointmentsViewModel
 import com.gbetton.ramonage.feature.appointments.toAppointmentCustomer
 import com.gbetton.ramonage.feature.appointments.today
 import com.gbetton.ramonage.feature.customers.CustomersUiState
 import java.time.LocalDate
+
+/** The agenda of [appointments], which goes where [navigation] says, and tells in [messages] what it could not open. */
+@Composable
+internal fun Agenda(appointments: AppointmentsViewModel, navigation: AgendaNavigation, messages: SnackbarHostState) {
+    val state by appointments.uiState.collectAsStateWithLifecycle()
+    AppointmentsContent(
+        state = state,
+        today = today(),
+        actions =
+        AppointmentsActions(
+            onLoad = appointments::load,
+            onOpenCustomer = navigation.onOpenCustomer,
+            onEdit = navigation.onEdit,
+            onNew = navigation.onNew,
+        ),
+        messages = messages,
+    )
+}
 
 /** The form of [route]: of an appointment of the agenda, or of a new one, searched among [customers]. */
 @Composable

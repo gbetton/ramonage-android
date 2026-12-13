@@ -1,6 +1,9 @@
 package com.gbetton.ramonage.userguide
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -8,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gbetton.ramonage.api.model.HeatingSystemType
@@ -21,6 +25,10 @@ import com.gbetton.ramonage.feature.appointments.AppointmentsActions
 import com.gbetton.ramonage.feature.appointments.AppointmentsContent
 import com.gbetton.ramonage.feature.appointments.AppointmentsRepository
 import com.gbetton.ramonage.feature.appointments.AppointmentsUiState
+import com.gbetton.ramonage.feature.appointments.CustomerHistoryActions
+import com.gbetton.ramonage.feature.appointments.CustomerHistoryContent
+import com.gbetton.ramonage.feature.appointments.CustomerHistoryUiState
+import com.gbetton.ramonage.feature.appointments.DatedAppointment
 import com.gbetton.ramonage.feature.appointments.DayUiState
 import com.gbetton.ramonage.feature.appointments.PeriodSchedule
 import com.gbetton.ramonage.feature.appointments.Road
@@ -113,6 +121,7 @@ class UserGuideScreenshots {
                                 messages = messages,
                             )
                         },
+                        customerHistory = { _, onBack -> SampleHistory(onBack) },
                         appointmentForm = { route, onDone ->
                             val date = LocalDate.parse(route.date)
                             if (route.id == null) {
@@ -134,6 +143,15 @@ class UserGuideScreenshots {
             }
         }
     }
+
+    /** The history of Camille Durand, on Monday at noon. */
+    @Composable
+    private fun SampleHistory(onBack: () -> Unit) = CustomerHistoryContent(
+        state = CustomerHistoryUiState(customerId = "1", appointments = sampleHistory),
+        name = "Camille Durand",
+        now = MONDAY.atTime(12, 0),
+        actions = CustomerHistoryActions(onRefresh = {}, onBack = onBack),
+    )
 
     @Test
     fun `sign-in`() {
@@ -160,6 +178,16 @@ class UserGuideScreenshots {
         showApp()
         compose.onNodeWithText("DURAND Camille").performClick()
         capture("customer-details")
+    }
+
+    @Test
+    fun `customer-history`() {
+        showApp()
+        compose.onNodeWithText("DURAND Camille").performClick()
+        // The button is after the details: composed once the list is scrolled to it.
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Historique des rendez-vous"))
+        compose.onNodeWithText("Historique des rendez-vous").performClick()
+        capture("customer-history")
     }
 
     @Test
@@ -247,6 +275,22 @@ class UserGuideScreenshots {
                         ),
                 ),
                 absences = mapOf(MONDAY to sampleDay.absences),
+            )
+
+        /** The appointments of Camille Durand, the most recent first: two to come, three past. */
+        val sampleHistory =
+            listOf(
+                DatedAppointment(LocalDate.of(2027, 1, 14), appointment("09:00", "10:00")),
+                DatedAppointment(
+                    LocalDate.of(2026, 12, 17),
+                    appointment("14:00", "15:30").copy(notes = "Sonner au portail arrière."),
+                ),
+                DatedAppointment(MONDAY, appointment("08:00", "09:00")),
+                DatedAppointment(
+                    LocalDate.of(2025, 12, 9),
+                    appointment("10:00", "11:00").copy(notes = "Ramonage de l'insert, tubage vérifié."),
+                ),
+                DatedAppointment(LocalDate.of(2024, 12, 13), appointment("09:30", "10:30")),
             )
 
         /** The roads from Lucien Favre, in Sevrier: Annecy is near, Talloires and Rumilly are farther. */
