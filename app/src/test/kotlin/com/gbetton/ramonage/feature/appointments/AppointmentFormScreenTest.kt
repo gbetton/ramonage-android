@@ -1,0 +1,125 @@
+package com.gbetton.ramonage.feature.appointments
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.gbetton.ramonage.core.network.ApiError
+import com.gbetton.ramonage.core.network.ApiResult
+import com.gbetton.ramonage.core.ui.theme.RamonageTheme
+import io.mockk.coEvery
+import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.LocalDate
+
+@RunWith(AndroidJUnit4::class)
+class AppointmentFormScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val monday = LocalDate.of(2026, 12, 14)
+    private val changed = appointment("09:00", "10:00")
+    private val favre = appointment("10:30", "11:30", "Favre", "Lucien", "Sevrier")
+    private val repository = mockk<AppointmentsRepository>()
+    private val results = mutableListOf<AppointmentFormResult?>()
+
+    @Before
+    fun setUp() {
+        coEvery { repository.travel() } returns ApiResult.Success(Travel.DISTANCE)
+        coEvery { repository.period(any(), any()) } returns
+            ApiResult.Success(PeriodSchedule(workingHours, mapOf(monday to listOf(changed, favre)), emptyMap()))
+        coEvery { repository.roads(any(), any()) } returns
+            ApiResult.Success(mapOf(favre.customer.id to Road(4_200, 300)))
+        val viewModel = AppointmentFormViewModel(repository) { monday }
+        viewModel.open(changed, monday)
+        compose.setContent {
+            RamonageTheme { AppointmentFormScreen(viewModel, today = monday, onDone = { results += it }) }
+        }
+    }
+
+    @Test
+    fun `shows the customer, the nearness, the calendar and the day's slots with the roads`() {
+        compose.onNodeWithText("Modifier le rendez-vous").assertIsDisplayed()
+        compose.onNodeWithText("DURAND Camille – Annecy").assertIsDisplayed()
+        compose.onNodeWithText("10 km").assertIsDisplayed()
+        compose.onNodeWithText("Décembre 2026").assertIsDisplayed()
+        compose
+            .onNodeWithContentDescription(
+                "lundi 14 décembre 2026 : matin avec un créneau proche, après-midi avec un créneau proche",
+            )
+            .assertIsSelected()
+        compose.onNodeWithContentDescription("dimanche 13 décembre 2026 : fermé").assertExists()
+        compose.onNodeWithText("Sevrier · 4,2 km").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Commencer à 09:00, près d'un rendez-vous").assertIsSelected()
+    }
+
+    @Test
+    fun `picks a start among the day's slots, the end following it`() {
+        compose.onNodeWithTag("slot-14:00").performScrollTo().performClick()
+
+        compose.onNodeWithTag("start").performScrollTo().assertTextEquals("Début *", "14:00")
+        compose.onNodeWithTag("end").assertTextEquals("Fin *", "15:00")
+        compose.onNodeWithText("Durée : 1 h").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `tells a slot already taken`() {
+        coEvery { repository.update(any(), any(), any()) } returns ApiResult.Failure(ApiError.Http(409))
+
+        compose.onNodeWithText("Enregistrer").performClick()
+
+        compose
+            .onNodeWithText("Ce créneau est déjà pris par un autre rendez-vous. Choisissez un autre horaire.")
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `asks before deleting, then closes`() {
+        coEvery { repository.delete(changed.id) } returns ApiResult.Success(Unit)
+
+        compose.onNodeWithText("Supprimer").performClick()
+        compose
+            .onNodeWithText("Le rendez-vous de DURAND Camille du lundi 14 décembre sera supprimé définitivement.")
+            .assertIsDisplayed()
+        compose.onNodeWithTag("delete-confirm").performClick()
+        compose.waitForIdle()
+
+        assertEquals(listOf(AppointmentFormResult(deleted = true, monday, monday)), results)
+    }
+
+    @Test
+    fun `cannot be closed while a save runs`() {
+        val answer = CompletableDeferred<ApiResult<Unit>>()
+        coEvery { repository.update(any(), any(), any()) } coAnswers { answer.await() }
+
+        compose.onNodeWithText("Enregistrer").performClick()
+        compose.onNodeWithContentDescription("Fermer").assertIsNotEnabled().performClick()
+        answer.complete(ApiResult.Success(Unit))
+        compose.waitForIdle()
+
+        assertEquals(listOf(AppointmentFormResult(deleted = false, monday, monday)), results)
+    }
+
+    @Test
+    fun `asks before giving up a change`() {
+        compose.onNodeWithTag("slot-14:00").performScrollTo().performClick()
+
+        compose.onNodeWithContentDescription("Fermer").performClick()
+        compose.onNodeWithText("Abandonner les modifications ?").assertIsDisplayed()
+        compose.onNodeWithText("Abandonner").performClick()
+
+        assertEquals(listOf<AppointmentFormResult?>(null), results)
+    }
+}

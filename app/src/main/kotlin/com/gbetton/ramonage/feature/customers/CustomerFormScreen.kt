@@ -354,8 +354,9 @@ private fun AddressSuggestions(suggestions: List<String>, onPick: (String) -> Un
     }
 }
 
+/** Asks whether to give up the changes of a form. */
 @Composable
-private fun DiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
+internal fun DiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
     AlertDialog(
         onDismissRequest = onKeep,
         title = { Text(stringResource(R.string.discard_title)) },
@@ -367,7 +368,7 @@ private fun DiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
 }
 
 @Composable
-private fun fieldColors() = OutlinedTextFieldDefaults.colors(
+internal fun fieldColors() = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = EmberBright,
     unfocusedBorderColor = MaterialTheme.colorScheme.outline,
     focusedLabelColor = EmberLight,

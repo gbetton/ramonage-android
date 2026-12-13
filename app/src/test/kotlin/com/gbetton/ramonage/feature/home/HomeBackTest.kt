@@ -50,6 +50,7 @@ class HomeBackTest {
                             Text(if (asked) "Question" else "Formulaire")
                         },
                         appointments = { _, _ -> },
+                        appointmentForm = { _, _, _ -> },
                     ),
                 )
             }

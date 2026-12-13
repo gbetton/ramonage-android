@@ -84,6 +84,8 @@
     <string name="appointments_break">Pause</string>
     <!-- An absence, from its start to its end. -->
     <string name="appointments_absent">Absent · %1$s – %2$s</string>
+    <string name="appointments_free_short">Libre</string>
+    <string name="appointments_absent_short">Absent</string>
     <string name="appointments_absent_day">Absent toute la journée</string>
     <!-- The buttons of an appointment, for screen readers, with the customer's name. -->
     <string name="appointment_open_customer">Fiche de %1$s</string>
@@ -92,6 +94,63 @@
     <string name="appointments_error_network">Les rendez-vous n\'ont pas pu être chargés. Le serveur ne répond pas.</string>
     <string name="appointments_error_http">Les rendez-vous n\'ont pas pu être chargés. Le serveur a répondu par une erreur (code %1$d).</string>
     <string name="appointments_error_invalid_response">Les rendez-vous n\'ont pas pu être chargés. La réponse du serveur est illisible.</string>
+
+    <!-- The form to change an appointment, with the texts of ramonage-web. -->
+    <string name="appointment_edit">Modifier le rendez-vous</string>
+    <string name="appointment_edit_open">Modifier le rendez-vous de %1$s</string>
+    <string name="appointment_form_customer">Client</string>
+    <!-- "DURAND Camille – Annecy" -->
+    <string name="appointment_form_customer_chosen">%1$s – %2$s</string>
+    <string name="appointment_form_nearness">Proche jusqu\'à</string>
+    <string name="appointment_form_nearness_distance">%1$d km</string>
+    <string name="appointment_form_nearness_time">%1$d min</string>
+    <string name="appointment_form_date">Date *</string>
+    <string name="appointment_form_start">Début *</string>
+    <string name="appointment_form_end">Fin *</string>
+    <string name="appointment_form_choose_time">Choisir</string>
+    <string name="appointment_form_duration">Durée : %1$s</string>
+    <string name="appointment_form_notes">Notes</string>
+    <string name="appointment_form_save">Enregistrer</string>
+    <string name="appointment_form_delete">Supprimer</string>
+    <string name="appointment_form_end_missing">Choisissez l\'heure de fin.</string>
+    <string name="appointment_form_end_not_after_start">La fin doit être après le début.</string>
+    <string name="appointment_form_save_error">L\'enregistrement n\'a pas abouti. Réessayez.</string>
+    <string name="appointment_form_conflict">Ce créneau est déjà pris par un autre rendez-vous. Choisissez un autre horaire.</string>
+    <string name="appointment_form_month_error">Les disponibilités n\'ont pas pu être chargées.</string>
+    <string name="appointment_saved">Modifications enregistrées</string>
+    <string name="appointment_deleted">Rendez-vous supprimé</string>
+    <string name="appointment_delete_title">Supprimer ce rendez-vous ?</string>
+    <!-- "Le rendez-vous de DURAND Camille du lundi 14 décembre sera supprimé définitivement." -->
+    <string name="appointment_delete_text">Le rendez-vous de %1$s du %2$s sera supprimé définitivement.</string>
+    <string name="appointment_delete_error">La suppression n\'a pas abouti. Réessayez.</string>
+    <string name="appointment_delete_cancel">Annuler</string>
+    <string name="calendar_previous_month">Mois précédent</string>
+    <string name="calendar_next_month">Mois suivant</string>
+    <!-- "jeudi 10 décembre 2026 : matin libre, après-midi complet" -->
+    <string name="calendar_day">%1$s : %2$s</string>
+    <string name="calendar_periods">%1$s, %2$s</string>
+    <string name="calendar_full">complet</string>
+    <string name="calendar_closed">%1$s : fermé</string>
+    <string name="calendar_morning_free">matin libre</string>
+    <string name="calendar_morning_busy">matin avec des rendez-vous</string>
+    <string name="calendar_morning_full">matin complet</string>
+    <string name="calendar_morning_near">matin avec un créneau proche</string>
+    <string name="calendar_morning_far">matin sans créneau proche</string>
+    <string name="calendar_afternoon_free">après-midi libre</string>
+    <string name="calendar_afternoon_busy">après-midi avec des rendez-vous</string>
+    <string name="calendar_afternoon_full">après-midi complet</string>
+    <string name="calendar_afternoon_near">après-midi avec un créneau proche</string>
+    <string name="calendar_afternoon_far">après-midi sans créneau proche</string>
+    <string name="day_slots_absent">absent</string>
+    <string name="day_slots_absent_with">absent · %1$s</string>
+    <string name="day_slots_pick">Commencer à %1$s</string>
+    <string name="day_slots_pick_near">Commencer à %1$s, près d\'un rendez-vous</string>
+    <string name="day_slots_pick_absent">Commencer à %1$s, %2$s</string>
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_hours">%1$d h</string>
+    <string name="duration_hours_minutes">%1$d h %2$02d</string>
+    <string name="distance_meters">%1$d m</string>
+    <string name="distance_kilometers">%1$s km</string>
 
     <string name="settings_title">Configuration</string>
     <string name="settings_account_and_app">Compte et application</string>

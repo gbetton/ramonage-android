@@ -3,6 +3,7 @@ package com.gbetton.ramonage.feature.appointments
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +30,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.SpanStyle
@@ -38,6 +43,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.gbetton.ramonage.R
+import com.gbetton.ramonage.core.ui.theme.Ember
+import com.gbetton.ramonage.core.ui.theme.EmberBright
 import com.gbetton.ramonage.core.ui.theme.EmberDark
 import com.gbetton.ramonage.core.ui.theme.EmberDeep
 import com.gbetton.ramonage.core.ui.theme.EmberLight
@@ -50,14 +57,38 @@ import com.gbetton.ramonage.core.ui.theme.SootRaised
 import com.gbetton.ramonage.core.ui.theme.Stone200
 import com.gbetton.ramonage.core.ui.theme.Stone300
 import com.gbetton.ramonage.core.ui.theme.Stone400
+import com.gbetton.ramonage.core.ui.theme.Stone50
 import com.gbetton.ramonage.feature.customers.sortName
+
+/**
+ * What the blocks of the day do. In the agenda: [actions] beside each appointment, which opens its form through
+ * [onEdit] when tapped elsewhere. In the form of an appointment: [picking] the start among the free half hours.
+ */
+class DayGridActions(
+    val actions: @Composable (Appointment) -> Unit = {},
+    val onEdit: ((Appointment) -> Unit)? = null,
+    val picking: SlotPicking? = null,
+)
+
+/**
+ * The start of an appointment picked among the free half hours of the day: [chosen], and the starts [near] another
+ * appointment, null while the roads are not known; a half hour during one of [absences] can still be picked. [road]
+ * gives the road from the customer to the one of an appointment, if known.
+ */
+class SlotPicking(
+    val chosen: Int,
+    val near: Set<Int>?,
+    val absences: List<Absence>,
+    val onPick: (Int) -> Unit,
+    val road: @Composable (Appointment) -> String?,
+)
 
 /**
  * The day as a column, like a day of ramonage-web's agenda: the hours on the left, then each appointment as an orange
  * block as tall as it lasts, each free half hour in green, the absences and the break in gray.
  */
 @Composable
-fun DayGrid(segments: List<DaySegment>, actions: @Composable (Appointment) -> Unit, modifier: Modifier = Modifier) {
+fun DayGrid(segments: List<DaySegment>, actions: DayGridActions, modifier: Modifier = Modifier) {
     if (segments.isEmpty()) return
     val first = segments.first().start
     val last = segments.last().end
@@ -65,7 +96,7 @@ fun DayGrid(segments: List<DaySegment>, actions: @Composable (Appointment) -> Un
     Box(modifier = modifier.fillMaxWidth().height(y(last))) {
         var line = (first + SLOT_MINUTES - 1) / SLOT_MINUTES * SLOT_MINUTES
         while (line < last) {
-            HourLine(line, Modifier.offset(y = y(line)))
+            HourLine(line, everyHalfHour = actions.picking != null, Modifier.offset(y = y(line)))
             line += SLOT_MINUTES
         }
         segments.forEach { segment ->
@@ -85,11 +116,14 @@ fun DayGrid(segments: List<DaySegment>, actions: @Composable (Appointment) -> Un
     }
 }
 
-/** A line across the column each half hour, with the time at each hour. */
+/**
+ * A line across the column each half hour, with the time at each hour, or [everyHalfHour] in the form, where the
+ * blocks do not repeat their times.
+ */
 @Composable
-private fun HourLine(minutes: Int, modifier: Modifier) {
+private fun HourLine(minutes: Int, everyHalfHour: Boolean, modifier: Modifier) {
     Box(modifier = modifier.fillMaxWidth()) {
-        if (minutes % (2 * SLOT_MINUTES) == 0) {
+        if (everyHalfHour || minutes % (2 * SLOT_MINUTES) == 0) {
             Text(
                 text = timeText(minutes),
                 modifier = Modifier.width(HOURS_WIDTH),
@@ -102,11 +136,16 @@ private fun HourLine(minutes: Int, modifier: Modifier) {
 }
 
 @Composable
-private fun Segment(segment: DaySegment, short: Boolean, actions: @Composable (Appointment) -> Unit) {
+private fun Segment(segment: DaySegment, short: Boolean, actions: DayGridActions) {
+    val picking = actions.picking
+    val absence = picking?.absences?.find { it.covers(segment.start) }
     when (segment) {
         is DaySegment.Booked -> AppointmentBlock(segment.appointment, short, actions)
 
-        is DaySegment.Free -> FreeSlot(segment.start)
+        is DaySegment.Free if picking != null && absence != null ->
+            AbsenceBlock(DaySegment.Absent(segment.start, segment.end, absence), short = true, picking)
+
+        is DaySegment.Free -> FreeSlot(segment.start, picking)
 
         is DaySegment.Absent -> AbsenceBlock(segment, short)
 
@@ -128,13 +167,23 @@ private fun Segment(segment: DaySegment, short: Boolean, actions: @Composable (A
 
 /**
  * An appointment: its time slot, or only its start when it lasts half an hour or less, its customer, then its town,
- * with [actions] on its right.
+ * and the road to it in the form, with the actions on its right. Tapped elsewhere than on them, it opens its form.
  */
 @Composable
-private fun AppointmentBlock(appointment: Appointment, short: Boolean, actions: @Composable (Appointment) -> Unit) {
+private fun AppointmentBlock(appointment: Appointment, short: Boolean, actions: DayGridActions) {
     val customer = appointment.customer
+    val edit = stringResource(R.string.appointment_edit_open, customer.sortName)
+    val onEdit = actions.onEdit
+    val road = actions.picking?.road(appointment)
+    // In the form, the times are on the left of the column.
+    val timed = actions.picking == null
     Surface(
-        modifier = Modifier.fillMaxSize().semantics { testTag = "appointment-${appointment.id}" },
+        modifier =
+        Modifier
+            .fillMaxSize()
+            .clip(BLOCK_SHAPE)
+            .then(if (onEdit == null) Modifier else Modifier.clickable(onClickLabel = edit) { onEdit(appointment) })
+            .semantics { testTag = "appointment-${appointment.id}" },
         shape = BLOCK_SHAPE,
         color = EmberDeep,
         border = BorderStroke(1.dp, EmberDark),
@@ -146,13 +195,13 @@ private fun AppointmentBlock(appointment: Appointment, short: Boolean, actions: 
                 verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
             ) {
                 val name = buildAnnotatedString {
-                    if (short) {
+                    if (short && timed) {
                         withStyle(SpanStyle(color = EmberLight)) { append(timeText(appointment.start)) }
                         append("  ")
                     }
                     append(customer.sortName)
                 }
-                if (!short) {
+                if (!short && timed) {
                     Text(
                         text = "${timeText(appointment.start)} – ${timeText(appointment.end)}",
                         style = MaterialTheme.typography.labelMedium,
@@ -168,56 +217,98 @@ private fun AppointmentBlock(appointment: Appointment, short: Boolean, actions: 
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = customer.town,
+                    text = if (road == null) customer.town else "${customer.town} · $road",
                     style = MaterialTheme.typography.bodySmall,
                     color = Stone300,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            actions(appointment)
+            actions.actions(appointment)
         }
     }
 }
 
-/** A free half hour, in a dashed green frame. */
+/**
+ * A free half hour, in a dashed green frame. In the form, tapping it sets the start: it is pale orange when not near
+ * another appointment, and orange when chosen.
+ */
 @Composable
-private fun FreeSlot(start: Int) {
+private fun FreeSlot(start: Int, picking: SlotPicking?) {
+    val chosen = picking?.chosen == start
+    val far = picking?.near?.let { start !in it } == true
+    val (background, frame, content) =
+        when {
+            chosen -> Triple(Ember.copy(alpha = CHOSEN_ALPHA), EmberBright, Stone50)
+            far -> Triple(EmberBright.copy(alpha = FAR_ALPHA), EmberDark, EmberLight)
+            else -> Triple(LimeTint, Lime700, Lime300)
+        }
     Box(
         modifier =
         Modifier.fillMaxSize()
             .clip(BLOCK_SHAPE)
-            .background(LimeTint)
+            .background(background)
             .drawBehind {
                 drawRoundRect(
-                    color = Lime700,
+                    color = frame,
                     cornerRadius = CornerRadius(BLOCK_RADIUS.toPx()),
                     style = Stroke(
-                        width = 1.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(DASH, DASH)),
+                        width = (if (chosen) 2.dp else 1.dp).toPx(),
+                        pathEffect = if (chosen) null else PathEffect.dashPathEffect(floatArrayOf(DASH, DASH)),
                     ),
                 )
             }
+            .then(if (picking == null) Modifier else Modifier.pickable(start, picking, near = !far))
             .padding(horizontal = 10.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(
-            text = stringResource(R.string.appointments_free, timeText(start)),
+            text =
+            if (picking == null) {
+                stringResource(R.string.appointments_free, timeText(start))
+            } else {
+                stringResource(R.string.appointments_free_short)
+            },
             style = MaterialTheme.typography.labelMedium,
-            color = Lime300,
+            color = content,
             fontWeight = FontWeight.SemiBold,
         )
     }
 }
 
-/** Working time taken by an absence, hatched in gray, with its time slot, or the whole day, and its text. */
+/** Sets the start at [start] when tapped, read out as such, and whether it is near another appointment. */
 @Composable
-private fun AbsenceBlock(segment: DaySegment.Absent, short: Boolean) {
+private fun Modifier.pickable(start: Int, picking: SlotPicking, near: Boolean, absence: String? = null): Modifier {
+    val time = timeText(start)
+    val description =
+        when {
+            absence != null -> stringResource(R.string.day_slots_pick_absent, time, absence)
+            near && picking.near != null -> stringResource(R.string.day_slots_pick_near, time)
+            else -> stringResource(R.string.day_slots_pick, time)
+        }
+    return clickable { picking.onPick(start) }
+        .clearAndSetSemantics {
+            testTag = "slot-$time"
+            contentDescription = description
+            selected = picking.chosen == start
+            onClick { picking.onPick(start).let { true } }
+        }
+}
+
+/**
+ * Working time taken by an absence, hatched in gray, with its time slot, or the whole day, and its text. In the form,
+ * each of its half hours can still be picked as the start.
+ */
+@Composable
+private fun AbsenceBlock(segment: DaySegment.Absent, short: Boolean, picking: SlotPicking? = null) {
     val title =
-        if (segment.absence.wholeDay) {
-            stringResource(R.string.appointments_absent_day)
-        } else {
-            stringResource(R.string.appointments_absent, timeText(segment.start), timeText(segment.end))
+        when {
+            // In the form, the times are on the left of the column.
+            picking != null -> stringResource(R.string.appointments_absent_short)
+
+            segment.absence.wholeDay -> stringResource(R.string.appointments_absent_day)
+
+            else -> stringResource(R.string.appointments_absent, timeText(segment.start), timeText(segment.end))
         }
     Column(
         modifier =
@@ -232,7 +323,20 @@ private fun AbsenceBlock(segment: DaySegment.Absent, short: Boolean) {
                     x += step
                 }
             }
-            .border(1.dp, SootBorder, BLOCK_SHAPE)
+            .then(
+                if (picking?.chosen == segment.start) {
+                    Modifier.border(2.dp, EmberBright, BLOCK_SHAPE)
+                } else {
+                    Modifier.border(1.dp, SootBorder, BLOCK_SHAPE)
+                },
+            )
+            .then(
+                if (picking == null) {
+                    Modifier
+                } else {
+                    Modifier.pickable(segment.start, picking, near = false, absence = absenceText(segment.absence))
+                },
+            )
             .padding(horizontal = 10.dp, vertical = if (short) 2.dp else 6.dp),
         verticalArrangement = Arrangement.spacedBy(1.dp, if (short) Alignment.CenterVertically else Alignment.Top),
     ) {
@@ -257,6 +361,12 @@ private fun AbsenceBlock(segment: DaySegment.Absent, short: Boolean) {
     }
 }
 
+/** "absent · Formation", as the form reads out a half hour during an absence. */
+@Composable
+private fun absenceText(absence: Absence): String =
+    absence.text?.let { stringResource(R.string.day_slots_absent_with, it) }
+        ?: stringResource(R.string.day_slots_absent)
+
 /** "DURAND Camille": the name as the customer list shows it. */
 val AppointmentCustomer.sortName: String
     get() = sortName(lastName, firstName)
@@ -270,3 +380,5 @@ private val BLOCK_RADIUS = 10.dp
 private val BLOCK_SHAPE = RoundedCornerShape(BLOCK_RADIUS)
 private val HATCH = 12.dp
 private const val DASH = 10f
+private const val CHOSEN_ALPHA = 0.3f
+private const val FAR_ALPHA = 0.1f

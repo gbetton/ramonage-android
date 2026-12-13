@@ -75,7 +75,11 @@ fun AppointmentsContent(
         )
         HorizontalPager(state = pager, modifier = Modifier.weight(1f), key = { it }) { page ->
             val date = dateOf(page)
-            DayPage(day = state.day(date), onRetry = { onLoad(date) }) { appointment ->
+            DayPage(
+                day = state.day(date),
+                onRetry = { onLoad(date) },
+                onEdit = { actions.onEdit(it, date) },
+            ) { appointment ->
                 AppointmentButtons(appointment, messages, actions.onOpenCustomer)
             }
         }
@@ -83,8 +87,15 @@ fun AppointmentsContent(
     }
 }
 
-/** What the agenda asks of the app: load a day again, open the details of the customer of this id. */
-class AppointmentsActions(val onLoad: (LocalDate) -> Unit, val onOpenCustomer: (String) -> Unit)
+/**
+ * What the agenda asks of the app: load a day again, open the details of the customer of this id, open the form of
+ * an appointment of a day.
+ */
+class AppointmentsActions(
+    val onLoad: (LocalDate) -> Unit,
+    val onOpenCustomer: (String) -> Unit,
+    val onEdit: (Appointment, LocalDate) -> Unit,
+)
 
 /** The day shown, and the arrows to the next and previous days; a way back to today from any other day. */
 @Composable
@@ -128,7 +139,12 @@ private fun DayHeader(date: LocalDate, today: LocalDate, pager: PagerState, onSh
 
 /** A day: its agenda once loaded, a failure with a way to try again, or a wait. */
 @Composable
-private fun DayPage(day: DayUiState, onRetry: () -> Unit, actions: @Composable (Appointment) -> Unit) {
+private fun DayPage(
+    day: DayUiState,
+    onRetry: () -> Unit,
+    onEdit: (Appointment) -> Unit,
+    actions: @Composable (Appointment) -> Unit,
+) {
     val schedule = day.schedule
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -144,7 +160,7 @@ private fun DayPage(day: DayUiState, onRetry: () -> Unit, actions: @Composable (
                         color = Stone400,
                     )
                 }
-                DayGrid(schedule.segments(), actions)
+                DayGrid(schedule.segments(), DayGridActions(actions, onEdit))
             }
 
             day.error == null ->

@@ -1,0 +1,327 @@
+package com.gbetton.ramonage.feature.appointments
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gbetton.ramonage.R
+import com.gbetton.ramonage.core.ui.AlertCard
+import com.gbetton.ramonage.core.ui.theme.AlertOnDark
+import com.gbetton.ramonage.core.ui.theme.AlertOnDarkBorder
+import com.gbetton.ramonage.core.ui.theme.EmberBright
+import com.gbetton.ramonage.core.ui.theme.EmberLight
+import com.gbetton.ramonage.core.ui.theme.Soot
+import com.gbetton.ramonage.core.ui.theme.SootBorder
+import com.gbetton.ramonage.core.ui.theme.SootRaised
+import com.gbetton.ramonage.core.ui.theme.Stone300
+import com.gbetton.ramonage.feature.customers.DiscardDialog
+import java.time.LocalDate
+import kotlin.math.roundToInt
+
+/**
+ * The form to change an appointment, on a screen of its own, as in ramonage-web: its customer, the nearness of the
+ * other appointments, the calendar of the month, the slots of the day chosen, the start and the end, then notes, with
+ * *Supprimer* and *Enregistrer* at its bottom. Closing it after a change asks for a confirmation.
+ *
+ * @param onDone called once the form is to close, with what was done, or null when given up.
+ */
+@Composable
+fun AppointmentFormScreen(
+    viewModel: AppointmentFormViewModel,
+    today: LocalDate,
+    onDone: (AppointmentFormResult?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var confirmingDiscard by rememberSaveable { mutableStateOf(false) }
+    // Not while a save or a deletion runs: closing would drop it, though the back end may have done it.
+    val busy = state.saving || state.deleting
+    val close = {
+        when {
+            busy -> Unit
+            state.changed -> confirmingDiscard = true
+            else -> onDone(null)
+        }
+    }
+    LaunchedEffect(state.done) {
+        val date = state.date
+        val values = state.values
+        if (state.done && date != null && values != null) {
+            onDone(AppointmentFormResult(deleted = state.deleted, date, values.date))
+        }
+    }
+    BackHandler(onBack = close)
+    Column(modifier = modifier.fillMaxSize().imePadding()) {
+        FormTop(enabled = !busy, onClose = close)
+        HorizontalDivider(color = SootRaised)
+        if (state.values == null) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        } else {
+            FormFields(state, viewModel, today)
+            FormButtons(state, viewModel)
+        }
+    }
+    if (confirmingDiscard) {
+        DiscardDialog(
+            onDiscard = {
+                confirmingDiscard = false
+                onDone(null)
+            },
+            onKeep = { confirmingDiscard = false },
+        )
+    }
+    if (state.confirmingDelete) DeleteDialog(state, viewModel)
+}
+
+@Composable
+private fun FormTop(enabled: Boolean, onClose: () -> Unit) {
+    Row(
+        modifier = Modifier.padding(start = 8.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        IconButton(onClick = onClose, enabled = enabled) {
+            Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.close))
+        }
+        Text(
+            text = stringResource(R.string.appointment_edit),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() },
+        )
+    }
+}
+
+@Composable
+private fun ColumnScope.FormFields(
+    state: AppointmentFormUiState,
+    viewModel: AppointmentFormViewModel,
+    today: LocalDate,
+) {
+    val scroll = rememberScrollState()
+    LaunchedEffect(state.saveError) { if (state.saveError != null) scroll.animateScrollTo(0) }
+    Column(
+        modifier = Modifier.weight(1f).verticalScroll(scroll).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        state.saveError?.let {
+            AlertCard(
+                title = stringResource(R.string.appointment_edit),
+                text =
+                stringResource(
+                    if (it ==
+                        SaveError.CONFLICT
+                    ) {
+                        R.string.appointment_form_conflict
+                    } else {
+                        R.string.appointment_form_save_error
+                    },
+                ),
+            )
+        }
+        state.monthError?.let {
+            AlertCard(
+                title = stringResource(R.string.appointment_form_date),
+                text = stringResource(R.string.appointment_form_month_error),
+            )
+        }
+        state.appointment?.customer?.let { customer ->
+            Field(stringResource(R.string.appointment_form_customer)) {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = SootRaised,
+                    border = BorderStroke(1.dp, SootBorder),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.appointment_form_customer_chosen,
+                            customer.sortName,
+                            customer.town,
+                        ),
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    )
+                }
+            }
+        }
+        NearnessSlider(state, viewModel::changeNearness)
+        Field(stringResource(R.string.appointment_form_date)) {
+            AvailabilityCalendar(state, today, viewModel::showMonth, viewModel::chooseDate)
+        }
+        DaySlots(state, viewModel::chooseStart)
+        TimeFields(state, viewModel)
+        NotesField(state) { notes -> state.values?.let { viewModel.change(it.copy(notes = notes)) } }
+    }
+}
+
+/** A label above its field. */
+@Composable
+internal fun Field(label: String, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = Stone300)
+        content()
+    }
+}
+
+@Composable
+private fun NearnessSlider(state: AppointmentFormUiState, onChange: (Int) -> Unit) {
+    val value =
+        stringResource(
+            if (state.travel ==
+                Travel.TIME
+            ) {
+                R.string.appointment_form_nearness_time
+            } else {
+                R.string.appointment_form_nearness_distance
+            },
+            state.nearness,
+        )
+    val slider =
+        remember {
+            SliderState(
+                value = state.nearness.toFloat(),
+                steps = NEARNESS_STEPS,
+                AppointmentFormUiState.MIN_NEARNESS.toFloat()..AppointmentFormUiState.MAX_NEARNESS.toFloat(),
+            )
+        }
+    Field(stringResource(R.string.appointment_form_nearness)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Slider(
+                state = slider,
+                onValueChange = {
+                    slider.value = it
+                    onChange(it.roundToInt())
+                },
+                colors =
+                SliderDefaults.colors(
+                    thumbColor = EmberBright,
+                    activeTrackColor = EmberBright,
+                    inactiveTrackColor = SootBorder,
+                ),
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = EmberLight,
+                modifier = Modifier.width(64.dp),
+            )
+        }
+    }
+}
+
+/** From 10 to 60 by tens: 4 values between the ends. */
+private const val NEARNESS_STEPS = 4
+
+@Composable
+private fun FormButtons(state: AppointmentFormUiState, viewModel: AppointmentFormViewModel) {
+    HorizontalDivider(color = SootBorder)
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        OutlinedButton(
+            onClick = { viewModel.confirmDelete(true) },
+            enabled = !state.saving && !state.deleting,
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, AlertOnDarkBorder),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = AlertOnDark),
+            modifier = Modifier.height(52.dp),
+        ) {
+            Text(stringResource(R.string.appointment_form_delete), fontWeight = FontWeight.SemiBold)
+        }
+        Button(
+            onClick = viewModel::save,
+            enabled = !state.saving && !state.deleting,
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = EmberBright, contentColor = Soot),
+            modifier = Modifier.weight(1f).height(52.dp),
+        ) {
+            if (state.saving) {
+                CircularProgressIndicator(color = Soot, strokeWidth = 2.dp, modifier = Modifier.height(20.dp))
+            } else {
+                Text(stringResource(R.string.appointment_form_save), fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeleteDialog(state: AppointmentFormUiState, viewModel: AppointmentFormViewModel) {
+    val customer = state.appointment?.customer ?: return
+    val date = state.date ?: return
+    AlertDialog(
+        onDismissRequest = { if (!state.deleting) viewModel.confirmDelete(false) },
+        title = { Text(stringResource(R.string.appointment_delete_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    stringResource(R.string.appointment_delete_text, customer.sortName, dayText(date)),
+                )
+                if (state.deleteFailed) {
+                    Text(stringResource(R.string.appointment_delete_error), color = AlertOnDark)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = viewModel::delete,
+                enabled = !state.deleting,
+                modifier = Modifier.testTag("delete-confirm"),
+            ) {
+                Text(stringResource(R.string.appointment_form_delete), color = AlertOnDark)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { viewModel.confirmDelete(false) }, enabled = !state.deleting) {
+                Text(stringResource(R.string.appointment_delete_cancel))
+            }
+        },
+        containerColor = MaterialTheme.colorScheme.surface,
+    )
+}
