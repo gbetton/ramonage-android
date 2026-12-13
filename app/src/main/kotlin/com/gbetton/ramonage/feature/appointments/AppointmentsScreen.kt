@@ -176,7 +176,7 @@ private fun DayPage(
 }
 
 @Composable
-private fun AppointmentsErrorAlert(error: ApiError, onRetry: () -> Unit) {
+internal fun AppointmentsErrorAlert(error: ApiError, onRetry: () -> Unit) {
     AlertCard(
         title = stringResource(R.string.appointments_error_title),
         text =

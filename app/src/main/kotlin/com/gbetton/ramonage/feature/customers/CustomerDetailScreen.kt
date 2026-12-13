@@ -16,7 +16,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -24,7 +23,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -34,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.gbetton.ramonage.R
+import com.gbetton.ramonage.core.ui.ScreenTopBar
 import com.gbetton.ramonage.core.ui.theme.EmberBright
 import com.gbetton.ramonage.core.ui.theme.EmberLight
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
@@ -43,8 +42,8 @@ import com.gbetton.ramonage.core.ui.theme.Stone400
 
 /**
  * The details of a customer: buttons to call it, to open its address in Google Maps and to add an appointment for
- * it, its contact details, installation and notes, and *Modifier* at the bottom. Pulled down, the customers are
- * loaded again.
+ * it, its contact details, installation and notes, then *Historique des rendez-vous*, and *Modifier* at the bottom.
+ * Pulled down, the customers are loaded again.
  *
  * @param id the customer shown, looked up in [state] at each load: once deleted, it goes back to the list. A customer
  *   not in the list yet, such as one added on the web since and opened from the agenda, is looked up again once the
@@ -67,20 +66,7 @@ fun CustomerDetailContent(
     val gone = state.customers != null && customer == null && !state.loading && state.error == null
     LaunchedEffect(gone) { if (gone) onBack() }
     Column(modifier = modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.padding(start = 8.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(painter = painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
-            }
-            Text(
-                text = customer?.fullName.orEmpty(),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() },
-            )
-        }
+        ScreenTopBar(title = customer?.fullName.orEmpty(), onBack = onBack)
         RefreshableList(state, onRefresh, Modifier.weight(1f)) {
             state.error?.let { error -> item { CustomersErrorAlert(error, onRefresh) } }
             customer?.let {
@@ -88,6 +74,7 @@ fun CustomerDetailContent(
                 item { ContactCard(it) }
                 item { InstallationCard(it) }
                 it.notes?.let { notes -> item { NotesCard(notes) } }
+                item { HistoryButton(actions.onHistory) }
             }
         }
         SnackbarHost(messages, Modifier.fillMaxWidth())

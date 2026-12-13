@@ -48,6 +48,7 @@ class AppointmentsRepositoryTest {
                         url.encodedPath == "/api/working-hours" -> json(HOURS)
                         url.encodedPath == "/api/absences" -> json(absences)
                         url.encodedPath == "/api/planning-settings" -> json("""{"travel":"$travel"}""")
+                        url.encodedPath.endsWith("/appointments") -> json(appointments, appointmentsCode)
                         url.encodedPath.endsWith("/distances") -> json(distances(url.queryParameterValues("to")))
                         request.method == "PUT" -> json(APPOINTMENT, changeCode)
                         request.method == "DELETE" -> MockResponse.Builder().code(changeCode).build()
@@ -226,6 +227,27 @@ class AppointmentsRepositoryTest {
             """{"customerId":"c1","startsAt":"2026-12-14T14:00:00+01:00","durationMinutes":90}""",
             bodies.single(),
         )
+    }
+
+    @Test
+    fun `gives the appointments of a customer in the order of the back end, each on its day in France`() = runTest {
+        appointments =
+            """[${APPOINTMENT.replace("2026-07-01T09:30:00+02:00", "2027-01-04T23:30:00Z")},
+                ${APPOINTMENT.replace("\"a\"", "\"b\"").dropLast(1)},"notes":"Portail"}]"""
+
+        val result = (repository().customerAppointments("c1") as ApiResult.Success).value
+
+        assertEquals("GET /api/customers/c1/appointments?", requests.single())
+        assertEquals(listOf(LocalDate.of(2027, 1, 5), LocalDate.of(2026, 7, 1)), result.map { it.date })
+        assertEquals(listOf(30, 9 * 60 + 30), result.map { it.appointment.start })
+        assertEquals("Portail", result[1].appointment.notes)
+    }
+
+    @Test
+    fun `tells a customer the back end does not know`() = runTest {
+        appointmentsCode = 404
+
+        assertEquals(ApiResult.Failure(ApiError.Http(404)), repository().customerAppointments("c1"))
     }
 
     @Test

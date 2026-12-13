@@ -51,6 +51,7 @@ class HomeBackTest {
                         },
                         appointments = { _, _ -> },
                         appointmentForm = { _, _ -> },
+                        customerHistory = { _, _ -> },
                     ),
                 )
             }

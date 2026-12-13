@@ -93,6 +93,14 @@
     <string name="appointments_error_http">Les rendez-vous n\'ont pas pu être chargés. Le serveur a répondu par une erreur (code %1$d).</string>
     <string name="appointments_error_invalid_response">Les rendez-vous n\'ont pas pu être chargés. La réponse du serveur est illisible.</string>
 
+    <!-- The appointment history of a customer, with the texts of ramonage-web. -->
+    <string name="customer_history_open">Historique des rendez-vous</string>
+    <string name="customer_history_title">Rendez-vous de %1$s</string>
+    <string name="customer_history_title_without_name">Rendez-vous du client</string>
+    <string name="customer_history_empty">Aucun rendez-vous pour ce client.</string>
+    <string name="customer_history_unknown_customer">Ce client n\'existe pas ou a été supprimé.</string>
+    <string name="customer_history_upcoming">à venir</string>
+
     <!-- The form to add or change an appointment, with the texts of ramonage-web. -->
     <string name="appointment_edit">Modifier le rendez-vous</string>
     <string name="appointment_new">Nouveau rendez-vous</string>

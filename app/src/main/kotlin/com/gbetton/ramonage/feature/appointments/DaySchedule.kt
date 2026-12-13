@@ -20,6 +20,9 @@ data class Appointment(
     val notes: String? = null,
 )
 
+/** An appointment and the day it is on, in France: for a list of appointments of several days. */
+data class DatedAppointment(val date: LocalDate, val appointment: Appointment)
+
 /** The customer of an appointment; [phone] is empty when the customer has none. */
 data class AppointmentCustomer(
     val id: String,

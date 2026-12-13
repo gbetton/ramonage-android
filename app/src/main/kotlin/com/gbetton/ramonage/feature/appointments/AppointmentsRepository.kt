@@ -107,6 +107,15 @@ class AppointmentsRepository(
         apiCall { apis.appointments.updateAppointment(id, values.toDetails()) }.map {}
     }
 
+    /**
+     * The appointments of the customer [customerId], past and upcoming, the most recent first, as the back end gives
+     * them.
+     */
+    suspend fun customerAppointments(customerId: String): ApiResult<List<DatedAppointment>> =
+        withContext(ioDispatcher) {
+            apiCall { apis.appointments.listCustomerAppointments(customerId) }.map { list -> list.map { it.toDated() } }
+        }
+
     /** Deletes the appointment [id]: the back end answers without content. */
     suspend fun delete(id: String): ApiResult<Unit> = withContext(ioDispatcher) {
         apiCallWithoutContent { apis.appointments.deleteAppointment(id) }
@@ -129,7 +138,7 @@ class AppointmentsRepository(
                     hours = (hours as ApiResult.Success).value.toWorkingHours(),
                     appointments =
                     (appointments as ApiResult.Success).value.map { it.toDated() }
-                        .groupBy({ it.first }, { it.second })
+                        .groupBy({ it.date }, { it.appointment })
                         .mapValues { (_, list) -> list.sortedBy { it.start } },
                     absences =
                     (absences as ApiResult.Success).value.groupBy({ LocalDate.parse(it.date) }, { it.toAbsence() }),
@@ -162,7 +171,7 @@ class AppointmentsRepository(
         }
 
         /** The appointment, on the day it starts in France. */
-        fun ApiAppointment.toDated(): Pair<LocalDate, Appointment> {
+        fun ApiAppointment.toDated(): DatedAppointment {
             val startsAt = OffsetDateTime.parse(startsAt).atZoneSameInstant(FRANCE)
             val date = startsAt.toLocalDate()
             val endsAt = startsAt.plusMinutes(durationMinutes.toLong())
@@ -174,7 +183,8 @@ class AppointmentsRepository(
                 } else {
                     DAY_MINUTES
                 }
-            return date to
+            return DatedAppointment(
+                date,
                 Appointment(
                     id = id,
                     start = start,
@@ -188,7 +198,8 @@ class AppointmentsRepository(
                         address = customer.address,
                     ),
                     notes = notes?.takeIf { it.isNotBlank() },
-                )
+                ),
+            )
         }
 
         fun ApiWorkingHours.toWorkingHours() = WorkingHours(

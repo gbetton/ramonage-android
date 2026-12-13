@@ -6,6 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.feature.appointments.AppointmentFormResult
@@ -65,6 +67,12 @@ class HomeScreenTest {
                                 Text("Ouvrir le rendez-vous")
                             }
                             TextButton(onClick = { navigation.onNew(MONDAY) }) { Text("Ajouter") }
+                        }
+                    },
+                    customerHistory = { id, onBack ->
+                        Column {
+                            Text("Historique de $id")
+                            TextButton(onClick = onBack) { Text("Revenir") }
                         }
                     },
                     appointmentForm = { form, onDone ->
@@ -240,6 +248,20 @@ class HomeScreenTest {
 
         compose.onNodeWithText("Coordonnées").assertIsDisplayed()
         compose.onNodeWithText("Rendez-vous créé").assertIsDisplayed()
+    }
+
+    @Test
+    fun `opens the appointment history from the details, and goes back to them`() {
+        compose.onNodeWithText("DURAND Camille").performClick()
+
+        // The button is after the details: composed once the list is scrolled to it.
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Historique des rendez-vous"))
+        compose.onNodeWithText("Historique des rendez-vous").performClick()
+        compose.onNodeWithText("Historique de ${customer().id}").assertIsDisplayed()
+        compose.onNodeWithText("Revenir").performClick()
+
+        // Back where it was in the details.
+        compose.onNodeWithText("Historique des rendez-vous").assertIsDisplayed()
     }
 
     @Test

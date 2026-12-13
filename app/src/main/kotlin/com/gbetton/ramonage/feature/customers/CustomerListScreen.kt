@@ -203,7 +203,7 @@ internal fun RefreshableList(
 }
 
 @Composable
-private fun CountBadge(text: String) {
+internal fun CountBadge(text: String) {
     Surface(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surface,
