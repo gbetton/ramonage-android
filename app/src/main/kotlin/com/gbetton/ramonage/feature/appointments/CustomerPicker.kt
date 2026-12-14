@@ -25,9 +25,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gbetton.ramonage.R
+import com.gbetton.ramonage.core.ui.SearchPlaceholder
 import com.gbetton.ramonage.core.ui.theme.AlertOnDark
 import com.gbetton.ramonage.core.ui.theme.SootBorder
 import com.gbetton.ramonage.core.ui.theme.SootRaised
@@ -123,16 +123,7 @@ private fun CustomerSearch(
             value = search,
             onValueChange = viewModel::searchCustomer,
             singleLine = true,
-            // On one line, as the text typed: smaller, and cut short on a narrow screen.
-            placeholder = {
-                Text(
-                    text = stringResource(R.string.appointment_form_customer_placeholder),
-                    color = Stone400,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
+            placeholder = { SearchPlaceholder(stringResource(R.string.appointment_form_customer_placeholder)) },
             // Decorative: the placeholder says what the field is for.
             leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null, tint = Stone400) },
             isError = state.customerMissing,
