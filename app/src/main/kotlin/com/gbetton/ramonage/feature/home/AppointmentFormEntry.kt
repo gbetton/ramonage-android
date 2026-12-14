@@ -14,12 +14,22 @@ import com.gbetton.ramonage.feature.appointments.AppointmentsViewModel
 import com.gbetton.ramonage.feature.appointments.toAppointmentCustomer
 import com.gbetton.ramonage.feature.appointments.today
 import com.gbetton.ramonage.feature.customers.CustomersUiState
+import com.gbetton.ramonage.feature.route.DayRouteButton
+import com.gbetton.ramonage.feature.route.DayRouteEffects
+import com.gbetton.ramonage.feature.route.DayRouteViewModel
 import java.time.LocalDate
 
 /** The agenda of [appointments], which goes where [navigation] says, and tells in [messages] what it could not open. */
 @Composable
-internal fun Agenda(appointments: AppointmentsViewModel, navigation: AgendaNavigation, messages: SnackbarHostState) {
+internal fun Agenda(
+    appointments: AppointmentsViewModel,
+    route: DayRouteViewModel,
+    navigation: AgendaNavigation,
+    messages: SnackbarHostState,
+) {
     val state by appointments.uiState.collectAsStateWithLifecycle()
+    val routeState by route.uiState.collectAsStateWithLifecycle()
+    DayRouteEffects(routeState, onOpened = route::opened, onDismiss = route::dismiss)
     AppointmentsContent(
         state = state,
         today = today(),
@@ -29,6 +39,7 @@ internal fun Agenda(appointments: AppointmentsViewModel, navigation: AgendaNavig
             onOpenCustomer = navigation.onOpenCustomer,
             onEdit = navigation.onEdit,
             onNew = navigation.onNew,
+            routeButton = { date -> DayRouteButton(date, routeState, route::open) },
         ),
         messages = messages,
     )

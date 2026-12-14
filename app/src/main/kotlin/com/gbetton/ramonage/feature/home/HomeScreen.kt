@@ -164,7 +164,9 @@ fun HomeScreen(
         },
         screens = HomeScreens(
             customerForm = { id, onDone -> CustomerForm(id, state, customers, form, onDone) },
-            appointments = { navigation, messages -> Agenda(appointments.agenda, navigation, messages) },
+            appointments = { navigation, messages ->
+                Agenda(appointments.agenda, appointments.route, navigation, messages)
+            },
             appointmentForm = { route, onDone ->
                 AppointmentFormEntry(route, state, AppointmentForms(appointments.agenda, appointments.form), onDone)
             },

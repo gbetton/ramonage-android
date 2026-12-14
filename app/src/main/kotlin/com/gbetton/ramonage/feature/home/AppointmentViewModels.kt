@@ -14,15 +14,20 @@ import com.gbetton.ramonage.feature.appointments.CustomerAppointmentsActions
 import com.gbetton.ramonage.feature.appointments.CustomerAppointmentsCard
 import com.gbetton.ramonage.feature.appointments.CustomerHistoryViewModel
 import com.gbetton.ramonage.feature.customers.CustomersUiState
+import com.gbetton.ramonage.feature.route.DayRouteViewModel
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 
-/** The view models of the appointments, kept for the activity: the agenda, the form, the history, the dates. */
+/**
+ * The view models of the appointments, kept for the activity: the agenda, the form, the history, the dates, the
+ * route of a day.
+ */
 internal class AppointmentViewModels(
     val agenda: AppointmentsViewModel,
     val form: AppointmentFormViewModel,
     val history: CustomerHistoryViewModel,
     val dates: AppointmentDatesViewModel,
+    val route: DayRouteViewModel,
 ) {
     /** Forgets what they hold, at sign-out: the next administrator must not see it. */
     fun clear() {
@@ -30,6 +35,7 @@ internal class AppointmentViewModels(
         agenda.clear()
         history.clear()
         dates.clear()
+        route.clear()
     }
 }
 
@@ -39,6 +45,7 @@ internal fun rememberAppointmentViewModels() = AppointmentViewModels(
     form = viewModel(factory = AppointmentFormViewModel.Factory),
     history = viewModel(factory = CustomerHistoryViewModel.Factory),
     dates = viewModel(factory = AppointmentDatesViewModel.Factory),
+    route = viewModel(factory = DayRouteViewModel.Factory),
 )
 
 /** Whether one of them was told by the back end that the session is no longer known. */
@@ -48,8 +55,9 @@ internal fun AppointmentViewModels.sessionExpired(): Boolean {
     val formState by form.uiState.collectAsStateWithLifecycle()
     val historyState by history.uiState.collectAsStateWithLifecycle()
     val datesState by dates.uiState.collectAsStateWithLifecycle()
+    val routeState by route.uiState.collectAsStateWithLifecycle()
     return agendaState.sessionExpired || formState.sessionExpired || historyState.sessionExpired ||
-        datesState.sessionExpired
+        datesState.sessionExpired || routeState.sessionExpired
 }
 
 /**

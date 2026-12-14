@@ -215,4 +215,15 @@
     <string name="discard_text">Les informations saisies ne seront pas enregistrées.</string>
     <string name="discard_confirm">Abandonner</string>
     <string name="discard_cancel">Continuer la saisie</string>
+    <string name="day_route_open">Itinéraire du %1$s dans Google Maps</string>
+    <string name="day_route_title">Itinéraire du jour</string>
+    <string name="day_route_no_appointment">Aucun rendez-vous ce jour-là.</string>
+    <string name="day_route_no_departure">Aucune adresse de départ : ajoutez-la sur le web, dans Administrateurs, Tournée.</string>
+    <string name="day_route_missing_address">Le client d\'un rendez-vous de ce jour-là n\'a pas d\'adresse.</string>
+    <string name="day_route_too_many">Plus de %1$d rendez-vous ce jour-là : Google Maps ne prend que %1$d étapes.</string>
+    <string name="day_route_no_app">Aucune application ne peut ouvrir l\'itinéraire.</string>
+    <string name="day_route_error_network">L\'itinéraire n\'a pas pu être chargé. Le serveur ne répond pas.</string>
+    <string name="day_route_error_http">L\'itinéraire n\'a pas pu être chargé. Le serveur a répondu par une erreur (code %1$d).</string>
+    <string name="day_route_error_invalid_response">L\'itinéraire n\'a pas pu être chargé. La réponse du serveur est illisible.</string>
+    <string name="ok">OK</string>
 </resources>

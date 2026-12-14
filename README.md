@@ -73,7 +73,13 @@ is loaded again each time it is shown.
 The three icons of each appointment call its customer (the dialer opens with the number, greyed out without
 one), open the customer's details, in the Rendez-vous tab, and open Google Maps with the directions to the address.
 
-<img src="docs/images/appointments.png" alt="Today's agenda with appointments, free half hours, the break and an absence" width="270">
+The round button left of the **+** opens the route of the day shown in Google Maps, by car, for you to check before
+leaving: from your departure address, to the customer of each appointment in the order of their times, and back. The
+departure address is the one set on the web, in *Administrateurs, Tournée*. When the route cannot open (no appointment
+that day, no departure address, more than 9 appointments, which Google Maps cannot take), a dialog tells why, and
+nothing opens.
+
+<img src="docs/images/appointments.png" alt="Today's agenda with the route button, appointments, free half hours, the break and an absence" width="270">
 
 Tapping an appointment elsewhere than on its icons opens **Modifier le rendez-vous**, on the whole screen, as the
 web app's form: the customer, which does not change, then **Proche jusqu'à**, from 10 to 60 km (or minutes, when the
@@ -180,6 +186,12 @@ Details:
   half hours of the working hours; a half hour without an appointment is free unless an absence takes it. The town is
   what follows the postal code in the address. The days stay in the `ViewModel` until sign-out, shown while they load
   again.
+- **Route of the day:** `GET /api/day-route?road=false` gives the departure address of the administrator and the appointments
+  of the day in France, in their order, as on the web's route page (`feature/route/`). The app builds a Google Maps
+  directions URL from them: origin and destination at the departure address, the customers' addresses as waypoints,
+  by car. Its origin and destination being the same, every appointment is a waypoint, and a Google Maps URL takes at
+  most 9 of them, so a day with more is refused rather than cut. `road=false` spares the back end the road of the
+  day, which Google Maps draws itself.
 - **Changing an appointment:** the form ports the logic of the web app's form (`feature/appointments/`
   `AppointmentForm.kt`, `Proximity.kt`): each month shown asks the same three calls for the whole month; then
   `GET /api/planning-settings` says whether the roads are distances or driving times, and

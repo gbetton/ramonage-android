@@ -56,10 +56,7 @@ class AppointmentsRepository(
             val appointments =
                 async {
                     apiCall {
-                        apis.appointments.listAppointments(
-                            from.atStartOfDay(FRANCE).format(ISO),
-                            to.atStartOfDay(FRANCE).format(ISO),
-                        )
+                        apis.appointments.listAppointments(startOfDay(from), startOfDay(to))
                     }
                 }
             val hours = async { apiCall { apis.workingHours.getWorkingHours() } }
@@ -154,8 +151,6 @@ class AppointmentsRepository(
     }
 
     private companion object {
-        val ISO: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX")
-
         /**
          * The customers asked in one request for roads: measured in about 5 seconds when none is known yet, within
          * the 10 seconds the client waits for an answer, and below the 50 the back end takes.
@@ -226,3 +221,9 @@ class AppointmentsRepository(
         )
     }
 }
+
+/** A time as the back end reads it, with its offset: "2026-12-14T00:00:00+01:00". */
+private val ISO: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX")
+
+/** The start of the day [date] in France, as the back end reads it: "2026-12-14T00:00:00+01:00". */
+fun startOfDay(date: LocalDate): String = date.atStartOfDay(FRANCE).format(ISO)
