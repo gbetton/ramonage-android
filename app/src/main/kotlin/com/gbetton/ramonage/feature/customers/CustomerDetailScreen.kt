@@ -42,7 +42,7 @@ import com.gbetton.ramonage.core.ui.theme.Stone400
 
 /**
  * The details of a customer: buttons to call it, to open its address in Google Maps and to add an appointment for
- * it, its contact details, installation and notes, then *Historique des rendez-vous*, and *Modifier* at the bottom.
+ * it, its contact details, installation and notes, then its appointments, and *Modifier* at the bottom.
  * Pulled down, the customers are loaded again.
  *
  * @param id the customer shown, looked up in [state] at each load: once deleted, it goes back to the list. A customer
@@ -74,7 +74,7 @@ fun CustomerDetailContent(
                 item { ContactCard(it) }
                 item { InstallationCard(it) }
                 it.notes?.let { notes -> item { NotesCard(notes) } }
-                item { HistoryButton(actions.onHistory) }
+                item { actions.appointments() }
             }
         }
         SnackbarHost(messages, Modifier.fillMaxWidth())
@@ -104,47 +104,47 @@ private fun EditButton(onEdit: () -> Unit) {
 
 @Composable
 private fun ContactCard(customer: Customer) {
-    Section(stringResource(R.string.customer_contact)) {
-        Field(stringResource(R.string.customer_phone)) { Value(customer.phone) }
-        Field(stringResource(R.string.customer_email)) {
-            Value(customer.email ?: stringResource(R.string.customer_missing))
+    DetailSection(stringResource(R.string.customer_contact)) {
+        DetailField(stringResource(R.string.customer_phone)) { DetailValue(customer.phone) }
+        DetailField(stringResource(R.string.customer_email)) {
+            DetailValue(customer.email ?: stringResource(R.string.customer_missing))
         }
-        Field(stringResource(R.string.customer_address)) { Value(customer.address) }
+        DetailField(stringResource(R.string.customer_address)) { DetailValue(customer.address) }
     }
 }
 
 @Composable
 private fun InstallationCard(customer: Customer) {
-    Section(stringResource(R.string.customer_installation)) {
-        Field(stringResource(R.string.customer_inserts)) {
+    DetailSection(stringResource(R.string.customer_installation)) {
+        DetailField(stringResource(R.string.customer_inserts)) {
             if (customer.inserts.isEmpty()) {
-                Value(stringResource(R.string.customer_missing))
+                DetailValue(stringResource(R.string.customer_missing))
             } else {
                 ApplianceTags(customer.inserts, emptyList())
             }
         }
-        Field(stringResource(R.string.customer_heating_systems)) {
+        DetailField(stringResource(R.string.customer_heating_systems)) {
             if (customer.heatingSystems.isEmpty()) {
-                Value(stringResource(R.string.customer_missing))
+                DetailValue(stringResource(R.string.customer_missing))
             } else {
                 ApplianceTags(emptyList(), customer.heatingSystems)
             }
         }
-        Field(stringResource(R.string.customer_flue_pipe)) {
-            Value(stringResource(if (customer.fluePipe) R.string.yes else R.string.no), FontWeight.SemiBold)
+        DetailField(stringResource(R.string.customer_flue_pipe)) {
+            DetailValue(stringResource(if (customer.fluePipe) R.string.yes else R.string.no), FontWeight.SemiBold)
         }
     }
 }
 
 @Composable
 private fun NotesCard(notes: String) {
-    Section(stringResource(R.string.customer_notes)) {
+    DetailSection(stringResource(R.string.customer_notes)) {
         Text(text = notes, style = MaterialTheme.typography.bodyMedium, color = Stone300)
     }
 }
 
 @Composable
-private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun DetailSection(title: String, content: @Composable ColumnScope.() -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
@@ -164,20 +164,21 @@ private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) 
 }
 
 @Composable
-private fun Field(label: String, value: @Composable () -> Unit) {
+internal fun DetailField(label: String, value: @Composable () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
             color = Stone400,
-            modifier = Modifier.width(118.dp).padding(top = 2.dp),
+            // On the first line of its value, even when the value is taller, such as a button.
+            modifier = Modifier.width(118.dp).alignByBaseline(),
         )
-        Column(modifier = Modifier.weight(1f)) { value() }
+        Column(modifier = Modifier.weight(1f).alignByBaseline()) { value() }
     }
 }
 
 @Composable
-private fun Value(text: String, fontWeight: FontWeight? = null) {
+internal fun DetailValue(text: String, fontWeight: FontWeight? = null) {
     Text(text = text, style = MaterialTheme.typography.bodyLarge, fontWeight = fontWeight)
 }
 

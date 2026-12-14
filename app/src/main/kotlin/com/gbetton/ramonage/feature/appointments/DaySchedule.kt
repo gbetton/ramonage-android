@@ -23,6 +23,12 @@ data class Appointment(
 /** An appointment and the day it is on, in France: for a list of appointments of several days. */
 data class DatedAppointment(val date: LocalDate, val appointment: Appointment)
 
+/** When the appointment [id] starts: its day and its start in minutes, in France. */
+data class AppointmentStart(val id: String, val date: LocalDate, val start: Int)
+
+/** The next appointment of a customer and its last one, null when there is none. */
+data class AppointmentDates(val next: AppointmentStart?, val last: AppointmentStart?)
+
 /** The customer of an appointment; [phone] is empty when the customer has none. */
 data class AppointmentCustomer(
     val id: String,
