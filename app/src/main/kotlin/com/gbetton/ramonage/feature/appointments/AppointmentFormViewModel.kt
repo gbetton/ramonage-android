@@ -8,6 +8,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gbetton.ramonage.RamonageApplication
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.network.ApiResult
+import com.gbetton.ramonage.core.network.httpCode
+import com.gbetton.ramonage.core.network.isSessionExpired
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -208,7 +210,7 @@ class AppointmentFormViewModel(private val repository: AppointmentsRepository, t
                         it.copy(
                             saving = false,
                             saveError = if (result.error.httpCode == CONFLICT) SaveError.CONFLICT else SaveError.OTHER,
-                            sessionExpired = it.sessionExpired || result.expired,
+                            sessionExpired = it.sessionExpired || result.error.isSessionExpired,
                         )
                 }
             }
@@ -237,7 +239,7 @@ class AppointmentFormViewModel(private val repository: AppointmentsRepository, t
                             deleting = false,
                             deleteFailed = true,
                             sessionExpired =
-                            it.sessionExpired || result.expired,
+                            it.sessionExpired || result.error.isSessionExpired,
                         )
                 }
             }

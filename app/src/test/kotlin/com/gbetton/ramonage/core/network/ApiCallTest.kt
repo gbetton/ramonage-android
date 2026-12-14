@@ -98,6 +98,14 @@ class ApiCallTest {
         assertEquals(failure, (failure as ApiResult<Int>).map { it + 1 })
     }
 
+    @Test
+    fun `tells an expired session from the other failures`() {
+        assertEquals(true, ApiError.Http(401).isSessionExpired)
+        assertEquals(false, ApiError.Http(403).isSessionExpired)
+        assertEquals(false, ApiError.Network.isSessionExpired)
+        assertEquals(false, (null as ApiError?).isSessionExpired)
+    }
+
     private fun json(body: String) = MockResponse
         .Builder()
         .addHeader("Content-Type", "application/json")

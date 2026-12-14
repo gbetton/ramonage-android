@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gbetton.ramonage.RamonageApplication
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.network.ApiResult
+import com.gbetton.ramonage.core.network.isSessionExpired
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,13 +36,9 @@ data class CustomersUiState(
 
     /** Whether the back end no longer knows the session: the administrator must sign in again. */
     val sessionExpired: Boolean
-        get() = (error as? ApiError.Http)?.code == UNAUTHORIZED
+        get() = error.isSessionExpired
 
     fun customer(id: String): Customer? = customers?.find { it.id == id }
-
-    private companion object {
-        const val UNAUTHORIZED = 401
-    }
 }
 
 /** What the customer screens ask of their list. */

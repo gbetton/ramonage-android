@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gbetton.ramonage.RamonageApplication
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.network.ApiResult
+import com.gbetton.ramonage.core.network.isSessionExpired
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,11 +32,7 @@ data class AppointmentsUiState(val days: Map<LocalDate, DayUiState> = emptyMap()
 
     /** Whether the back end no longer knows the session: the administrator must sign in again. */
     val sessionExpired: Boolean
-        get() = days.values.any { (it.error as? ApiError.Http)?.code == UNAUTHORIZED }
-
-    private companion object {
-        const val UNAUTHORIZED = 401
-    }
+        get() = days.values.any { it.error.isSessionExpired }
 }
 
 /** Loads the days of the agenda from the back end, again each time one is shown, keeping the last one meanwhile. */

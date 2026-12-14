@@ -1,7 +1,7 @@
 package com.gbetton.ramonage.feature.appointments
 
-import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.network.ApiResult
+import com.gbetton.ramonage.core.network.isSessionExpired
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,7 +36,11 @@ internal class AvailabilityLoader(
 
                     // Without the settings, the roads are shown as distances, as on a new instance.
                     is ApiResult.Failure ->
-                        it.copy(travel = Travel.DISTANCE, sessionExpired = it.sessionExpired || travel.expired)
+                        it.copy(
+                            travel = Travel.DISTANCE,
+                            sessionExpired =
+                            it.sessionExpired || travel.error.isSessionExpired,
+                        )
                 }
             }
         }
@@ -54,7 +58,11 @@ internal class AvailabilityLoader(
                     is ApiResult.Success -> it.copy(months = it.months + (month to result.value))
 
                     is ApiResult.Failure ->
-                        it.copy(monthError = result.error, sessionExpired = it.sessionExpired || result.expired)
+                        it.copy(
+                            monthError = result.error,
+                            sessionExpired =
+                            it.sessionExpired || result.error.isSessionExpired,
+                        )
                 }
             }
             askRoads()
@@ -92,7 +100,7 @@ internal class AvailabilityLoader(
         state.update {
             when (result) {
                 is ApiResult.Success -> it.copy(roads = it.roads + result.value)
-                is ApiResult.Failure -> it.copy(sessionExpired = it.sessionExpired || result.expired)
+                is ApiResult.Failure -> it.copy(sessionExpired = it.sessionExpired || result.error.isSessionExpired)
             }
         }
     }
@@ -136,13 +144,3 @@ private fun AppointmentFormUiState.calendarCustomers(today: LocalDate): List<Str
 /** The customers of the day chosen. */
 private fun AppointmentFormUiState.dayCustomers(): List<String> =
     values?.date?.let(::day)?.appointments.orEmpty().map { it.customer.id }
-
-/** The HTTP status of a failure, if the back end answered. */
-internal val ApiError.httpCode: Int?
-    get() = (this as? ApiError.Http)?.code
-
-/** Whether the back end no longer knows the session. */
-internal val ApiResult.Failure.expired: Boolean
-    get() = error.httpCode == UNAUTHORIZED
-
-private const val UNAUTHORIZED = 401

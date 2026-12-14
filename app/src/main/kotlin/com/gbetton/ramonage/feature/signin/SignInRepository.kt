@@ -10,6 +10,7 @@ import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.network.ApiResult
 import com.gbetton.ramonage.core.network.XsrfInterceptor
 import com.gbetton.ramonage.core.network.apiCall
+import com.gbetton.ramonage.core.network.isSessionExpired
 import com.gbetton.ramonage.core.network.map
 import com.gbetton.ramonage.core.session.SessionCookieJar
 import kotlinx.coroutines.CoroutineDispatcher
@@ -69,7 +70,7 @@ class SignInRepository(
             is ApiResult.Success -> SessionCheck.SignedIn(SignedInAdmin(result.value.email, result.value.name))
 
             is ApiResult.Failure -> {
-                if ((result.error as? ApiError.Http)?.code == UNAUTHORIZED) cookies.clear()
+                if (result.error.isSessionExpired) cookies.clear()
                 SessionCheck.SignedOut
             }
         }
@@ -102,7 +103,6 @@ class SignInRepository(
     suspend fun forgetSession() = withContext(ioDispatcher) { cookies.clear() }
 
     private companion object {
-        const val UNAUTHORIZED = 401
         const val FORBIDDEN = 403
         const val NOT_ADMIN = "not_admin"
     }
