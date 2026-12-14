@@ -73,7 +73,7 @@ fun AppointmentsContent(
             date = dateOf(pager.currentPage),
             today = today,
             onShow = show,
-            onNew = actions.onNew,
+            actions = actions,
         )
         HorizontalPager(state = pager, modifier = Modifier.weight(1f), key = { it }) { page ->
             val date = dateOf(page)
@@ -91,21 +91,22 @@ fun AppointmentsContent(
 
 /**
  * What the agenda asks of the app: load a day again, open the details of the customer of this id, open the form of
- * an appointment of a day, open the form of a new appointment on a day.
+ * an appointment of a day, open the form of a new appointment on a day; the button of the route of a day.
  */
 class AppointmentsActions(
     val onLoad: (LocalDate) -> Unit,
     val onOpenCustomer: (String) -> Unit,
     val onEdit: (Appointment, LocalDate) -> Unit,
     val onNew: (LocalDate) -> Unit = {},
+    val routeButton: @Composable (LocalDate) -> Unit = {},
 )
 
 /**
- * The day shown, and the button to add an appointment on it; a way back to today from any other day. The days change
- * by swiping, without arrows: the header leaves the whole room to the day's name.
+ * The day shown, the button of its route and the button to add an appointment on it; a way back to today from any
+ * other day. The days change by swiping, without arrows: the header leaves the whole room to the day's name.
  */
 @Composable
-private fun DayHeader(date: LocalDate, today: LocalDate, onShow: (Int) -> Unit, onNew: (LocalDate) -> Unit) {
+private fun DayHeader(date: LocalDate, today: LocalDate, onShow: (Int) -> Unit, actions: AppointmentsActions) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -128,8 +129,9 @@ private fun DayHeader(date: LocalDate, today: LocalDate, onShow: (Int) -> Unit, 
                 )
             }
         }
+        actions.routeButton(date)
         FilledIconButton(
-            onClick = { onNew(date) },
+            onClick = { actions.onNew(date) },
             modifier = Modifier.size(40.dp),
             colors = IconButtonDefaults.filledIconButtonColors(containerColor = EmberBright, contentColor = Soot),
         ) {

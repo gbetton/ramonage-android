@@ -3,6 +3,7 @@ package com.gbetton.ramonage.feature.appointments
 import android.app.Application
 import android.content.Intent
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
@@ -49,10 +50,21 @@ class AppointmentsScreenTest {
                     onLoad = { loads += it },
                     onOpenCustomer = { opened += it },
                     onEdit = { appointment, date -> edited += appointment.id to date },
+                    routeButton = { date -> Text("Itinéraire du $date") },
                 ),
                 messages = remember { SnackbarHostState() },
             )
         }
+    }
+
+    @Test
+    fun `shows the route button of the day shown`() {
+        show(emptyMap())
+        compose.onNodeWithText("Itinéraire du $monday").assertIsDisplayed()
+
+        compose.onRoot().performTouchInput { swipeLeft() }
+
+        compose.onNodeWithText("Itinéraire du ${monday.plusDays(1)}").assertIsDisplayed()
     }
 
     private fun showOne(appointment: Appointment) =

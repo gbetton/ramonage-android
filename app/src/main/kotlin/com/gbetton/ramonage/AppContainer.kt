@@ -7,6 +7,7 @@ import com.gbetton.ramonage.api.CustomersApi
 import com.gbetton.ramonage.api.DistancesApi
 import com.gbetton.ramonage.api.InstanceApi
 import com.gbetton.ramonage.api.PlanningApi
+import com.gbetton.ramonage.api.RouteApi
 import com.gbetton.ramonage.api.SessionApi
 import com.gbetton.ramonage.api.SignInApi
 import com.gbetton.ramonage.api.SignOutApi
@@ -17,6 +18,7 @@ import com.gbetton.ramonage.feature.address.AddressesRepository
 import com.gbetton.ramonage.feature.appointments.AppointmentsApis
 import com.gbetton.ramonage.feature.appointments.AppointmentsRepository
 import com.gbetton.ramonage.feature.customers.CustomersRepository
+import com.gbetton.ramonage.feature.route.DayRouteRepository
 import com.gbetton.ramonage.feature.signin.CredentialManagerGoogleAccounts
 import com.gbetton.ramonage.feature.signin.GoogleAccounts
 import com.gbetton.ramonage.feature.signin.SignInRepository
@@ -66,4 +68,6 @@ class AppContainer(
             ),
         )
     }
+
+    val dayRouteRepository: DayRouteRepository by lazy { DayRouteRepository(retrofit.create(RouteApi::class.java)) }
 }

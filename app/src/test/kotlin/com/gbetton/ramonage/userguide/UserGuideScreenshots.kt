@@ -48,6 +48,8 @@ import com.gbetton.ramonage.feature.customers.callbacks
 import com.gbetton.ramonage.feature.customers.customer
 import com.gbetton.ramonage.feature.home.HomeContent
 import com.gbetton.ramonage.feature.home.HomeScreens
+import com.gbetton.ramonage.feature.route.DayRouteButton
+import com.gbetton.ramonage.feature.route.DayRouteUiState
 import com.gbetton.ramonage.feature.signin.Instance
 import com.gbetton.ramonage.feature.signin.SessionState
 import com.gbetton.ramonage.feature.signin.SignInContent
@@ -121,6 +123,7 @@ class UserGuideScreenshots {
                                     onOpenCustomer = navigation.onOpenCustomer,
                                     onEdit = navigation.onEdit,
                                     onNew = navigation.onNew,
+                                    routeButton = { date -> DayRouteButton(date, DayRouteUiState()) {} },
                                 ),
                                 messages = messages,
                             )
