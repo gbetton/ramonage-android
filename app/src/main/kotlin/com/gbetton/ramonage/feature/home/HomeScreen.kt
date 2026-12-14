@@ -41,9 +41,7 @@ import com.gbetton.ramonage.core.ui.theme.Stone400
 import com.gbetton.ramonage.core.ui.theme.Stone50
 import com.gbetton.ramonage.feature.appointments.Appointment
 import com.gbetton.ramonage.feature.appointments.AppointmentFormResult
-import com.gbetton.ramonage.feature.appointments.AppointmentFormViewModel
-import com.gbetton.ramonage.feature.appointments.AppointmentsViewModel
-import com.gbetton.ramonage.feature.appointments.CustomerHistoryViewModel
+import com.gbetton.ramonage.feature.appointments.CustomerAppointmentsActions
 import com.gbetton.ramonage.feature.appointments.today
 import com.gbetton.ramonage.feature.customers.Customer
 import com.gbetton.ramonage.feature.customers.CustomerDetailActions
@@ -105,12 +103,14 @@ private enum class Tab(val route: NavKey, @StringRes val label: Int, @DrawableRe
  * @param appointmentForm the form of an appointment, or of a new one, which calls `onDone` once closed, with what was
  *   done if anything.
  * @param customerHistory the appointment history of the customer `id`, which goes back with `onBack`.
+ * @param customerAppointments the card of the appointments of the customer `id`, last of its details.
  */
 class HomeScreens(
     val customerForm: @Composable (id: String?, onDone: (Customer?) -> Unit) -> Unit,
     val appointments: @Composable (navigation: AgendaNavigation, messages: SnackbarHostState) -> Unit,
     val appointmentForm: @Composable (form: AppointmentFormRoute, onDone: (AppointmentFormResult?) -> Unit) -> Unit,
     val customerHistory: @Composable (id: String, onBack: () -> Unit) -> Unit,
+    val customerAppointments: @Composable (id: String, actions: CustomerAppointmentsActions) -> Unit,
 )
 
 /**
@@ -141,21 +141,12 @@ fun HomeScreen(
     }
     val form: CustomerFormViewModel = viewModel(factory = CustomerFormViewModel.Factory)
     val formState by form.uiState.collectAsStateWithLifecycle()
-    val appointments: AppointmentsViewModel = viewModel(factory = AppointmentsViewModel.Factory)
-    val appointmentsState by appointments.uiState.collectAsStateWithLifecycle()
-    val appointmentForm: AppointmentFormViewModel = viewModel(factory = AppointmentFormViewModel.Factory)
-    val appointmentFormState by appointmentForm.uiState.collectAsStateWithLifecycle()
-    val history: CustomerHistoryViewModel = viewModel(factory = CustomerHistoryViewModel.Factory)
-    val historyState by history.uiState.collectAsStateWithLifecycle()
-    val expired =
-        state.sessionExpired || formState.sessionExpired || appointmentsState.sessionExpired ||
-            appointmentFormState.sessionExpired || historyState.sessionExpired
+    val appointments = rememberAppointmentViewModels()
+    val expired = state.sessionExpired || formState.sessionExpired || appointments.sessionExpired()
     // What the next administrator must not see.
     val forget = {
         form.close()
-        appointmentForm.close()
         appointments.clear()
-        history.clear()
     }
     LaunchedEffect(expired) {
         if (expired) {
@@ -173,11 +164,12 @@ fun HomeScreen(
         },
         screens = HomeScreens(
             customerForm = { id, onDone -> CustomerForm(id, state, customers, form, onDone) },
-            appointments = { navigation, messages -> Agenda(appointments, navigation, messages) },
+            appointments = { navigation, messages -> Agenda(appointments.agenda, navigation, messages) },
             appointmentForm = { route, onDone ->
-                AppointmentFormEntry(route, state, AppointmentForms(appointments, appointmentForm), onDone)
+                AppointmentFormEntry(route, state, AppointmentForms(appointments.agenda, appointments.form), onDone)
             },
-            customerHistory = { id, onBack -> CustomerHistoryEntry(id, state, history, onBack) },
+            customerHistory = { id, onBack -> CustomerHistoryEntry(id, state, appointments.history, onBack) },
+            customerAppointments = { id, actions -> CustomerAppointmentsEntry(id, state, appointments.dates, actions) },
         ),
     )
 }
@@ -252,14 +244,7 @@ fun HomeContent(
                     CustomerDetailContent(
                         id = route.id,
                         state = customers,
-                        actions =
-                        CustomerDetailActions(
-                            onRefresh = callbacks::refresh,
-                            onBack = { backStack.goBack() },
-                            onEdit = { backStack.add(CustomerFormRoute(route.id)) },
-                            onNewAppointment = { backStack.add(AppointmentFormRoute(null, "${today()}", route.id)) },
-                            onHistory = { backStack.add(CustomerHistoryRoute(route.id)) },
-                        ),
+                        actions = backStack.detailActions(route.id, callbacks, screens),
                         messages = messages.host,
                     )
                 }
@@ -322,6 +307,25 @@ private fun EntryProviderScope<NavKey>.appointmentEntries(
         }
     }
 }
+
+/** The details of the customer [id] open its form, a new appointment and its appointments, over themselves. */
+private fun MutableList<NavKey>.detailActions(id: String, callbacks: CustomersCallbacks, screens: HomeScreens) =
+    CustomerDetailActions(
+        onRefresh = callbacks::refresh,
+        onBack = { goBack() },
+        onEdit = { add(CustomerFormRoute(id)) },
+        onNewAppointment = { add(AppointmentFormRoute(null, "${today()}", id)) },
+        // Its appointments card opens the form of the next one, or the history.
+        appointments = {
+            screens.customerAppointments(
+                id,
+                CustomerAppointmentsActions(
+                    onEdit = { add(AppointmentFormRoute(it.id, "${it.date}")) },
+                    onHistory = { add(CustomerHistoryRoute(id)) },
+                ),
+            )
+        },
+    )
 
 /** The list opens the details of a customer, or the form of a new one, over itself. */
 private fun MutableList<NavKey>.listActions() =

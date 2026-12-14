@@ -19,12 +19,16 @@ import com.gbetton.ramonage.api.model.InsertType
 import com.gbetton.ramonage.core.network.ApiResult
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.feature.address.AddressesRepository
+import com.gbetton.ramonage.feature.appointments.AppointmentDates
+import com.gbetton.ramonage.feature.appointments.AppointmentDatesUiState
 import com.gbetton.ramonage.feature.appointments.AppointmentFormScreen
 import com.gbetton.ramonage.feature.appointments.AppointmentFormViewModel
+import com.gbetton.ramonage.feature.appointments.AppointmentStart
 import com.gbetton.ramonage.feature.appointments.AppointmentsActions
 import com.gbetton.ramonage.feature.appointments.AppointmentsContent
 import com.gbetton.ramonage.feature.appointments.AppointmentsRepository
 import com.gbetton.ramonage.feature.appointments.AppointmentsUiState
+import com.gbetton.ramonage.feature.appointments.CustomerAppointmentsCard
 import com.gbetton.ramonage.feature.appointments.CustomerHistoryActions
 import com.gbetton.ramonage.feature.appointments.CustomerHistoryContent
 import com.gbetton.ramonage.feature.appointments.CustomerHistoryUiState
@@ -122,6 +126,7 @@ class UserGuideScreenshots {
                             )
                         },
                         customerHistory = { _, onBack -> SampleHistory(onBack) },
+                        customerAppointments = { _, actions -> CustomerAppointmentsCard(sampleDates, actions) },
                         appointmentForm = { route, onDone ->
                             val date = LocalDate.parse(route.date)
                             if (route.id == null) {
@@ -291,6 +296,17 @@ class UserGuideScreenshots {
                     appointment("10:00", "11:00").copy(notes = "Ramonage de l'insert, tubage vérifié."),
                 ),
                 DatedAppointment(LocalDate.of(2024, 12, 13), appointment("09:30", "10:30")),
+            )
+
+        /** The next and last appointments of Camille Durand, as in [sampleHistory]. */
+        val sampleDates =
+            AppointmentDatesUiState(
+                customerId = "1",
+                dates =
+                AppointmentDates(
+                    next = AppointmentStart("Durand-14:00", LocalDate.of(2026, 12, 17), 14 * 60),
+                    last = AppointmentStart("Durand-08:00", MONDAY, 8 * 60),
+                ),
             )
 
         /** The roads from Lucien Favre, in Sevrier: Annecy is near, Talloires and Rumilly are farther. */

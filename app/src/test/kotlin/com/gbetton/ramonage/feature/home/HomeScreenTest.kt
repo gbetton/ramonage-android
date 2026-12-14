@@ -17,7 +17,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
+import com.gbetton.ramonage.feature.appointments.AppointmentDates
+import com.gbetton.ramonage.feature.appointments.AppointmentDatesUiState
 import com.gbetton.ramonage.feature.appointments.AppointmentFormResult
+import com.gbetton.ramonage.feature.appointments.AppointmentStart
+import com.gbetton.ramonage.feature.appointments.CustomerAppointmentsCard
 import com.gbetton.ramonage.feature.appointments.appointment
 import com.gbetton.ramonage.feature.appointments.today
 import com.gbetton.ramonage.feature.customers.CustomersUiState
@@ -39,6 +43,15 @@ class HomeScreenTest {
 
     private var signOuts = 0
     private var refreshes = 0
+    private val appointmentDates =
+        AppointmentDatesUiState(
+            customerId = customer().id,
+            dates =
+            AppointmentDates(
+                next = AppointmentStart("next", MONDAY.plusDays(3), 14 * 60),
+                last = AppointmentStart("last", MONDAY, 8 * 60),
+            ),
+        )
 
     @Before
     fun setUp() = compose.setContent {
@@ -75,6 +88,7 @@ class HomeScreenTest {
                             TextButton(onClick = onBack) { Text("Revenir") }
                         }
                     },
+                    customerAppointments = { _, actions -> CustomerAppointmentsCard(appointmentDates, actions) },
                     appointmentForm = { form, onDone ->
                         val date = LocalDate.parse(form.date)
                         Column {
@@ -262,6 +276,18 @@ class HomeScreenTest {
 
         // Back where it was in the details.
         compose.onNodeWithText("Historique des rendez-vous").assertIsDisplayed()
+    }
+
+    @Test
+    fun `opens the form of the next appointment from the details, and confirms the change there`() {
+        compose.onNodeWithText("DURAND Camille").performClick()
+
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Historique des rendez-vous"))
+        compose.onNodeWithContentDescription("Modifier le rendez-vous du jeu. 17 déc. 2026 · 14:00").performClick()
+        compose.onNodeWithText("Formulaire next du 2026-12-17 pour ?").assertIsDisplayed()
+        compose.onNodeWithText("Enregistrer").performClick()
+
+        compose.onNodeWithText("Modifications enregistrées").assertIsDisplayed()
     }
 
     @Test

@@ -44,14 +44,26 @@ class AppointmentsRepositoryTest {
                     }
                     return when {
                         request.method == "POST" -> json(APPOINTMENT, if (changeCode == 200) 201 else changeCode)
+
                         url.encodedPath == "/api/appointments" -> json(appointments, appointmentsCode)
+
                         url.encodedPath == "/api/working-hours" -> json(HOURS)
+
                         url.encodedPath == "/api/absences" -> json(absences)
+
                         url.encodedPath == "/api/planning-settings" -> json("""{"travel":"$travel"}""")
+
                         url.encodedPath.endsWith("/appointments") -> json(appointments, appointmentsCode)
+
+                        url.encodedPath.endsWith("/appointment-dates") ->
+                            json("""{"next":{"id":"n","startsAt":"2026-12-17T13:00:00Z"}}""")
+
                         url.encodedPath.endsWith("/distances") -> json(distances(url.queryParameterValues("to")))
+
                         request.method == "PUT" -> json(APPOINTMENT, changeCode)
+
                         request.method == "DELETE" -> MockResponse.Builder().code(changeCode).build()
+
                         else -> json("{}", 404)
                     }
                 }
@@ -241,6 +253,17 @@ class AppointmentsRepositoryTest {
         assertEquals(listOf(LocalDate.of(2027, 1, 5), LocalDate.of(2026, 7, 1)), result.map { it.date })
         assertEquals(listOf(30, 9 * 60 + 30), result.map { it.appointment.start })
         assertEquals("Portail", result[1].appointment.notes)
+    }
+
+    @Test
+    fun `gives the next and last appointments of a customer, at their start in France`() = runTest {
+        val dates = (repository().appointmentDates("c1") as ApiResult.Success).value
+
+        assertEquals("GET /api/customers/c1/appointment-dates?", requests.single())
+        assertEquals(
+            AppointmentDates(next = AppointmentStart("n", LocalDate.of(2026, 12, 17), 14 * 60), last = null),
+            dates,
+        )
     }
 
     @Test

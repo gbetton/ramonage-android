@@ -21,6 +21,7 @@ import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import com.gbetton.ramonage.api.model.Absence as ApiAbsence
 import com.gbetton.ramonage.api.model.Appointment as ApiAppointment
+import com.gbetton.ramonage.api.model.AppointmentDate as ApiAppointmentDate
 import com.gbetton.ramonage.api.model.WorkingHours as ApiWorkingHours
 
 /** The APIs of the agenda, generated from the contract of the back end. */
@@ -116,6 +117,12 @@ class AppointmentsRepository(
             apiCall { apis.appointments.listCustomerAppointments(customerId) }.map { list -> list.map { it.toDated() } }
         }
 
+    /** The next and last appointments of the customer [customerId], each on its day and at its start in France. */
+    suspend fun appointmentDates(customerId: String): ApiResult<AppointmentDates> = withContext(ioDispatcher) {
+        apiCall { apis.appointments.getCustomerAppointmentDates(customerId) }
+            .map { AppointmentDates(next = it.next?.toStart(), last = it.last?.toStart()) }
+    }
+
     /** Deletes the appointment [id]: the back end answers without content. */
     suspend fun delete(id: String): ApiResult<Unit> = withContext(ioDispatcher) {
         apiCallWithoutContent { apis.appointments.deleteAppointment(id) }
@@ -200,6 +207,11 @@ class AppointmentsRepository(
                     notes = notes?.takeIf { it.isNotBlank() },
                 ),
             )
+        }
+
+        fun ApiAppointmentDate.toStart(): AppointmentStart {
+            val startsAt = OffsetDateTime.parse(startsAt).atZoneSameInstant(FRANCE)
+            return AppointmentStart(id, startsAt.toLocalDate(), startsAt.hour * MINUTES_PER_HOUR + startsAt.minute)
         }
 
         fun ApiWorkingHours.toWorkingHours() = WorkingHours(

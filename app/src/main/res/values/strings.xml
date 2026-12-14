@@ -95,6 +95,11 @@
 
     <!-- The appointment history of a customer, with the texts of ramonage-web. -->
     <string name="customer_history_open">Historique des rendez-vous</string>
+    <string name="customer_appointments">Rendez-vous</string>
+    <string name="customer_appointments_next">Prochain</string>
+    <string name="customer_appointments_last">Dernier</string>
+    <!-- "Modifier le rendez-vous du jeu. 17 déc. 2026 · 14:00" -->
+    <string name="customer_appointments_edit">Modifier le rendez-vous du %1$s</string>
     <string name="customer_history_title">Rendez-vous de %1$s</string>
     <string name="customer_history_title_without_name">Rendez-vous du client</string>
     <string name="customer_history_empty">Aucun rendez-vous pour ce client.</string>

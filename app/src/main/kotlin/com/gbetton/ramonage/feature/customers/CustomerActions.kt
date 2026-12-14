@@ -10,7 +10,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -47,14 +46,14 @@ class CustomerListActions(val onOpen: (String) -> Unit, val onAdd: () -> Unit)
 
 /**
  * What the details screen asks of the app: load the customers again, go back, change the customer, add an
- * appointment for it, open its appointment history.
+ * appointment for it, and the card of its appointments, last of its details.
  */
 class CustomerDetailActions(
     val onRefresh: () -> Unit,
     val onBack: () -> Unit,
     val onEdit: () -> Unit,
     val onNewAppointment: () -> Unit = {},
-    val onHistory: () -> Unit = {},
+    val appointments: @Composable () -> Unit = {},
 )
 
 /**
@@ -177,32 +176,4 @@ fun Context.tryStart(intent: Intent): Boolean = try {
     true
 } catch (_: ActivityNotFoundException) {
     false
-}
-
-/** *Historique des rendez-vous*, after the details: opens the appointment history of the customer. */
-@Composable
-internal fun HistoryButton(onHistory: () -> Unit) {
-    OutlinedButton(
-        onClick = onHistory,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        colors =
-        ButtonDefaults.outlinedButtonColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ),
-    ) {
-        Icon(
-            painterResource(R.drawable.ic_calendar),
-            contentDescription = null,
-            tint = EmberLight,
-            modifier = Modifier.size(18.dp),
-        )
-        Text(
-            text = stringResource(R.string.customer_history_open),
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(start = 8.dp),
-        )
-    }
 }

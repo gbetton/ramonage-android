@@ -1,0 +1,77 @@
+package com.gbetton.ramonage.feature.home
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gbetton.ramonage.feature.appointments.AppointmentDatesViewModel
+import com.gbetton.ramonage.feature.appointments.AppointmentFormViewModel
+import com.gbetton.ramonage.feature.appointments.AppointmentsViewModel
+import com.gbetton.ramonage.feature.appointments.CustomerAppointmentsActions
+import com.gbetton.ramonage.feature.appointments.CustomerAppointmentsCard
+import com.gbetton.ramonage.feature.appointments.CustomerHistoryViewModel
+import com.gbetton.ramonage.feature.customers.CustomersUiState
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+
+/** The view models of the appointments, kept for the activity: the agenda, the form, the history, the dates. */
+internal class AppointmentViewModels(
+    val agenda: AppointmentsViewModel,
+    val form: AppointmentFormViewModel,
+    val history: CustomerHistoryViewModel,
+    val dates: AppointmentDatesViewModel,
+) {
+    /** Forgets what they hold, at sign-out: the next administrator must not see it. */
+    fun clear() {
+        form.close()
+        agenda.clear()
+        history.clear()
+        dates.clear()
+    }
+}
+
+@Composable
+internal fun rememberAppointmentViewModels() = AppointmentViewModels(
+    agenda = viewModel(factory = AppointmentsViewModel.Factory),
+    form = viewModel(factory = AppointmentFormViewModel.Factory),
+    history = viewModel(factory = CustomerHistoryViewModel.Factory),
+    dates = viewModel(factory = AppointmentDatesViewModel.Factory),
+)
+
+/** Whether one of them was told by the back end that the session is no longer known. */
+@Composable
+internal fun AppointmentViewModels.sessionExpired(): Boolean {
+    val agendaState by agenda.uiState.collectAsStateWithLifecycle()
+    val formState by form.uiState.collectAsStateWithLifecycle()
+    val historyState by history.uiState.collectAsStateWithLifecycle()
+    val datesState by dates.uiState.collectAsStateWithLifecycle()
+    return agendaState.sessionExpired || formState.sessionExpired || historyState.sessionExpired ||
+        datesState.sessionExpired
+}
+
+/**
+ * The card of the appointments of the customer [id] on its details, loaded again each time they are shown or pulled
+ * down; the dates of another customer are never shown meanwhile.
+ */
+@Composable
+internal fun CustomerAppointmentsEntry(
+    id: String,
+    customers: CustomersUiState,
+    dates: AppointmentDatesViewModel,
+    actions: CustomerAppointmentsActions,
+) {
+    val loading by rememberUpdatedState(customers.loading)
+    LaunchedEffect(id) {
+        dates.load(id)
+        // Then on each new load of the customers, such as a pull down; not on one already running when shown.
+        snapshotFlow { loading }.drop(1).filter { it }.collect { dates.load(id) }
+    }
+    val state by dates.uiState.collectAsStateWithLifecycle()
+    CustomerAppointmentsCard(
+        state = if (state.customerId == id) state else state.copy(dates = null, error = null),
+        actions = actions,
+    )
+}
