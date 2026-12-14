@@ -48,7 +48,7 @@ class AppointmentFormViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun opened(): AppointmentFormViewModel {
-        val viewModel = AppointmentFormViewModel(repository) { monday }
+        val viewModel = AppointmentFormViewModel(repository) { monday.atTime(7, 0) }
         viewModel.open(monday, changed)
         return viewModel
     }
@@ -174,7 +174,7 @@ class AppointmentFormViewModelTest {
 
     @Test
     fun `opens a new appointment on a day, without proximity until a customer is chosen`() = runTest(dispatcher) {
-        val viewModel = AppointmentFormViewModel(repository) { monday }
+        val viewModel = AppointmentFormViewModel(repository) { monday.atTime(7, 0) }
         viewModel.open(monday)
         advanceUntilIdle()
 
@@ -190,7 +190,7 @@ class AppointmentFormViewModelTest {
 
     @Test
     fun `asks the roads from the customer chosen, and forgets those of the one before`() = runTest(dispatcher) {
-        val viewModel = AppointmentFormViewModel(repository) { monday }
+        val viewModel = AppointmentFormViewModel(repository) { monday.atTime(7, 0) }
         viewModel.open(monday)
         advanceUntilIdle()
 
@@ -211,7 +211,7 @@ class AppointmentFormViewModelTest {
 
     @Test
     fun `opens a new appointment for a customer, who cannot be changed`() = runTest(dispatcher) {
-        val viewModel = AppointmentFormViewModel(repository) { monday }
+        val viewModel = AppointmentFormViewModel(repository) { monday.atTime(7, 0) }
         viewModel.open(monday, customer = favre.customer)
         advanceUntilIdle()
 
@@ -226,7 +226,7 @@ class AppointmentFormViewModelTest {
 
     @Test
     fun `adds a new appointment once its customer and times are chosen`() = runTest(dispatcher) {
-        val viewModel = AppointmentFormViewModel(repository) { monday }
+        val viewModel = AppointmentFormViewModel(repository) { monday.atTime(7, 0) }
         viewModel.open(monday)
         advanceUntilIdle()
         coEvery { repository.create(any()) } returns ApiResult.Success(Unit)

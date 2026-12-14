@@ -177,6 +177,11 @@ private fun ColumnScope.FormFields(state: AppointmentFormUiState, inputs: FormIn
         }
         CustomerField(state, inputs.customers, viewModel)
         NearnessSlider(state, viewModel::changeNearness)
+        val suggestions by viewModel.nextSlots.collectAsStateWithLifecycle()
+        NextSlotsField(suggestions, state) { slot ->
+            state.values?.let { viewModel.change(it.copy(date = slot.date)) }
+            viewModel.chooseStart(slot.start)
+        }
         Field(stringResource(R.string.appointment_form_date)) {
             AvailabilityCalendar(state, inputs.today, viewModel::showMonth) { date ->
                 state.values?.let { viewModel.change(it.copy(date = date)) }
@@ -199,17 +204,7 @@ internal fun Field(label: String, content: @Composable () -> Unit) {
 
 @Composable
 private fun NearnessSlider(state: AppointmentFormUiState, onChange: (Int) -> Unit) {
-    val value =
-        stringResource(
-            if (state.travel ==
-                Travel.TIME
-            ) {
-                R.string.appointment_form_nearness_time
-            } else {
-                R.string.appointment_form_nearness_distance
-            },
-            state.nearness,
-        )
+    val value = nearnessText(state.travel, state.nearness)
     val slider =
         remember {
             SliderState(
