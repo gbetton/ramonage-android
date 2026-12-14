@@ -8,6 +8,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gbetton.ramonage.RamonageApplication
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.network.ApiResult
+import com.gbetton.ramonage.core.network.httpCode
+import com.gbetton.ramonage.core.network.isSessionExpired
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,14 +33,13 @@ data class CustomerHistoryUiState(
 ) {
     /** Whether the back end no longer knows the session: the administrator must sign in again. */
     val sessionExpired: Boolean
-        get() = error?.httpCode == UNAUTHORIZED
+        get() = error.isSessionExpired
 
     /** Whether the back end does not know the customer: deleted meanwhile, on the web. */
     val unknownCustomer: Boolean
         get() = error?.httpCode == NOT_FOUND
 
     private companion object {
-        const val UNAUTHORIZED = 401
         const val NOT_FOUND = 404
     }
 }

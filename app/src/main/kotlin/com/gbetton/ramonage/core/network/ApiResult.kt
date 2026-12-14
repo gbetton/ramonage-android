@@ -31,6 +31,16 @@ sealed interface ApiError {
     data object InvalidResponse : ApiError
 }
 
+/** The HTTP status of the failure, if the back end answered. */
+val ApiError.httpCode: Int?
+    get() = (this as? ApiError.Http)?.code
+
+/** Whether the back end no longer knows the session (401): the administrator must sign in again. */
+val ApiError?.isSessionExpired: Boolean
+    get() = this?.httpCode == UNAUTHORIZED
+
+private const val UNAUTHORIZED = 401
+
 inline fun <T, R> ApiResult<T>.map(transform: (T) -> R): ApiResult<R> = when (this) {
     is ApiResult.Success -> ApiResult.Success(transform(value))
     is ApiResult.Failure -> this

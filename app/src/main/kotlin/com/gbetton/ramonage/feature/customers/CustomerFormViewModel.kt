@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gbetton.ramonage.RamonageApplication
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.network.ApiResult
+import com.gbetton.ramonage.core.network.isSessionExpired
 import com.gbetton.ramonage.feature.address.AddressesRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -52,12 +53,11 @@ data class CustomerFormUiState(
 
     /** Whether the back end no longer knows the session. */
     val sessionExpired: Boolean
-        get() = (saveError as? ApiError.Http)?.code == UNAUTHORIZED
+        get() = saveError.isSessionExpired
 
     companion object {
         /** [opened] for the form of a new customer. */
         const val NEW_CUSTOMER = ""
-        private const val UNAUTHORIZED = 401
     }
 }
 
