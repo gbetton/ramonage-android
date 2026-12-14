@@ -11,10 +11,14 @@ import com.gbetton.ramonage.core.network.ApiResult
 import com.gbetton.ramonage.core.network.httpCode
 import com.gbetton.ramonage.core.network.isSessionExpired
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.YearMonth
 
 /**
@@ -53,6 +57,8 @@ enum class SaveError {
  * @param months the agenda of each month loaded, with the appointment changed in it.
  * @param travel how the roads are shown and compared, null until known.
  * @param roads the roads from the customer to the others asked so far.
+ * @param searchFrom when the form opened: the next free slots are looked for from then on.
+ * @param searchSettled the customers whose road was asked for the near slot: known, missing or failed.
  * @param roadsLoading whether roads are asked: the calendar then shows the availability without proximity.
  * @param deleted whether the appointment was deleted, rather than saved.
  * @param done whether the appointment was saved or deleted: the form then closes.
@@ -73,6 +79,8 @@ data class AppointmentFormUiState(
     val travel: Travel? = null,
     val roads: Map<String, Road> = emptyMap(),
     val roadsLoading: Boolean = false,
+    val searchFrom: LocalDateTime? = null,
+    val searchSettled: Set<String> = emptySet(),
     val saving: Boolean = false,
     val saveError: SaveError? = null,
     val confirmingDelete: Boolean = false,
@@ -116,6 +124,12 @@ data class AppointmentFormUiState(
             return if (roadsLoading) null else isNear(customer, roads, travel, nearness)
         }
 
+    /** What the next free slots depend on, once the form is open. */
+    val searchInputs: SearchInputs?
+        get() = searchFrom?.let {
+            SearchInputs(it, appointment, date, months, values?.customer?.id, travel, nearness, roads, searchSettled)
+        }
+
     companion object {
         const val DEFAULT_NEARNESS = 10
         const val MIN_NEARNESS = 10
@@ -124,11 +138,18 @@ data class AppointmentFormUiState(
 }
 
 /** Fills the form of an appointment, and adds, saves or deletes it through the back end. */
-class AppointmentFormViewModel(private val repository: AppointmentsRepository, today: () -> LocalDate = ::today) :
-    ViewModel() {
+class AppointmentFormViewModel(
+    private val repository: AppointmentsRepository,
+    private val now: () -> LocalDateTime = { LocalDateTime.now(FRANCE) },
+) : ViewModel() {
     private val state = MutableStateFlow(AppointmentFormUiState())
     val uiState: StateFlow<AppointmentFormUiState> = state.asStateFlow()
-    private val loader = AvailabilityLoader(repository, state, viewModelScope, today)
+    private val suggestions = NextSlotsMemo()
+    private val loader = AvailabilityLoader(repository, state, viewModelScope, suggestions) { now().toLocalDate() }
+
+    /** The two suggestions of the form, looked for again only when what they depend on changes. */
+    val nextSlots: StateFlow<NextSlots?> =
+        state.map { suggestions.of(it.searchInputs)?.slots }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /**
      * Opens the form of [appointment] of the day [date], or of a new appointment on that day, for [customer] if given.
@@ -149,6 +170,7 @@ class AppointmentFormViewModel(private val repository: AppointmentsRepository, t
                 customerFixed = initial.customer != null,
                 initial = initial,
                 month = YearMonth.from(date),
+                searchFrom = now(),
             )
         loader.start(date)
     }
@@ -158,7 +180,11 @@ class AppointmentFormViewModel(private val repository: AppointmentsRepository, t
         loader.loadMonth(month)
     }
 
-    fun changeNearness(nearness: Int) = state.update { it.copy(nearness = nearness) }
+    /** Up to how many kilometers or minutes another appointment is near: the near slot may need more roads. */
+    fun changeNearness(nearness: Int) {
+        state.update { it.copy(nearness = nearness) }
+        loader.askSearchRoads()
+    }
 
     /** Sets the start, from the menu or the day's slots, and moves the end with it unless it was chosen. */
     fun chooseStart(start: Int) = state.update { current ->
@@ -170,7 +196,7 @@ class AppointmentFormViewModel(private val repository: AppointmentsRepository, t
 
     /**
      * The customer, the day, the end or the notes chosen, the notes kept to [MAX_NOTES_LENGTH] characters. Another day
-     * loads its month; another customer asks the roads from it.
+     * loads its month, which the calendar shows, as for a suggested slot; another customer asks the roads from it.
      */
     fun change(values: AppointmentFormValues) {
         val before = state.value.values
@@ -178,6 +204,7 @@ class AppointmentFormViewModel(private val repository: AppointmentsRepository, t
             it.copy(
                 values = values.copy(notes = values.notes.take(MAX_NOTES_LENGTH)),
                 endChosen = it.endChosen || values.end != before?.end,
+                month = if (values.date != before?.date) YearMonth.from(values.date) else it.month,
             )
         }
         if (values.customer != before?.customer) loader.changeCustomer()

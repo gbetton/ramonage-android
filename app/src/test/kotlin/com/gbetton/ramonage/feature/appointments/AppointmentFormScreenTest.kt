@@ -42,7 +42,7 @@ class AppointmentFormScreenTest {
             ApiResult.Success(PeriodSchedule(workingHours, mapOf(monday to listOf(changed, favre)), emptyMap()))
         coEvery { repository.roads(any(), any()) } returns
             ApiResult.Success(mapOf(favre.customer.id to Road(4_200, 300)))
-        val viewModel = AppointmentFormViewModel(repository) { monday }
+        val viewModel = AppointmentFormViewModel(repository) { monday.atTime(7, 0) }
         viewModel.open(monday, changed)
         compose.setContent {
             RamonageTheme {
@@ -55,11 +55,22 @@ class AppointmentFormScreenTest {
     }
 
     @Test
+    fun `suggests the next slots, and fills in the day and the times of the one tapped`() {
+        compose.onNodeWithText("Prochains créneaux").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Le plus tôt à moins de 10 km").performScrollTo().assertIsDisplayed()
+
+        compose.onNodeWithText("Le plus tôt").performScrollTo().performClick()
+
+        compose.onNodeWithTag("start").performScrollTo().assertTextEquals("Début *", "08:00")
+        compose.onNodeWithTag("end").performScrollTo().assertTextEquals("Fin *", "09:00")
+    }
+
+    @Test
     fun `shows the customer, the nearness, the calendar and the day's slots with the roads`() {
         compose.onNodeWithText("Modifier le rendez-vous").assertIsDisplayed()
         compose.onNodeWithText("DURAND Camille – Annecy").assertIsDisplayed()
         compose.onNodeWithText("10 km").assertIsDisplayed()
-        compose.onNodeWithText("Décembre 2026").assertIsDisplayed()
+        compose.onNodeWithText("Décembre 2026").performScrollTo().assertIsDisplayed()
         compose
             .onNodeWithContentDescription(
                 "lundi 14 décembre 2026 : matin avec un créneau proche, après-midi avec un créneau proche",

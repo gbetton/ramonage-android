@@ -19,14 +19,16 @@ internal class AvailabilityLoader(
     private val repository: AppointmentsRepository,
     private val state: MutableStateFlow<AppointmentFormUiState>,
     private val scope: CoroutineScope,
+    private val suggestions: NextSlotsMemo,
     private val today: () -> LocalDate,
 ) {
     private val jobs = mutableListOf<Job>()
     private val roadJobs = mutableListOf<Job>()
+    private var searchJob: Job? = null
     private val asked = mutableSetOf<String>()
     private var pendingRoads = 0
 
-    /** Loads the settings and the month of the day [date]. */
+    /** Loads the settings, the month of the day [date] and those searched for the next free slots. */
     fun start(date: LocalDate) {
         launch {
             val travel = repository.travel()
@@ -43,8 +45,14 @@ internal class AvailabilityLoader(
                         )
                 }
             }
+            askSearchRoads()
         }
-        loadMonth(YearMonth.from(date))
+        // The month of the day, then those of the next free slots, each asked once.
+        (
+            listOf(
+                YearMonth.from(date),
+            ) + state.value.searchInputs?.search()?.months.orEmpty()
+            ).distinct().forEach(::loadMonth)
     }
 
     /** Loads [month] unless it already is, then the roads it needs. */
@@ -66,6 +74,7 @@ internal class AvailabilityLoader(
                 }
             }
             askRoads()
+            askSearchRoads()
         }
     }
 
@@ -89,6 +98,7 @@ internal class AvailabilityLoader(
             listOf(day, calendar).filter { it.isNotEmpty() }.forEach { others -> addRoads(customer, others) }
             pendingRoads--
             state.update { it.copy(roadsLoading = pendingRoads > 0) }
+            askSearchRoads()
         }
     }
 
@@ -99,20 +109,77 @@ internal class AvailabilityLoader(
         if (result is ApiResult.Failure) asked -= others.toSet()
         state.update {
             when (result) {
-                is ApiResult.Success -> it.copy(roads = it.roads + result.value)
+                // Settled for the near slot too, even when missing: not near, as in the calendar.
+                is ApiResult.Success -> it.copy(
+                    roads = it.roads + result.value,
+                    searchSettled =
+                    it.searchSettled + others,
+                )
+
                 is ApiResult.Failure -> it.copy(sessionExpired = it.sessionExpired || result.error.isSessionExpired)
             }
         }
+    }
+
+    /**
+     * Asks the next roads the near slot needs, [SEARCH_ROADS] at a time in the order of the free slots, as on the web:
+     * once they are settled, the next ones if an earlier slot may still be near. Nothing more once the near slot is
+     * known, which is shown at once though later roads are not known.
+     */
+    fun askSearchRoads() {
+        val customer = state.value.values?.customer?.id
+        // One batch at a time: the next one is asked once this one is settled.
+        val next = if (searchJob?.isActive == true) emptyList() else nextSearchRoads()
+        if (customer == null || next.isEmpty()) return
+        asked += next
+        searchJob = scope.launch {
+            val result = repository.roads(customer, next)
+            // The calendar asks a failed road again, with its next ones.
+            if (result is ApiResult.Failure) asked -= next.toSet()
+            // A road missing or failed is settled: that customer is not near, as in the calendar.
+            state.update {
+                when (result) {
+                    is ApiResult.Success -> it.copy(
+                        roads = it.roads + result.value,
+                        searchSettled =
+                        it.searchSettled + next,
+                    )
+
+                    is ApiResult.Failure ->
+                        it.copy(
+                            searchSettled = it.searchSettled + next,
+                            sessionExpired = it.sessionExpired || result.error.isSessionExpired,
+                        )
+                }
+            }
+            searchJob = null
+            askSearchRoads()
+        }
+    }
+
+    /** The next roads the near slot needs, while an earlier slot may still be near; none once it is known. */
+    private fun nextSearchRoads(): List<String> {
+        val current = state.value
+        val customer = current.values?.customer?.id
+        val result = suggestions.of(current.searchInputs)
+        if (customer == null || result == null || !result.nearUnknown) return emptyList()
+        return result.search.customersBesideSlots()
+            // Those the calendar asks meanwhile are not asked twice: the search goes on once the calendar has them.
+            .filter { it != customer && it !in asked && it !in current.searchSettled }
+            .take(SEARCH_ROADS)
     }
 
     /** Forgets the roads of the customer before, and asks those from the customer chosen, if any. */
     fun changeCustomer() {
         roadJobs.forEach { it.cancel() }
         roadJobs.clear()
+        searchJob?.cancel()
+        searchJob = null
         asked.clear()
         pendingRoads = 0
-        state.update { it.copy(roads = emptyMap(), roadsLoading = false) }
+        state.update { it.copy(roads = emptyMap(), roadsLoading = false, searchSettled = emptySet()) }
         askRoads()
+        askSearchRoads()
     }
 
     fun launch(block: suspend () -> Unit) {
@@ -122,13 +189,20 @@ internal class AvailabilityLoader(
 
     /** Drops what still runs, and forgets the roads asked: the next form asks its own. */
     fun cancel() {
-        (jobs + roadJobs).forEach { it.cancel() }
+        (jobs + roadJobs + listOfNotNull(searchJob)).forEach { it.cancel() }
+        searchJob = null
         jobs.clear()
         roadJobs.clear()
         asked.clear()
         pendingRoads = 0
     }
 }
+
+/**
+ * How many roads the near slot asks at a time: about 2 seconds for the routing service when none is known yet, so
+ * that a near slot early in the coming days shows at once.
+ */
+private const val SEARCH_ROADS = 10
 
 /** The customers beside the free slots of the days of the month shown, from [today] on, but Sundays. */
 private fun AppointmentFormUiState.calendarCustomers(today: LocalDate): List<String> {

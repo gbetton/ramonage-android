@@ -83,7 +83,11 @@ nothing opens.
 
 Tapping an appointment elsewhere than on its icons opens **Modifier le rendez-vous**, on the whole screen, as the
 web app's form: the customer, which does not change, then **Proche jusqu'à**, from 10 to 60 km (or minutes, when the
-planning settings of the web app show driving times). The calendar of the month has two bars under each day to come,
+planning settings of the web app show driving times). **Prochains créneaux** suggests, as the web does, the earliest
+free half hour from now on, in orange, and the earliest near another appointment within that limit, in green, over
+the next 3 months, out of the absences and of the appointment's own slot: tapping one sets its day and its start, and
+the end an hour later; nothing is saved. Until it is known, or without a slot, it says so in gray: *Recherche…*,
+*Choisissez d'abord un client*, *Aucun créneau libre d'ici le…*. The calendar of the month has two bars under each day to come,
 for its morning and its afternoon: green when a free slot is near another appointment, within that limit, or when
 the half-day is empty; orange when its free slots are all far; a day with a near slot is circled in green, a full day
 in gray. Sundays cannot be chosen. Under it, the day chosen is drawn as in the agenda, with the time of each half hour on the
@@ -95,7 +99,7 @@ and confirms what was done. Closing the form after a change asks for a confirmat
 
 | Calendar and day | Times and notes |
 | --- | --- |
-| <img src="docs/images/appointment-edit.png" alt="Form of an appointment with the nearness, the calendar of the month and the day's slots" width="270"> | <img src="docs/images/appointment-edit-times.png" alt="Day's slots with a far slot and an absence, the start, the end and the notes" width="270"> |
+| <img src="docs/images/appointment-edit.png" alt="Form of an appointment with the nearness, the next slots, the calendar of the month and the day's slots" width="270"> | <img src="docs/images/appointment-edit-times.png" alt="Day's slots with a far slot and an absence, the start, the end and the notes" width="270"> |
 
 **Nouveau rendez-vous** is the same form, without **Supprimer**. From the agenda, **Client \*** searches the customer
 as you type, by name, phone, e-mail or address, and suggests up to 8 of them just below; ✕ clears the customer chosen
@@ -203,6 +207,11 @@ Details:
   `PUT /api/appointments/{id}` saves a change, with the start in France; the back end refuses an overlap (409
   Conflict). The customer of a new appointment is searched among the customers already loaded, as the list does. `DELETE /api/appointments/{id}` answers without content (204). The
   form lives in an activity-scoped `ViewModel`, so a rotation keeps what was chosen.
+- **Next slots:** `feature/appointments/SlotSearch.kt` ports the web's `slotSearch.ts`: the free half hours from
+  the moment the form opens, over today and the next 3 months but Sundays, out of the absences and of the slot of the
+  appointment changed, from the same months of the agenda as the calendar, loaded when the form opens. The near one
+  follows the rules of the calendar; its roads are asked 10 at a time, in the order of the free slots, until every
+  free slot before one near is known to be far, and a road missing or failed is not near, as on the web.
 - **Icons:** [Lucide](https://lucide.dev) icons redrawn as vector drawables, under the ISC license: see
   [`third_party/icons/`](third_party/icons/).
 - **Fonts:** variable fonts from [google/fonts](https://github.com/google/fonts), reduced to the Latin characters

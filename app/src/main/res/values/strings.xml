@@ -126,6 +126,13 @@
     <string name="appointment_form_nearness">Proche jusqu\'à</string>
     <string name="appointment_form_nearness_distance">%1$d km</string>
     <string name="appointment_form_nearness_time">%1$d min</string>
+    <string name="appointment_form_next_slots">Prochains créneaux</string>
+    <string name="appointment_form_next_earliest">Le plus tôt</string>
+    <string name="appointment_form_next_near">Le plus tôt à moins de %1$s</string>
+    <string name="appointment_form_next_none">Aucun créneau libre d\'ici le %1$s</string>
+    <string name="appointment_form_next_none_near">Aucun créneau proche d\'ici le %1$s</string>
+    <string name="appointment_form_next_searching">Recherche…</string>
+    <string name="appointment_form_next_no_customer">Choisissez d\'abord un client</string>
     <string name="appointment_form_date">Date *</string>
     <string name="appointment_form_start">Début *</string>
     <string name="appointment_form_end">Fin *</string>

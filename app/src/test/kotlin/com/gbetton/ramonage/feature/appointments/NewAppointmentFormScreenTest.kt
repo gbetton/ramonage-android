@@ -1,5 +1,7 @@
 package com.gbetton.ramonage.feature.appointments
 
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -33,7 +35,7 @@ class NewAppointmentFormScreenTest {
     private val elise =
         customer().copy(id = "e", firstName = "Élise", lastName = "Martin", phone = "06 98 76 54 32", email = null)
     private val repository = mockk<AppointmentsRepository>()
-    private val viewModel = AppointmentFormViewModel(repository) { monday }
+    private val viewModel = AppointmentFormViewModel(repository) { monday.atTime(7, 0) }
     private val results = mutableListOf<AppointmentFormResult?>()
 
     @Before
@@ -58,6 +60,14 @@ class NewAppointmentFormScreenTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun `suggests the earliest slot, and the near one only once a customer is chosen`() {
+        show()
+
+        compose.onNodeWithText("Lun. 14 déc. · 08:00").performScrollTo().assertHasClickAction()
+        compose.onNodeWithText("Choisissez d'abord un client").performScrollTo().assertHasNoClickAction()
     }
 
     @Test

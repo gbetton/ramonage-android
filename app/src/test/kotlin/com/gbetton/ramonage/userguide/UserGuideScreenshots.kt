@@ -83,7 +83,7 @@ class UserGuideScreenshots {
     private val addresses = mockk<AddressesRepository>()
     private val form = CustomerFormViewModel(customersRepository, addresses)
     private val appointmentsRepository = mockk<AppointmentsRepository>()
-    private val appointmentForm = AppointmentFormViewModel(appointmentsRepository) { MONDAY }
+    private val appointmentForm = AppointmentFormViewModel(appointmentsRepository) { MONDAY.atTime(7, 0) }
 
     private fun capture(name: String) {
         // Once the ripples and other animations have ended.
