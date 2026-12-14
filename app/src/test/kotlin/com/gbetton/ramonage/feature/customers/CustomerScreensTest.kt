@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -18,17 +19,21 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gbetton.ramonage.api.model.HeatingSystemType
 import com.gbetton.ramonage.api.model.InsertType
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
+import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
 class CustomerScreensTest {
@@ -64,6 +69,28 @@ class CustomerScreensTest {
                 messages = SnackbarHostState(),
             )
         }
+    }
+
+    @Test
+    // The real fonts and the width of a phone: the legacy graphics of Robolectric do not measure text as a device does.
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = RobolectricDeviceQualifiers.Pixel7)
+    fun `shows the whole search placeholder on one line`() {
+        showList(CustomersUiState(customers = listOf(camille)))
+
+        val layouts = mutableListOf<TextLayoutResult>()
+        val measured =
+            compose
+                .onNodeWithText("Rechercher un nom, un téléphone, une ville", useUnmergedTree = true)
+                .fetchSemanticsNode()
+                .config[SemanticsActions.GetTextLayoutResult]
+                .action
+                ?.invoke(layouts)
+
+        assertEquals(true, measured)
+        assertEquals(1, layouts.single().lineCount)
+        // Whole: no room is kept for the clear button before anything is typed.
+        assertEquals(false, layouts.single().isLineEllipsized(0))
     }
 
     private fun showDetails(id: String, state: CustomersUiState) = compose.setContent {

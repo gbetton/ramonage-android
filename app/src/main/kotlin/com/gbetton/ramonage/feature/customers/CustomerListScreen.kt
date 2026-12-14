@@ -49,6 +49,7 @@ import com.gbetton.ramonage.api.model.HeatingSystemType
 import com.gbetton.ramonage.api.model.InsertType
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.ui.AlertCard
+import com.gbetton.ramonage.core.ui.SearchPlaceholder
 import com.gbetton.ramonage.core.ui.theme.EmberBright
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.core.ui.theme.Soot
@@ -142,13 +143,15 @@ private fun SearchField(search: String, onSearchChange: (String) -> Unit, modifi
         onValueChange = onSearchChange,
         modifier = modifier.fillMaxWidth(),
         textStyle = MaterialTheme.typography.bodyLarge,
-        placeholder = {
-            Text(text = stringResource(R.string.customers_search_placeholder), color = Stone400)
-        },
+        placeholder = { SearchPlaceholder(stringResource(R.string.customers_search_placeholder)) },
         // Decorative: the placeholder says what the field is for.
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null, tint = Stone400) },
-        trailingIcon = {
-            if (search.isNotEmpty()) {
+        // Only once something is typed: an empty slot would still take its room from the placeholder.
+        trailingIcon =
+        if (search.isEmpty()) {
+            null
+        } else {
+            {
                 IconButton(onClick = { onSearchChange("") }) {
                     Icon(
                         painter = painterResource(R.drawable.ic_close),
