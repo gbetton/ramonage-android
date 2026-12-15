@@ -132,7 +132,7 @@ introduces it. For any decision not recorded here, propose options with their tr
 | Architecture | By feature: a screen (Compose), its `ViewModel` exposing a `StateFlow` of UI states, a repository calling the API off the main thread | The usual Android architecture, small enough for one module |
 | Navigation | Navigation 3 (`androidx.navigation3`): the back stack is a list of `@Serializable` routes (`feature/home/HomeScreen.kt`), shown by `NavDisplay` under a fixed bottom bar | The navigation library made for Compose: a plain list, easy to test, kept across process death |
 | Dependency injection | By hand: `AppContainer`, created by `RamonageApplication`, gives the repositories to the `ViewModel` factories | No library to learn for a small app; Hilt can replace it if it grows |
-| Back end URL | Per build type, from the `ramonage.backendUrl.<buildType>` setting (`local.properties`, `-P` or `~/.gradle/gradle.properties`), into `BuildConfig.BACKEND_URL`; debug builds default to `http://localhost:8080/`, forwarded to the computer by `adb reverse` | Configured without changing code; no local address committed; the same setup for the emulator and a USB device, without the local network permission of Android 17; a release build must name its back end |
+| Back end URL | Per build type, from the `ramonage.backendUrl.<buildType>` setting (`local.properties`, `-P` or `~/.gradle/gradle.properties`), into `BuildConfig.BACKEND_URL`; debug builds default to `http://localhost:8080/`, forwarded to the computer by `adb reverse`; the `staging` build type, a debug build named "Ramonage test", defaults to the test instance (`https://ramonage-betton-test.web.app/`) | Configured without changing code; no local address committed; the same setup for the emulator and a USB device, without the local network permission of Android 17; the local and test apps installed side by side, each named after its instance; a release build must name its back end |
 | Sign-in | Credential Manager's "Sign in with Google" (`androidx.credentials`, `googleid`) gives a Google ID token, addressed to the back end's OAuth client (`ramonage.googleClientId`, as `serverClientId`); `POST /api/sign-in/google` checks it and opens the same session as the web sign-in | The account picker of the device; the back end applies the rules of the web sign-in; no password or token kept by the app |
 | Session | The back end's cookies (session and `XSRF-TOKEN`) kept by an OkHttp `CookieJar`, encrypted with AES-GCM under a key of the Android Keystore, in a file of `noBackupFilesDir`; the `XSRF-TOKEN` sent back in `X-XSRF-TOKEN` | The administrator stays signed in across launches while the back end keeps the session; the key never leaves the device; no library, as the back end encrypts with the JDK's AES/GCM |
 | Theme | The "Suie et braise" style of ramonage-web (its design tokens in `core/ui/theme/Color.kt`), dark like its sign-in screen; its fonts, Space Grotesk and Inter, bundled in `res/font` | The same look as the web app, without any request to Google Fonts |
@@ -282,6 +282,14 @@ ramonage.backendUrl.debug=http://localhost:9090/
 Debug builds allow plain HTTP, for the local back end; release builds only allow HTTPS. A release build has no
 default back end: it fails unless `ramonage.backendUrl.release` is set.
 
+The `staging` build type is a debug build of the test instance, at `https://ramonage-betton-test.web.app/` (its
+front end forwards `api/` to its back end), in HTTPS only; `ramonage.backendUrl.staging` changes it. It is named
+"Ramonage test", with the application id `com.gbetton.ramonage.staging`, next to "Ramonage local":
+
+```sh
+./gradlew :app:installStaging
+```
+
 ### Google sign-in
 
 The app signs in with the OAuth client of the back end's instance, the one of its `GOOGLE_CLIENT_ID`. Set its client
@@ -289,11 +297,13 @@ ID in `local.properties`; without it, the app builds and its sign-in says that i
 
 ```properties
 # local.properties
-ramonage.googleClientId=<client ID of the back end>.apps.googleusercontent.com
+ramonage.googleClientId=<client ID of the local back end>.apps.googleusercontent.com
+ramonage.googleClientId.staging=<client ID of the test instance>.apps.googleusercontent.com
 ```
 
 In the same Google Cloud project, Google also needs an OAuth client of type "Android" for each package name and
-signing certificate: `com.gbetton.ramonage.debug` with the SHA-1 fingerprint of the debug keystore, given by:
+signing certificate: `com.gbetton.ramonage.debug`, and `com.gbetton.ramonage.staging` in the test instance's
+project, with the SHA-1 fingerprint of the debug keystore, given by:
 
 ```sh
 keytool -J-Duser.language=en -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android | grep SHA1
@@ -312,8 +322,9 @@ if the account picker had been closed, and the app shows no error. The log tells
 ./gradlew :app:installDebug     # installs it on the running emulator or connected device
 ```
 
-Or open the folder in Android Studio and run the `app` configuration. The debug app is named "Ramonage" and has the
-application id `com.gbetton.ramonage.debug`, so it can live next to a release build.
+Or open the folder in Android Studio and run the `app` configuration. The debug app is named "Ramonage local" and has
+the application id `com.gbetton.ramonage.debug`, so it can live next to the test app ("Ramonage test",
+`./gradlew :app:installStaging`) and a release build.
 
 ### Tests and checks
 

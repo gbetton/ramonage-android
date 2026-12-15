@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
+    <!-- The name under the icon: tells this app, which reaches the test instance, from the others installed. -->
+    <string name="app_name">Ramonage test</string>
+</resources>

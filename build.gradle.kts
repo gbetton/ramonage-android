@@ -68,7 +68,7 @@ tasks.withType<Detekt>().configureEach {
 // Every check of the app, as run before each commit (scripts/check.sh) and in CI.
 tasks.register("checkAll") {
     group = "verification"
-    description = "Checks formatting, static analysis, lint, tests, coverage and the debug build."
+    description = "Checks formatting, static analysis, lint, tests, coverage and the debug and staging builds."
     dependsOn(
         "spotlessCheck",
         "detekt",
@@ -76,5 +76,6 @@ tasks.register("checkAll") {
         ":app:testDebugUnitTest",
         ":app:koverVerifyDebug",
         ":app:assembleDebug",
+        ":app:assembleStaging",
     )
 }
