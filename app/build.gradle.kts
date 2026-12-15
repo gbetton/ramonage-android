@@ -43,6 +43,12 @@ val debugBackendUrl = backendUrl("debug") ?: "http://localhost:8080/"
 // it the app builds, and its sign-in says that it is not configured.
 val googleClientId = setting("ramonage.googleClientId")?.trim().orEmpty()
 
+// The test instance of ramonage-web, whose front end forwards /api to its back end (docs/DEPLOYMENT.md there).
+val stagingBackendUrl = backendUrl("staging") ?: "https://ramonage-betton-test.web.app/"
+
+// The test instance has its own OAuth client: its ID is set apart, as the local back end's may differ.
+val stagingGoogleClientId = setting("ramonage.googleClientId.staging")?.trim().orEmpty()
+
 // No default: a release build must name its back end, so that it can never reach a local one by mistake.
 val releaseBackendUrl = backendUrl("release")
 
@@ -69,6 +75,13 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             buildConfigField("String", "BACKEND_URL", "\"$debugBackendUrl\"")
+        }
+        // The test instance, installed next to the local one ("Ramonage local") as "Ramonage test".
+        create("staging") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".staging"
+            buildConfigField("String", "BACKEND_URL", "\"$stagingBackendUrl\"")
+            buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$stagingGoogleClientId\"")
         }
         release {
             isMinifyEnabled = true
