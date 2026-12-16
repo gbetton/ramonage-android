@@ -48,15 +48,6 @@ class SessionCookieJarTest {
     }
 
     @Test
-    fun `tells whether a cookie is kept`() {
-        val jar = jar()
-        jar.saveFromResponse(url, listOf(cookie("SESSION", "value")))
-
-        assertTrue(jar.hasCookie("SESSION"))
-        assertFalse(jar.hasCookie("XSRF-TOKEN"))
-    }
-
-    @Test
     fun `gives the cookies only to their host`() {
         jar().saveFromResponse(url, listOf(cookie("SESSION", "value")))
 

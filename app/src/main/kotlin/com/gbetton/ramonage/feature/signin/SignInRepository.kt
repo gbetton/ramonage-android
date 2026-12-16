@@ -8,7 +8,6 @@ import com.gbetton.ramonage.api.model.GoogleSignIn
 import com.gbetton.ramonage.api.model.InstanceId
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.network.ApiResult
-import com.gbetton.ramonage.core.network.XsrfInterceptor
 import com.gbetton.ramonage.core.network.apiCall
 import com.gbetton.ramonage.core.network.isSessionExpired
 import com.gbetton.ramonage.core.network.map
@@ -77,8 +76,9 @@ class SignInRepository(
     }
 
     suspend fun signIn(idToken: String): SignInResult = withContext(ioDispatcher) {
-        // The back end refuses the request without the CSRF token of an earlier answer.
-        if (!cookies.hasCookie(XsrfInterceptor.COOKIE)) instance()
+        // The back end refuses the request without the CSRF token of its session. The token kept may belong to a
+        // session it no longer knows (expired, or crossed with another answer at launch): a fresh one is asked first.
+        (instance() as? ApiResult.Failure)?.let { return@withContext SignInResult.Failed(it.error) }
         when (val result = apiCall { signInApi.signInWithGoogle(GoogleSignIn(idToken)) }) {
             is ApiResult.Success -> SignInResult.SignedIn(SignedInAdmin(result.value.email, result.value.name))
 
