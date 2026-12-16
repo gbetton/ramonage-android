@@ -53,11 +53,16 @@ class SignInRepositoryTest {
         )
     }
 
-    private fun json(body: String, code: Int = 200, cookie: String? = null) = MockResponse
+    private fun json(
+        body: String,
+        code: Int = 200,
+        cookie: String? = null,
+        cookies: List<String> = listOfNotNull(cookie),
+    ) = MockResponse
         .Builder()
         .code(code)
         .addHeader("Content-Type", "application/json")
-        .apply { cookie?.let { addHeader("Set-Cookie", "$it; Path=/") } }
+        .apply { cookies.forEach { addHeader("Set-Cookie", "$it; Path=/") } }
         .body(body)
         .build()
 
@@ -107,10 +112,11 @@ class SignInRepositoryTest {
     }
 
     @Test
-    fun `asks for the CSRF token when only the session cookie is kept`() = runTest {
-        server.enqueue(json("""{"id":"test"}""", cookie = "SESSION=old"))
-        server.enqueue(json("""{"id":"test"}""", cookie = "XSRF-TOKEN=token-2"))
-        server.enqueue(json(admin, cookie = "SESSION=new"))
+    fun `asks for a fresh CSRF token before signing in, even when one is kept`() = runTest {
+        // The token and the session kept, which the back end has forgotten since.
+        server.enqueue(json("""{"id":"test"}""", cookies = listOf("SESSION=old", "XSRF-TOKEN=old")))
+        server.enqueue(json("""{"id":"test"}""", cookies = listOf("SESSION=new", "XSRF-TOKEN=new")))
+        server.enqueue(json(admin))
         val repository = repository()
         repository.instance()
         server.takeRequest()
@@ -118,7 +124,17 @@ class SignInRepositoryTest {
         repository.signIn("made.up.token")
 
         assertEquals("/api/instance", server.takeRequest().url.encodedPath)
-        assertEquals("token-2", server.takeRequest().headers[XsrfInterceptor.HEADER])
+        val signIn = server.takeRequest()
+        assertEquals("new", signIn.headers[XsrfInterceptor.HEADER])
+        assertTrue(signIn.headers["Cookie"]!!.contains("SESSION=new"))
+    }
+
+    @Test
+    fun `does not sign in when the CSRF token cannot be asked`() = runTest {
+        server.enqueue(MockResponse.Builder().code(503).build())
+
+        assertEquals(SignInResult.Failed(ApiError.Http(503)), repository().signIn("made.up.token"))
+        assertEquals(1, server.requestCount)
     }
 
     @Test

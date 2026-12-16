@@ -156,9 +156,10 @@ Details:
   shows its own message for each error; no response body is shown or logged, as it could hold personal data.
 - **Threads:** repositories switch to `Dispatchers.IO` (injected, so tests replace it) and `ViewModel`s start the
   calls in `viewModelScope`; each screen state has an explicit loading, success and failure case.
-- **Sign-in:** at start, the app asks `GET /api/instance` (the badge, and the CSRF cookie that signing in needs), and
-  `GET /api/me` if a session is kept: the back end keeps a session for 30 minutes without requests, and forgets
-  them all when it restarts. "Se déconnecter" (*Configuration* tab) calls `POST /api/logout` and forgets the cookies even when the back
+- **Sign-in:** at start, the app asks `GET /api/instance` (the badge), and `GET /api/me` if a session is kept: the
+  back end keeps a session for 30 minutes without requests. The CSRF token belongs to the session, so
+  `POST /api/sign-in/google` always follows a new `GET /api/instance`, which gives the token of the session the back
+  end knows now: a token kept may belong to a session it has forgotten, and would be refused with 403. "Se déconnecter" (*Configuration* tab) calls `POST /api/logout` and forgets the cookies even when the back
   end cannot be reached. `CredentialManagerGoogleAccounts` and `KeystoreCookieCipher` call system services that do
   not exist on the JVM: they are left out of the coverage, and the tests replace them through their interfaces.
 - **Customers:** `GET /api/customers` gives every customer; the back end has no request for one, so the details

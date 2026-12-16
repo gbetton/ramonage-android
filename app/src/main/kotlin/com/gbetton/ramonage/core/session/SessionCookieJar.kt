@@ -38,10 +38,6 @@ class SessionCookieJar(
     @Synchronized
     fun hasCookies(): Boolean = loaded().isNotEmpty()
 
-    /** Whether the cookie named [name] is kept. */
-    @Synchronized
-    fun hasCookie(name: String): Boolean = loaded().any { it.name == name }
-
     /** Forgets every cookie, after signing out or when the back end no longer knows the session. */
     @Synchronized
     fun clear() = update(emptyList())
