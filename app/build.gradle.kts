@@ -38,10 +38,10 @@ fun backendUrl(buildType: String): String? =
 // without the ACCESS_LOCAL_NETWORK runtime permission, but not the device's own localhost.
 val debugBackendUrl = backendUrl("debug") ?: "http://localhost:8080/"
 
-// The OAuth client ID of the back end's instance, given to Google as serverClientId: Google addresses the ID token
-// to it, and the back end accepts only such tokens. Set per machine, like the back end's GOOGLE_CLIENT_ID; without
-// it the app builds, and its sign-in says that it is not configured.
-val googleClientId = setting("ramonage.googleClientId")?.trim().orEmpty()
+// The OAuth client ID of the local back end, given to Google as serverClientId: Google addresses the ID token to it,
+// and the back end accepts only such tokens. Set per machine, like the back end's GOOGLE_CLIENT_ID; without it the
+// app builds, and its sign-in says that it is not configured.
+val localGoogleClientId = setting("ramonage.googleClientId.local")?.trim().orEmpty()
 
 // The test instance of ramonage-web, whose front end forwards /api to its back end (docs/DEPLOYMENT.md there).
 val stagingBackendUrl = backendUrl("staging") ?: "https://ramonage-betton-test.web.app/"
@@ -51,6 +51,9 @@ val stagingGoogleClientId = setting("ramonage.googleClientId.staging")?.trim().o
 
 // No default: a release build must name its back end, so that it can never reach a local one by mistake.
 val releaseBackendUrl = backendUrl("release")
+
+// The OAuth client of the release build's instance, with no default either: never the local back end's.
+val releaseGoogleClientId = setting("ramonage.googleClientId.release")?.trim().orEmpty()
 
 android {
     namespace = "com.gbetton.ramonage"
@@ -68,13 +71,13 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
-        buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$googleClientId\"")
     }
 
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
             buildConfigField("String", "BACKEND_URL", "\"$debugBackendUrl\"")
+            buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$localGoogleClientId\"")
         }
         // The test instance, installed next to the local one ("Ramonage local") as "Ramonage test".
         create("staging") {
@@ -88,6 +91,7 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             buildConfigField("String", "BACKEND_URL", "\"${releaseBackendUrl.orEmpty()}\"")
+            buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$releaseGoogleClientId\"")
         }
     }
 
