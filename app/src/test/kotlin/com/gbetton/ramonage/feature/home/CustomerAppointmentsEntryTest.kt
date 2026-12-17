@@ -12,6 +12,7 @@ import com.gbetton.ramonage.feature.appointments.AppointmentDatesViewModel
 import com.gbetton.ramonage.feature.appointments.AppointmentsRepository
 import com.gbetton.ramonage.feature.appointments.CustomerAppointmentsActions
 import com.gbetton.ramonage.feature.customers.CustomerUiState
+import com.gbetton.ramonage.testing.MainLooperFlush
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -21,7 +22,11 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class CustomerAppointmentsEntryTest {
-    @get:Rule
+    // Around the compose rule: see MainLooperFlush.
+    @get:Rule(order = 0)
+    val flush = MainLooperFlush()
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
 
     private val repository =

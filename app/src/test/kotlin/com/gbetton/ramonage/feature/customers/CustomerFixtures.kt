@@ -2,8 +2,15 @@ package com.gbetton.ramonage.feature.customers
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
+import androidx.paging.PagingData
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.gbetton.ramonage.api.model.HeatingSystemType
 import com.gbetton.ramonage.api.model.InsertType
+import kotlinx.coroutines.flow.flowOf
 
 /** A made-up customer, with every field filled: change some with `copy`. */
 fun customer() = Customer(
@@ -38,10 +45,28 @@ fun customerCallbacks(onOpen: (String) -> Unit = {}, onRefresh: () -> Unit = {})
 /** The details of [customer], once loaded. */
 fun shown(customer: Customer) = CustomerUiState(id = customer.id, customer = customer)
 
-/** The list of [customers] found by [search], as the tests of the screens that open it show it. */
+/** The list of [customers] found by [search], every one loaded, as the tests of the screens that open it show it. */
 fun customerList(
     customers: List<Customer>,
     search: String = "",
 ): @Composable (CustomerListActions, SnackbarHostState) -> Unit = { actions, messages ->
-    CustomerListContent(CustomersUiState(customers = customers, search = search), callbacks(), actions, messages)
+    CustomerListContent(
+        CustomersUiState(search = search, count = CustomerCount(search, customers.size)),
+        pagesOf(customers),
+        callbacks(),
+        actions,
+        messages,
+    )
+}
+
+/** [customers] as the pages of a list, every one loaded unless [refresh] or [append] say otherwise. */
+@Composable
+fun pagesOf(
+    customers: List<Customer>,
+    refresh: LoadState = LoadState.NotLoading(endOfPaginationReached = false),
+    append: LoadState = LoadState.NotLoading(endOfPaginationReached = true),
+): LazyPagingItems<Customer> {
+    val loadStates = LoadStates(refresh, LoadState.NotLoading(endOfPaginationReached = true), append)
+    return remember(customers, refresh, append) { flowOf(PagingData.from(customers, loadStates)) }
+        .collectAsLazyPagingItems()
 }

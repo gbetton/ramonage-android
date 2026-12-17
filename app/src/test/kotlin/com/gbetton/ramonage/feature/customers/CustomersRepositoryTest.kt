@@ -43,56 +43,19 @@ class CustomersRepositoryTest {
         .build()
 
     @Test
-    fun `gives the customers of the back end`() = runTest {
-        val camille =
-            """
-            {"id":"6f1c1a52-0f5e-4c3e-9a57-7c1f2a0b3d4e","firstName":"Camille","lastName":"Durand",
-             "phone":"06 12 34 56 78","email":"camille.durand@example.com","address":"12 Rue des Lilas 74000 Annecy",
-             "notes":"Accès par le portail arrière, chien dans le jardin.","inserts":["wood"],"fluePipe":true,
-             "heatingSystems":["insert","wood-stove"],"createdAt":"2026-11-02T09:00:00Z","updatedAt":"2026-11-02T09:00:00Z"}
-            """
-        val perrin =
-            """
-            {"id":"p","firstName":"","lastName":"Perrin","phone":"06 12 34 56 78","email":"","notes":"",
-             "address":"12 Rue des Lilas 74000 Annecy","inserts":["oil","wood"],"fluePipe":false,"heatingSystems":[],
-             "createdAt":"2026-11-02T09:00:00Z","updatedAt":"2026-11-02T09:00:00Z"}
-            """
-        server.enqueue(json("[$camille,$perrin]"))
-
-        assertEquals(
-            ApiResult.Success(
-                listOf(
-                    customer(),
-                    customer().copy(
-                        id = "p",
-                        firstName = null,
-                        lastName = "Perrin",
-                        email = null,
-                        notes = null,
-                        inserts = listOf(InsertType.WOOD, InsertType.OIL),
-                        heatingSystems = emptyList(),
-                        fluePipe = false,
-                    ),
-                ),
-            ),
-            repository().customers(),
-        )
-        assertEquals("/api/customers", server.takeRequest().url.encodedPath)
-    }
-
-    @Test
     fun `reports a session the back end no longer knows`() = runTest {
         server.enqueue(json("", code = 401))
 
-        assertEquals(ApiResult.Failure(ApiError.Http(401)), repository().customers())
+        assertEquals(ApiResult.Failure(ApiError.Http(401)), repository().page(1, ""))
     }
 
     @Test
     fun `gives a page of the customers found by the back end, with how many there are`() = runTest {
         val perrin =
             """
-            {"id":"p","lastName":"Perrin","phone":"04 50 00 00 00","address":"27 Route d'Albertville 74210 Faverges",
-             "inserts":[],"fluePipe":false,"heatingSystems":[],
+            {"id":"p","firstName":"","lastName":"Perrin","phone":"04 50 00 00 00","email":"","notes":"",
+             "address":"27 Route d'Albertville 74210 Faverges","inserts":["oil","wood"],"fluePipe":false,
+             "heatingSystems":[],
              "createdAt":"2026-11-02T09:00:00Z","updatedAt":"2026-11-02T09:00:00Z"}
             """
         server.enqueue(json("""{"customers":[$perrin],"total":11,"pageSize":10}"""))
@@ -113,7 +76,7 @@ class CustomersRepositoryTest {
                             email = null,
                             address = "27 Route d'Albertville 74210 Faverges",
                             notes = null,
-                            inserts = emptyList(),
+                            inserts = listOf(InsertType.WOOD, InsertType.OIL),
                             heatingSystems = emptyList(),
                             fluePipe = false,
                         ),

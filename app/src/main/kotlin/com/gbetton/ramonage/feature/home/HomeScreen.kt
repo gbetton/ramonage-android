@@ -34,6 +34,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.gbetton.ramonage.BuildConfig
 import com.gbetton.ramonage.R
 import com.gbetton.ramonage.core.ui.theme.EmberBright
@@ -173,7 +174,10 @@ fun HomeScreen(
             onSignOut()
         },
         screens = HomeScreens(
-            customerList = { actions, messages -> CustomerListContent(state, customers, actions, messages) },
+            customerList = { actions, messages ->
+                val pages = customers.pages.collectAsLazyPagingItems()
+                CustomerListContent(state, pages, customers, actions, messages)
+            },
             customerForm = { id, onDone -> CustomerForm(id, customers, customer, form, onDone) },
             appointments = { navigation, messages ->
                 Agenda(appointments.agenda, appointments.route, navigation, messages)
@@ -219,7 +223,7 @@ private fun CustomerForm(
         isNew = id == null,
         onDone = { saved ->
             saved?.let {
-                customers.onCustomerSaved(it, isNew = id == null)
+                customers.onCustomerSaved(isNew = id == null)
                 customer.onCustomerSaved(it)
             }
             form.close()

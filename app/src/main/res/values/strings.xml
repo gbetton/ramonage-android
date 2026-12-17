@@ -38,11 +38,14 @@
     <string name="customers_search_clear">Effacer la recherche</string>
     <string name="customers_no_match">Aucun client ne correspond à « %1$s ».</string>
     <!-- While searching: the customers found, then all the customers. -->
-    <string name="customers_count_matching">%1$d / %2$d</string>
+    <string name="customers_loading_more">Chargement des clients suivants</string>
     <string name="customers_error_title">Liste indisponible</string>
     <string name="customers_error_network">La liste des clients n\'a pas pu être chargée. Le serveur ne répond pas.</string>
     <string name="customers_error_http">La liste des clients n\'a pas pu être chargée. Le serveur a répondu par une erreur (code %1$d).</string>
     <string name="customers_error_invalid_response">La liste des clients n\'a pas pu être chargée. La réponse du serveur est illisible.</string>
+    <string name="customers_more_error_network">Les clients suivants n\'ont pas pu être chargés. Le serveur ne répond pas.</string>
+    <string name="customers_more_error_http">Les clients suivants n\'ont pas pu être chargés. Le serveur a répondu par une erreur (code %1$d).</string>
+    <string name="customers_more_error_invalid_response">Les clients suivants n\'ont pas pu être chargés. La réponse du serveur est illisible.</string>
     <string name="retry">Réessayer</string>
     <string name="customer_no_appliance">Appareils non renseignés</string>
     <string name="back">Retour</string>

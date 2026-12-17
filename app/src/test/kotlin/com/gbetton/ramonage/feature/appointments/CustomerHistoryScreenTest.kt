@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
+import com.gbetton.ramonage.testing.MainLooperFlush
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -16,7 +17,11 @@ import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 class CustomerHistoryScreenTest {
-    @get:Rule
+    // Around the compose rule: see MainLooperFlush.
+    @get:Rule(order = 0)
+    val flush = MainLooperFlush()
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
 
     private val monday = LocalDate.of(2026, 12, 14)

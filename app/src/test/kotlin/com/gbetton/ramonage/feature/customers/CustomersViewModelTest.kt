@@ -1,171 +1,121 @@
 package com.gbetton.ramonage.feature.customers
 
+import androidx.paging.testing.ErrorRecovery
+import androidx.paging.testing.asSnapshot
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.network.ApiResult
+import com.gbetton.ramonage.testing.MainDispatcherRule
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
-// setMain and resetMain are still experimental in kotlinx-coroutines-test; they are the documented way to test
-// code that runs on viewModelScope.
+// advanceTimeBy and advanceUntilIdle are still experimental in kotlinx-coroutines-test; they are the documented way
+// to test a delay.
 @OptIn(ExperimentalCoroutinesApi::class)
 class CustomersViewModelTest {
-    private val dispatcher = StandardTestDispatcher()
+    @get:Rule
+    val main = MainDispatcherRule()
+    private val dispatcher = main.dispatcher
     private val repository = mockk<CustomersRepository>()
     private val camille = customer()
-    private val elise = customer().copy(id = "e1", firstName = "Élise", lastName = "Martin")
+    private val elise = elise()
+    private val tenCustomers = (0..9).map { camille.copy(id = "c$it", firstName = "Camille $it") }
 
-    @Before
-    fun setUp() = Dispatchers.setMain(dispatcher)
-
-    @After
-    fun tearDown() = Dispatchers.resetMain()
+    private fun page(vararg customers: Customer, total: Int = customers.size) =
+        ApiResult.Success(CustomerPage(customers.toList(), total, 10))
 
     @Test
-    fun `waits for the first load, then gives the customers`() = runTest(dispatcher) {
-        coEvery { repository.customers() } returns ApiResult.Success(listOf(camille, elise))
+    fun `loads the first page, counts every customer, then the next page as the list scrolls`() = runTest(dispatcher) {
+        coEvery { repository.page(1, "") } returns page(*tenCustomers.toTypedArray(), total = 11)
+        coEvery { repository.page(2, "") } returns page(elise, total = 11)
         val viewModel = CustomersViewModel(repository)
-        assertEquals(CustomersUiState(), viewModel.uiState.value)
 
-        viewModel.refresh()
-        assertEquals(CustomersUiState(loading = true), viewModel.uiState.value)
-        advanceUntilIdle()
-
-        assertEquals(CustomersUiState(customers = listOf(camille, elise)), viewModel.uiState.value)
+        assertEquals(tenCustomers, viewModel.pages.asSnapshot())
+        assertEquals(CustomerCount("", 11), viewModel.uiState.value.count)
+        assertEquals(tenCustomers + elise, viewModel.pages.asSnapshot { appendScrollWhile { true } })
+        coVerify(exactly = 0) { repository.page(3, any()) }
     }
 
     @Test
-    fun `keeps the list while it refreshes, then shows the changes`() = runTest(dispatcher) {
-        coEvery { repository.customers() } returns ApiResult.Success(listOf(camille))
+    fun `searches the back end once the typing pauses, at once when the search is cleared`() = runTest(dispatcher) {
+        coEvery { repository.page(1, "") } returns page(camille, elise)
+        coEvery { repository.page(1, "martin") } returns page(elise)
         val viewModel = CustomersViewModel(repository)
-        viewModel.refresh()
-        advanceUntilIdle()
-        coEvery { repository.customers() } returns ApiResult.Success(listOf(camille, elise))
+        viewModel.pages.asSnapshot()
 
-        viewModel.refresh()
-        assertEquals(CustomersUiState(customers = listOf(camille), loading = true), viewModel.uiState.value)
+        viewModel.onSearchChange("mar")
+        advanceTimeBy(100)
+        viewModel.onSearchChange(" martin ")
         advanceUntilIdle()
 
-        assertEquals(CustomersUiState(customers = listOf(camille, elise)), viewModel.uiState.value)
+        assertEquals(listOf(elise), viewModel.pages.asSnapshot())
+        assertEquals(CustomerCount("martin", 1), viewModel.uiState.value.count)
+        coVerify(exactly = 0) { repository.page(1, "mar") }
+
+        viewModel.onSearchChange("")
+        advanceUntilIdle()
+        assertEquals(listOf(camille, elise), viewModel.pages.asSnapshot())
     }
 
     @Test
-    fun `keeps the list when a refresh fails, and clears the error with the next one`() = runTest(dispatcher) {
-        coEvery { repository.customers() } returns ApiResult.Success(listOf(camille))
+    fun `loads the customers again on a refresh`() = runTest(dispatcher) {
+        coEvery { repository.page(1, "") } returnsMany listOf(page(camille), page(camille, elise))
         val viewModel = CustomersViewModel(repository)
-        viewModel.refresh()
-        advanceUntilIdle()
-        coEvery { repository.customers() } returns ApiResult.Failure(ApiError.Network)
+        assertEquals(listOf(camille), viewModel.pages.asSnapshot())
 
         viewModel.refresh()
-        advanceUntilIdle()
-        assertEquals(CustomersUiState(customers = listOf(camille), error = ApiError.Network), viewModel.uiState.value)
 
-        coEvery { repository.customers() } returns ApiResult.Success(listOf(camille))
-        viewModel.refresh()
-        advanceUntilIdle()
-        assertEquals(CustomersUiState(customers = listOf(camille)), viewModel.uiState.value)
-    }
-
-    @Test
-    fun `does not load twice at once`() = runTest(dispatcher) {
-        coEvery { repository.customers() } returns ApiResult.Success(listOf(camille))
-        val viewModel = CustomersViewModel(repository)
-
-        viewModel.refresh()
-        viewModel.refresh()
-        advanceUntilIdle()
-
-        coVerify(exactly = 1) { repository.customers() }
+        assertEquals(listOf(camille, elise), viewModel.pages.asSnapshot())
+        assertEquals(CustomerCount("", 2), viewModel.uiState.value.count)
     }
 
     @Test
     fun `tells when the session has expired`() = runTest(dispatcher) {
-        coEvery { repository.customers() } returns ApiResult.Failure(ApiError.Http(401))
+        coEvery { repository.page(1, "") } returns ApiResult.Failure(ApiError.Http(401))
         val viewModel = CustomersViewModel(repository)
 
-        viewModel.refresh()
-        advanceUntilIdle()
+        viewModel.pages.asSnapshot(onError = { ErrorRecovery.RETURN_CURRENT_SNAPSHOT })
 
         assertTrue(viewModel.uiState.value.sessionExpired)
-        assertFalse(CustomersUiState(error = ApiError.Http(500)).sessionExpired)
-        assertFalse(CustomersUiState(error = ApiError.Network).sessionExpired)
     }
 
     @Test
-    fun `keeps the search across the loads, and forgets it with the customers`() = runTest(dispatcher) {
-        coEvery { repository.customers() } returns ApiResult.Success(listOf(camille, elise))
+    fun `shows a customer just added without the search, and one just changed with it`() = runTest(dispatcher) {
+        coEvery { repository.page(1, any()) } returns page(camille)
         val viewModel = CustomersViewModel(repository)
-        viewModel.onSearchChange("élise")
+        viewModel.onSearchChange("durand")
+        viewModel.pages.asSnapshot()
 
-        viewModel.refresh()
+        viewModel.onCustomerSaved(isNew = false)
+        assertEquals("durand", viewModel.uiState.value.search)
+        viewModel.onCustomerSaved(isNew = true)
         advanceUntilIdle()
-        assertEquals("élise", viewModel.uiState.value.search)
-        assertEquals(listOf(elise), viewModel.uiState.value.shown)
+        viewModel.pages.asSnapshot()
+
+        assertEquals("", viewModel.uiState.value.search)
+        coVerify { repository.page(1, "") }
+    }
+
+    @Test
+    fun `forgets the search and the customers at sign-out`() = runTest(dispatcher) {
+        coEvery { repository.page(1, any()) } returns page(camille)
+        val viewModel = CustomersViewModel(repository)
+        viewModel.onSearchChange("durand")
+        viewModel.pages.asSnapshot()
 
         viewModel.clear()
+
         assertEquals(CustomersUiState(), viewModel.uiState.value)
-    }
-
-    @Test
-    fun `shows a customer just added in its place, without the search, then reloads`() = runTest(dispatcher) {
-        coEvery { repository.customers() } returns ApiResult.Success(listOf(camille))
-        val viewModel = CustomersViewModel(repository)
-        viewModel.refresh()
         advanceUntilIdle()
-        viewModel.onSearchChange("durand")
-
-        viewModel.onCustomerSaved(elise, isNew = true)
-
-        assertEquals(listOf(camille, elise), viewModel.uiState.value.customers)
-        assertEquals("", viewModel.uiState.value.search)
-        advanceUntilIdle()
-        coVerify(exactly = 2) { repository.customers() }
-    }
-
-    @Test
-    fun `keeps a customer just added when a load started before it ends`() = runTest(dispatcher) {
-        val before = CompletableDeferred<ApiResult<List<Customer>>>()
-        coEvery { repository.customers() } coAnswers { before.await() }
-        val viewModel = CustomersViewModel(repository)
-        viewModel.refresh()
-        advanceUntilIdle()
-
-        coEvery { repository.customers() } returns ApiResult.Success(listOf(camille, elise))
-        viewModel.onCustomerSaved(elise, isNew = true)
-        before.complete(ApiResult.Success(listOf(camille)))
-        advanceUntilIdle()
-
-        assertEquals(listOf(camille, elise), viewModel.uiState.value.customers)
-        assertFalse(viewModel.uiState.value.loading)
-    }
-
-    @Test
-    fun `shows a customer just changed in its place, keeping the search`() = runTest(dispatcher) {
-        coEvery { repository.customers() } returns ApiResult.Success(listOf(camille, elise))
-        val viewModel = CustomersViewModel(repository)
-        viewModel.refresh()
-        advanceUntilIdle()
-        viewModel.onSearchChange("annecy")
-        val renamed = camille.copy(lastName = "Roux")
-
-        viewModel.onCustomerSaved(renamed, isNew = false)
-
-        assertEquals(listOf(elise, renamed), viewModel.uiState.value.customers)
-        assertEquals("annecy", viewModel.uiState.value.search)
+        viewModel.pages.asSnapshot()
+        coVerify { repository.page(1, "") }
     }
 }
