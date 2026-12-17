@@ -181,7 +181,7 @@ fun HomeScreen(
             appointmentForm = { route, onDone ->
                 AppointmentFormEntry(
                     route,
-                    AppointmentCustomers(state, customer),
+                    AppointmentCustomers(appointments.suggestions, customer),
                     AppointmentForms(appointments.agenda, appointments.form),
                     onDone,
                 )

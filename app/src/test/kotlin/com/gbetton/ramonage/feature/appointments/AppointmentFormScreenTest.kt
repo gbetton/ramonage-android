@@ -46,7 +46,7 @@ class AppointmentFormScreenTest {
         viewModel.open(monday, changed)
         compose.setContent {
             RamonageTheme {
-                AppointmentFormScreen(viewModel, today = monday, customers = emptyList(), onDone = {
+                AppointmentFormScreen(viewModel, today = monday, suggestions = emptyList(), onDone = {
                     results +=
                         it
                 })

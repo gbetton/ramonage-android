@@ -1,5 +1,7 @@
 package com.gbetton.ramonage.feature.appointments
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -38,6 +40,8 @@ class NewAppointmentFormScreenTest {
     private val viewModel = AppointmentFormViewModel(repository) { monday.atTime(7, 0) }
     private val results = mutableListOf<AppointmentFormResult?>()
 
+    private val found = mapOf("0698" to listOf(elise), "durand" to listOf(camille))
+
     @Before
     fun setUp() {
         coEvery { repository.travel() } returns ApiResult.Success(Travel.DISTANCE)
@@ -52,10 +56,12 @@ class NewAppointmentFormScreenTest {
         viewModel.open(monday, customer = customer)
         compose.setContent {
             RamonageTheme {
+                val state by viewModel.uiState.collectAsState()
                 AppointmentFormScreen(
                     viewModel,
                     today = monday,
-                    customers = listOf(camille, elise),
+                    // As the back end finds them.
+                    suggestions = found[state.customerSearch].orEmpty(),
                     onDone = { results += it },
                 )
             }
@@ -88,7 +94,6 @@ class NewAppointmentFormScreenTest {
         show()
 
         compose.onNodeWithTag("customer").performTextInput("0698")
-        compose.onNodeWithText("DURAND Camille").assertDoesNotExist()
         compose.onNodeWithText("MARTIN Élise").performClick()
         compose.onNodeWithText("MARTIN Élise – Annecy").assertIsDisplayed()
         compose.onNodeWithTag("slot-14:00").performScrollTo().performClick()

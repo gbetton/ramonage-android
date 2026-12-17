@@ -3,6 +3,7 @@ package com.gbetton.ramonage
 import com.gbetton.ramonage.api.AbsencesApi
 import com.gbetton.ramonage.api.AddressesApi
 import com.gbetton.ramonage.api.AppointmentsApi
+import com.gbetton.ramonage.api.CustomerPagesApi
 import com.gbetton.ramonage.api.CustomersApi
 import com.gbetton.ramonage.api.DistancesApi
 import com.gbetton.ramonage.api.InstanceApi
@@ -50,7 +51,7 @@ class AppContainer(
     }
 
     val customersRepository: CustomersRepository by lazy {
-        CustomersRepository(retrofit.create(CustomersApi::class.java))
+        CustomersRepository(retrofit.create(CustomersApi::class.java), retrofit.create(CustomerPagesApi::class.java))
     }
 
     val addressesRepository: AddressesRepository by lazy {
