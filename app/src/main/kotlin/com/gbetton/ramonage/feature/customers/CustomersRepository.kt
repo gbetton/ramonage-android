@@ -29,12 +29,7 @@ data class Customer(
     val inserts: List<InsertType>,
     val heatingSystems: List<HeatingSystemType>,
     val fluePipe: Boolean,
-) {
-    /** The texts the search looks into, simplified once: the list is filtered again at each letter typed. */
-    internal val searchedTexts: List<String> by lazy {
-        listOfNotNull(fullName, sortName, phone, email, address).map(::simplify)
-    }
-}
+)
 
 /** "DURAND Camille": the name as the list is sorted, the last name standing out. */
 val Customer.sortName: String
@@ -69,11 +64,6 @@ class CustomersRepository(
     private val pagesApi: CustomerPagesApi,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    /** Every customer, in the order of the back end: by last name, then first name. */
-    suspend fun customers(): ApiResult<List<Customer>> = withContext(ioDispatcher) {
-        apiCall { customersApi.listCustomers() }.map { customers -> customers.map { it.toCustomer() } }
-    }
-
     /**
      * The page [page] of the customers, from 1, searched by the back end: whose name, phone, e-mail or address contains
      * [search], ignoring case, accents and spaces; every customer when it is blank.

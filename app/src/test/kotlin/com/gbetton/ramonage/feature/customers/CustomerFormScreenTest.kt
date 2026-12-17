@@ -18,6 +18,7 @@ import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.network.ApiResult
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.feature.address.AddressesRepository
+import com.gbetton.ramonage.testing.MainLooperFlush
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -30,7 +31,11 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class CustomerFormScreenTest {
-    @get:Rule
+    // Around the compose rule: see MainLooperFlush.
+    @get:Rule(order = 0)
+    val flush = MainLooperFlush()
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val customers = mockk<CustomersRepository>()

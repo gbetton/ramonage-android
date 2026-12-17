@@ -29,6 +29,7 @@ import com.gbetton.ramonage.feature.customers.customerCallbacks
 import com.gbetton.ramonage.feature.customers.customerList
 import com.gbetton.ramonage.feature.customers.shown
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
+import com.gbetton.ramonage.testing.MainLooperFlush
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -39,7 +40,11 @@ import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 class HomeScreenTest {
-    @get:Rule
+    // Around the compose rule: see MainLooperFlush.
+    @get:Rule(order = 0)
+    val flush = MainLooperFlush()
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
 
     private var signOuts = 0

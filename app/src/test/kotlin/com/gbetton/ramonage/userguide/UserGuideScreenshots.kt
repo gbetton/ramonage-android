@@ -64,6 +64,7 @@ import com.gbetton.ramonage.feature.signin.SessionState
 import com.gbetton.ramonage.feature.signin.SignInContent
 import com.gbetton.ramonage.feature.signin.SignInUiState
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
+import com.gbetton.ramonage.testing.MainLooperFlush
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -85,7 +86,11 @@ import java.time.LocalDate
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = RobolectricDeviceQualifiers.Pixel7)
 class UserGuideScreenshots {
-    @get:Rule
+    // Around the compose rule: see MainLooperFlush.
+    @get:Rule(order = 0)
+    val flush = MainLooperFlush()
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val customersRepository = mockk<CustomersRepository>()
@@ -119,7 +124,9 @@ class UserGuideScreenshots {
                     onSignOut = {},
                     screens =
                     HomeScreens(
-                        customerList = customerList(sampleCustomers, search),
+                        // As the back end finds them.
+                        customerList =
+                        customerList(sampleCustomers.filter { it.address.contains(search, ignoreCase = true) }, search),
                         customerForm = { id, onDone ->
                             form.open(sampleCustomers.firstOrNull { it.id == id })
                             CustomerFormScreen(form, isNew = id == null, onDone = onDone)

@@ -5,98 +5,118 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
 import com.gbetton.ramonage.RamonageApplication
-import com.gbetton.ramonage.core.network.ApiError
-import com.gbetton.ramonage.core.network.ApiResult
 import com.gbetton.ramonage.core.network.isSessionExpired
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 /**
- * The customers shown by the list and the details screens.
+ * How many customers the back end found for a search.
  *
- * @param customers the last list loaded, null until one is.
- * @param loading whether a load runs: the first one, or a refresh while [customers] stay shown.
- * @param error why the last load failed, null when it succeeded.
+ * @param search the search, blank for every customer.
+ */
+data class CustomerCount(val search: String, val total: Int)
+
+/**
+ * The list of the customers, besides its pages.
+ *
  * @param search the text typed in the search field of the list.
+ * @param count how many customers the last page loaded counts, null until one is.
+ * @param sessionExpired whether the back end no longer knows the session: the administrator must sign in again.
  */
 data class CustomersUiState(
-    val customers: List<Customer>? = null,
-    val loading: Boolean = false,
-    val error: ApiError? = null,
     val search: String = "",
-) {
-    /** The customers the list shows: those [search] finds. */
-    val shown: List<Customer>?
-        get() = customers?.matching(search)
+    val count: CustomerCount? = null,
+    val sessionExpired: Boolean = false,
+)
 
-    /** Whether the back end no longer knows the session: the administrator must sign in again. */
-    val sessionExpired: Boolean
-        get() = error.isSessionExpired
-}
-
-/** What the customer screens ask of their list. */
+/** What the list asks of its customers. */
 interface CustomersCallbacks {
-    /** Loads the customers again. */
+    /** Loads the customers again, from the page shown. */
     fun refresh()
 
     fun onSearchChange(search: String)
 }
 
-/** Loads the customers from the back end, again on each [refresh], keeping the last list while it runs. */
+/**
+ * The customers of the list, loaded page by page as it scrolls, and searched by the back end once the typing pauses,
+ * as on the web.
+ */
+// debounce and flatMapLatest are still marked as preview and experimental in kotlinx.coroutines; they are the
+// documented way to search as the text is typed.
+@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class CustomersViewModel(private val repository: CustomersRepository) :
     ViewModel(),
     CustomersCallbacks {
     private val state = MutableStateFlow(CustomersUiState())
     val uiState: StateFlow<CustomersUiState> = state.asStateFlow()
-    private var load: Job? = null
+
+    /** Counted up at sign-out: the next administrator starts from new pages, never from those kept. */
+    private val generation = MutableStateFlow(0)
+
+    // Set where Paging creates the source, read on the main thread by refresh.
+    @Volatile
+    private var source: CustomerPagingSource? = null
+
+    val pages: Flow<PagingData<Customer>> =
+        combine(searched(), generation) { search, _ -> search }
+            .flatMapLatest { search ->
+                Pager(PagingConfig(pageSize = PAGE_SIZE, initialLoadSize = PAGE_SIZE, prefetchDistance = PREFETCH)) {
+                    CustomerPagingSource(
+                        repository,
+                        search,
+                        onPage = { page -> state.update { it.copy(count = CustomerCount(search, page.total)) } },
+                        onError = { error ->
+                            if (error.isSessionExpired) state.update { it.copy(sessionExpired = true) }
+                        },
+                    ).also { source = it }
+                }.flow
+            }.cachedIn(viewModelScope)
+
+    /** The search, sent once the typing pauses; at once when cleared. */
+    private fun searched() = state
+        .map { it.search.trim() }
+        .distinctUntilChanged()
+        .debounce { if (it.isEmpty()) 0L else SEARCH_DELAY_MS }
 
     override fun refresh() {
-        if (state.value.loading) return
-        state.update { it.copy(loading = true) }
-        load =
-            viewModelScope.launch {
-                val result = repository.customers()
-                state.update {
-                    when (result) {
-                        is ApiResult.Success -> it.copy(customers = result.value, loading = false, error = null)
-                        is ApiResult.Failure -> it.copy(loading = false, error = result.error)
-                    }
-                }
-            }
+        source?.invalidate()
     }
 
     override fun onSearchChange(search: String) = state.update { it.copy(search = search) }
 
-    /**
-     * Shows a customer just saved, at its place in the list; a new one without the search that could hide it. The
-     * list is then loaded again, for the changes made meanwhile. A load still running started before the customer was
-     * saved: it is dropped, or its answer would show the customer as it was.
-     */
-    fun onCustomerSaved(customer: Customer, isNew: Boolean) {
-        load?.cancel()
-        state.update { current ->
-            val customers = (current.customers.orEmpty().filter { it.id != customer.id } + customer)
-            current.copy(
-                customers = customers.sortedBy { it.sortName.lowercase() },
-                search = if (isNew) "" else current.search,
-                loading = false,
-            )
-        }
-        refresh()
+    /** Shows a customer just saved, by loading the list again; a new one without the search that could hide it. */
+    fun onCustomerSaved(isNew: Boolean) {
+        if (isNew && state.value.search.isNotEmpty()) onSearchChange("") else refresh()
     }
 
     /** Forgets the customers, at sign-out: the next administrator starts from a new load. */
     fun clear() {
-        load?.cancel()
         state.value = CustomersUiState()
+        generation.update { it + 1 }
     }
 
     companion object {
+        /** The size of the back end's pages. */
+        const val PAGE_SIZE = 10
+
+        /** The next page is asked when the list is this many customers from its end. */
+        private const val PREFETCH = 3
+
         val Factory =
             viewModelFactory {
                 initializer {

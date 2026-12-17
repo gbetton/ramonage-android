@@ -20,13 +20,22 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.paging.LoadState
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gbetton.ramonage.api.model.HeatingSystemType
 import com.gbetton.ramonage.api.model.InsertType
 import com.gbetton.ramonage.core.network.ApiError
+import com.gbetton.ramonage.core.network.ApiResult
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
+import com.gbetton.ramonage.testing.MainLooperFlush
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -37,7 +46,11 @@ import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
 class CustomerScreensTest {
-    @get:Rule
+    // Around the compose rule: see MainLooperFlush.
+    @get:Rule(order = 0)
+    val flush = MainLooperFlush()
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
 
     private var refreshes = 0
@@ -60,13 +73,40 @@ class CustomerScreensTest {
             fluePipe = false,
         )
 
-    private fun showList(state: CustomersUiState) = compose.setContent {
+    private fun showList(
+        customers: List<Customer>,
+        state: CustomersUiState = CustomersUiState(count = CustomerCount("", customers.size)),
+        refresh: LoadState = LoadState.NotLoading(endOfPaginationReached = false),
+    ) = compose.setContent {
         RamonageTheme {
             CustomerListContent(
                 state = state,
+                customers = pagesOf(customers, refresh),
                 callbacks = callbacks(onRefresh = { refreshes++ }),
                 actions = CustomerListActions(onOpen = { opened = it }, onAdd = { adds++ }),
                 messages = SnackbarHostState(),
+            )
+        }
+    }
+
+    private val repository = mockk<CustomersRepository>()
+    private val tenCustomers = (0..9).map { camille.copy(id = "c$it", firstName = "Camille $it") }
+
+    /** The list of the pages that [repository] gives, as the app loads them. */
+    private fun showPages() = compose.setContent {
+        RamonageTheme {
+            val pages =
+                remember {
+                    Pager(PagingConfig(pageSize = 10, initialLoadSize = 10, prefetchDistance = 3)) {
+                        CustomerPagingSource(repository, "", onPage = {}, onError = {})
+                    }.flow
+                }
+            CustomerListContent(
+                CustomersUiState(),
+                pages.collectAsLazyPagingItems(),
+                callbacks(),
+                CustomerListActions({}, {}),
+                SnackbarHostState(),
             )
         }
     }
@@ -76,7 +116,7 @@ class CustomerScreensTest {
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = RobolectricDeviceQualifiers.Pixel7)
     fun `shows the whole search placeholder on one line`() {
-        showList(CustomersUiState(customers = listOf(camille)))
+        showList(listOf(camille))
 
         val layouts = mutableListOf<TextLayoutResult>()
         val measured =
@@ -117,7 +157,7 @@ class CustomerScreensTest {
 
     @Test
     fun `shows each customer with its name, address and appliances, and opens it`() {
-        showList(CustomersUiState(customers = listOf(camille, perrin)))
+        showList(listOf(camille, perrin))
 
         showsTitle("Clients")
         showsTitle("2")
@@ -134,7 +174,7 @@ class CustomerScreensTest {
 
     @Test
     fun `calls a customer from the list, without opening it`() {
-        showList(CustomersUiState(customers = listOf(camille, perrin.copy(phone = ""))))
+        showList(listOf(camille, perrin.copy(phone = "")))
         // Robolectric records the activities started, without opening them.
         val activity = shadowOf(ApplicationProvider.getApplicationContext<Application>())
 
@@ -159,8 +199,7 @@ class CustomerScreensTest {
                 if (showDetails) {
                     CustomerDetailContent(camille.id, shown(camille), CustomerDetailActions({}, {}, {}), messages)
                 } else {
-                    val state = CustomersUiState(customers = listOf(camille))
-                    CustomerListContent(state, callbacks(), CustomerListActions({}, {}), messages)
+                    customerList(listOf(camille))(CustomerListActions({}, {}), messages)
                 }
             }
         }
@@ -175,7 +214,7 @@ class CustomerScreensTest {
 
     @Test
     fun `adds a customer from the list`() {
-        showList(CustomersUiState(customers = listOf(camille)))
+        showList(listOf(camille))
 
         compose.onNodeWithContentDescription("Nouveau client").performClick()
 
@@ -183,13 +222,17 @@ class CustomerScreensTest {
     }
 
     @Test
-    fun `filters the list as the search is typed, and clears it`() {
-        var state by mutableStateOf(CustomersUiState(customers = listOf(camille, perrin)))
+    fun `sends the search as it is typed, counts the customers found, and clears it`() {
+        var state by mutableStateOf(CustomersUiState(count = CustomerCount("", 2)))
         compose.setContent {
             RamonageTheme {
                 CustomerListContent(
                     state = state,
-                    callbacks = callbacks(onSearch = { state = state.copy(search = it) }),
+                    customers = pagesOf(if (state.search.isEmpty()) listOf(camille, perrin) else listOf(perrin)),
+                    callbacks =
+                    callbacks(onSearch = {
+                        state = state.copy(search = it, count = CustomerCount(it, if (it.isEmpty()) 2 else 1))
+                    }),
                     actions = CustomerListActions(onOpen = {}, onAdd = {}),
                     messages = SnackbarHostState(),
                 )
@@ -198,10 +241,11 @@ class CustomerScreensTest {
 
         compose.onNodeWithText("Rechercher un nom, un téléphone, une ville").performTextInput("faverges")
 
-        showsTitle("1 / 2")
+        showsTitle("1")
         shows("PERRIN")
         compose.onNodeWithText("DURAND Camille").assertDoesNotExist()
         compose.onNodeWithContentDescription("Effacer la recherche").performClick()
+        assertEquals("", state.search)
         showsTitle("2")
         shows("DURAND Camille")
         compose.onNodeWithContentDescription("Effacer la recherche").assertDoesNotExist()
@@ -209,20 +253,15 @@ class CustomerScreensTest {
 
     @Test
     fun `says when no customer matches the search`() {
-        showList(CustomersUiState(customers = listOf(camille, perrin), search = " chamonix "))
+        showList(emptyList(), CustomersUiState(search = " chamonix ", count = CustomerCount("chamonix", 0)))
 
-        showsTitle("0 / 2")
+        showsTitle("0")
         shows("Aucun client ne correspond à « chamonix ».")
     }
 
     @Test
     fun `names every insert type and heating system`() {
-        showList(
-            CustomersUiState(
-                customers =
-                listOf(customer().copy(inserts = InsertType.entries, heatingSystems = HeatingSystemType.entries)),
-            ),
-        )
+        showList(listOf(customer().copy(inserts = InsertType.entries, heatingSystems = HeatingSystemType.entries)))
 
         listOf(
             "Bois",
@@ -240,39 +279,96 @@ class CustomerScreensTest {
 
     @Test
     fun `waits for the first load`() {
-        showList(CustomersUiState(loading = true))
+        showList(emptyList(), CustomersUiState(), refresh = LoadState.Loading)
 
         compose.onNodeWithText("Aucun client pour le moment.").assertDoesNotExist()
     }
 
     @Test
     fun `says when there is no customer`() {
-        showList(CustomersUiState(customers = emptyList()))
+        showList(emptyList())
 
         shows("Aucun client pour le moment.")
     }
 
     @Test
     fun `explains why the list could not be loaded, and tries again`() {
-        showList(CustomersUiState(error = ApiError.Network))
+        coEvery { repository.page(1, "") } returnsMany
+            listOf(ApiResult.Failure(ApiError.Network), ApiResult.Success(CustomerPage(listOf(camille), 1, 10)))
+        showPages()
 
         shows("Liste indisponible")
         shows("La liste des clients n'a pas pu être chargée. Le serveur ne répond pas.")
         compose.onNodeWithText("Réessayer").performClick()
-        assertEquals(1, refreshes)
+
+        shows("DURAND Camille")
+        compose.onNodeWithText("Liste indisponible").assertDoesNotExist()
     }
 
     @Test
     fun `explains each load failure`() {
-        var state by mutableStateOf(CustomersUiState(error = ApiError.Http(500)))
+        var refresh: LoadState by mutableStateOf(LoadState.Error(CustomerPageException(ApiError.Http(500))))
         compose.setContent {
-            RamonageTheme { CustomerListContent(state, callbacks(), CustomerListActions({}, {}), SnackbarHostState()) }
+            RamonageTheme {
+                CustomerListContent(
+                    CustomersUiState(),
+                    pagesOf(if (refresh is LoadState.Error) emptyList() else listOf(camille), refresh),
+                    callbacks(),
+                    CustomerListActions({}, {}),
+                    SnackbarHostState(),
+                )
+            }
         }
 
         shows("La liste des clients n'a pas pu être chargée. Le serveur a répondu par une erreur (code 500).")
-        state = CustomersUiState(customers = listOf(camille), error = ApiError.InvalidResponse)
+        refresh = LoadState.Error(CustomerPageException(ApiError.InvalidResponse))
         shows("La liste des clients n'a pas pu être chargée. La réponse du serveur est illisible.")
-        shows("DURAND Camille")
+    }
+
+    @Test
+    fun `loads the next customers at the bottom of the list, then nothing more past the last one`() {
+        coEvery { repository.page(1, "") } returns ApiResult.Success(CustomerPage(tenCustomers, 11, 10))
+        coEvery { repository.page(2, "") } returns ApiResult.Success(CustomerPage(listOf(perrin), 11, 10))
+        showPages()
+
+        shows("PERRIN")
+
+        coVerify(exactly = 1) { repository.page(2, "") }
+        coVerify(exactly = 0) { repository.page(3, any()) }
+        compose.onNodeWithContentDescription("Chargement des clients suivants").assertDoesNotExist()
+        compose.onNodeWithText("Réessayer").assertDoesNotExist()
+    }
+
+    @Test
+    fun `shows a spinner under the last customer while the next ones load`() {
+        compose.setContent {
+            RamonageTheme {
+                CustomerListContent(
+                    CustomersUiState(count = CustomerCount("", 11)),
+                    pagesOf(listOf(camille), append = LoadState.Loading),
+                    callbacks(),
+                    CustomerListActions({}, {}),
+                    SnackbarHostState(),
+                )
+            }
+        }
+
+        compose.onNodeWithContentDescription("Chargement des clients suivants").assertExists()
+    }
+
+    @Test
+    fun `keeps the customers loaded when the next ones cannot be, and tries again`() {
+        coEvery { repository.page(1, "") } returns ApiResult.Success(CustomerPage(tenCustomers, 11, 10))
+        coEvery { repository.page(2, "") } returnsMany
+            listOf(ApiResult.Failure(ApiError.Http(503)), ApiResult.Success(CustomerPage(listOf(perrin), 11, 10)))
+        showPages()
+
+        shows("Les clients suivants n'ont pas pu être chargés. Le serveur a répondu par une erreur (code 503).")
+        shows("DURAND Camille 9")
+        compose.onNodeWithText("Réessayer").performClick()
+
+        shows("PERRIN")
+        compose.onNodeWithText("Réessayer").assertDoesNotExist()
     }
 
     @Test

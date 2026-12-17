@@ -19,6 +19,7 @@ import com.gbetton.ramonage.feature.customers.customerCallbacks
 import com.gbetton.ramonage.feature.customers.customerList
 import com.gbetton.ramonage.feature.customers.shown
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
+import com.gbetton.ramonage.testing.MainLooperFlush
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -30,7 +31,11 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class HomeBackTest {
-    @get:Rule
+    // Around the compose rule: see MainLooperFlush.
+    @get:Rule(order = 0)
+    val flush = MainLooperFlush()
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Before

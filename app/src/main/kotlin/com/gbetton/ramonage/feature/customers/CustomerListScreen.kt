@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -33,17 +32,22 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.paging.LoadState
+import androidx.paging.PagingData
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemKey
 import com.gbetton.ramonage.R
 import com.gbetton.ramonage.api.model.HeatingSystemType
 import com.gbetton.ramonage.api.model.InsertType
@@ -55,38 +59,33 @@ import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.core.ui.theme.Soot
 import com.gbetton.ramonage.core.ui.theme.Stone300
 import com.gbetton.ramonage.core.ui.theme.Stone400
+import kotlinx.coroutines.flow.flowOf
 
 /**
- * The customers, as cards with a button to call each one; pulled down, the list is loaded again.
+ * The customers, as cards with a button to call each one, loaded page by page as the list scrolls: a spinner under the
+ * last card while the next page loads, a red box to try again when it cannot be. Pulled down, the list is loaded
+ * again.
  *
+ * @param customers the pages loaded, from [CustomersViewModel.pages].
  * @param messages the messages shown at the bottom of the list, such as a call no app can make.
  */
 @Composable
 fun CustomerListContent(
     state: CustomersUiState,
+    customers: LazyPagingItems<Customer>,
     callbacks: CustomersCallbacks,
     actions: CustomerListActions,
     messages: SnackbarHostState,
-    modifier: Modifier = Modifier,
 ) {
-    // Filtered again only when the customers or the search change, not at each recomposition.
-    val shown = remember(state.customers, state.search) { state.shown }
-    Column(modifier = modifier.fillMaxSize()) {
+    val refresh = customers.loadState.refresh
+    Column(modifier = Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(text = stringResource(R.string.customers_title), style = MaterialTheme.typography.headlineSmall)
-            if (state.customers != null && shown != null) {
-                CountBadge(
-                    if (state.search.isBlank()) {
-                        state.customers.size.toString()
-                    } else {
-                        stringResource(R.string.customers_count_matching, shown.size, state.customers.size)
-                    },
-                )
-            }
+            state.count?.let { CountBadge(it.total.toString()) }
             Spacer(Modifier.weight(1f))
             AddButton(actions.onAdd)
         }
@@ -96,32 +95,19 @@ fun CustomerListContent(
             Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
         )
         RefreshableList(
-            firstLoad = state.customers == null && state.error == null,
-            refreshing = state.loading,
+            firstLoad = customers.itemCount == 0 && refresh is LoadState.Loading,
+            refreshing = customers.itemCount > 0 && refresh is LoadState.Loading,
             onRefresh = callbacks::refresh,
             modifier = Modifier.weight(1f),
         ) {
-            state.error?.let { error -> item { CustomersErrorAlert(error, callbacks::refresh) } }
-            if (state.customers != null && shown != null) {
-                val message =
-                    when {
-                        state.customers.isEmpty() -> R.string.customers_empty
-                        shown.isEmpty() -> R.string.customers_no_match
-                        else -> null
-                    }
-                message?.let {
-                    item {
-                        Text(
-                            text = stringResource(it, state.search.trim()),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = Stone300,
-                        )
-                    }
-                }
-                items(shown, key = { it.id }) { customer ->
+            (refresh as? LoadState.Error)?.pageError?.let { item { CustomersErrorAlert(it, customers::retry) } }
+            if (customers.itemCount == 0 && refresh is LoadState.NotLoading) emptyMessage(state.count)
+            items(customers.itemCount, key = customers.itemKey { it.id }) { index ->
+                customers[index]?.let { customer ->
                     CustomerCard(customer, messages) { actions.onOpen(customer.id) }
                 }
             }
+            nextPage(customers.loadState.append, customers::retry)
         }
         SnackbarHost(messages, Modifier.fillMaxWidth())
     }
@@ -294,7 +280,8 @@ private fun CustomerListPreview() {
     RamonageTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
             CustomerListContent(
-                state = CustomersUiState(customers = previewCustomers),
+                state = CustomersUiState(count = CustomerCount("", previewCustomers.size)),
+                customers = flowOf(PagingData.from(previewCustomers)).collectAsLazyPagingItems(),
                 callbacks =
                 object : CustomersCallbacks {
                     override fun refresh() = Unit
