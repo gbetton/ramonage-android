@@ -26,7 +26,7 @@ sealed interface GoogleIdToken {
     /** Google gave no token: no network, wrong OAuth client... */
     data object Failed : GoogleIdToken
 
-    /** The build has no OAuth client ID (`ramonage.googleClientId`). */
+    /** The build has no OAuth client ID (`ramonage.googleClientId.<instance>`). */
     data object NotConfigured : GoogleIdToken
 }
 

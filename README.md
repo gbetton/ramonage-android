@@ -133,7 +133,7 @@ introduces it. For any decision not recorded here, propose options with their tr
 | Navigation | Navigation 3 (`androidx.navigation3`): the back stack is a list of `@Serializable` routes (`feature/home/HomeScreen.kt`), shown by `NavDisplay` under a fixed bottom bar | The navigation library made for Compose: a plain list, easy to test, kept across process death |
 | Dependency injection | By hand: `AppContainer`, created by `RamonageApplication`, gives the repositories to the `ViewModel` factories | No library to learn for a small app; Hilt can replace it if it grows |
 | Back end URL | Per build type, from the `ramonage.backendUrl.<buildType>` setting (`local.properties`, `-P` or `~/.gradle/gradle.properties`), into `BuildConfig.BACKEND_URL`; debug builds default to `http://localhost:8080/`, forwarded to the computer by `adb reverse`; the `staging` build type, a debug build named "Ramonage test", defaults to the test instance (`https://ramonage-betton-test.web.app/`) | Configured without changing code; no local address committed; the same setup for the emulator and a USB device, without the local network permission of Android 17; the local and test apps installed side by side, each named after its instance; a release build must name its back end |
-| Sign-in | Credential Manager's "Sign in with Google" (`androidx.credentials`, `googleid`) gives a Google ID token, addressed to the back end's OAuth client (`ramonage.googleClientId`, as `serverClientId`); `POST /api/sign-in/google` checks it and opens the same session as the web sign-in | The account picker of the device; the back end applies the rules of the web sign-in; no password or token kept by the app |
+| Sign-in | Credential Manager's "Sign in with Google" (`androidx.credentials`, `googleid`) gives a Google ID token, addressed to the back end's OAuth client (`ramonage.googleClientId.local` for "Ramonage local", `ramonage.googleClientId.staging` for "Ramonage test", as `serverClientId`); `POST /api/sign-in/google` checks it and opens the same session as the web sign-in | The account picker of the device; the back end applies the rules of the web sign-in; no password or token kept by the app |
 | Session | The back end's cookies (session and `XSRF-TOKEN`) kept by an OkHttp `CookieJar`, encrypted with AES-GCM under a key of the Android Keystore, in a file of `noBackupFilesDir`; the `XSRF-TOKEN` sent back in `X-XSRF-TOKEN` | The administrator stays signed in across launches while the back end keeps the session; the key never leaves the device; no library, as the back end encrypts with the JDK's AES/GCM |
 | Theme | The "Suie et braise" style of ramonage-web (its design tokens in `core/ui/theme/Color.kt`), dark like its sign-in screen; its fonts, Space Grotesk and Inter, bundled in `res/font` | The same look as the web app, without any request to Google Fonts |
 | Formatting | ktlint through Spotless | Same as ramonage-web |
@@ -293,14 +293,19 @@ front end forwards `api/` to its back end), in HTTPS only; `ramonage.backendUrl.
 
 ### Google sign-in
 
-The app signs in with the OAuth client of the back end's instance, the one of its `GOOGLE_CLIENT_ID`. Set its client
-ID in `local.properties`; without it, the app builds and its sign-in says that it is not configured:
+The app signs in with the OAuth client of the back end's instance, the one of its `GOOGLE_CLIENT_ID`: the "Web"
+client, never the "Android" one. Set its client ID in `local.properties`, one per app; without it, the app builds and
+its sign-in says that it is not configured:
 
 ```properties
 # local.properties
-ramonage.googleClientId=<client ID of the local back end>.apps.googleusercontent.com
+# "Ramonage local" (debug build type): the GOOGLE_CLIENT_ID of the local back end
+ramonage.googleClientId.local=<client ID of the local back end>.apps.googleusercontent.com
+# "Ramonage test" (staging build type): the GOOGLE_CLIENT_ID of the test instance
 ramonage.googleClientId.staging=<client ID of the test instance>.apps.googleusercontent.com
 ```
+
+A release build takes the client of its own instance from `ramonage.googleClientId.release`, with no default.
 
 In the same Google Cloud project, Google also needs an OAuth client of type "Android" for each package name and
 signing certificate: `com.gbetton.ramonage.debug`, and `com.gbetton.ramonage.staging` in the test instance's
