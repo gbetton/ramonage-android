@@ -2,6 +2,7 @@ package com.gbetton.ramonage.userguide
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +26,7 @@ import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.feature.address.AddressesRepository
 import com.gbetton.ramonage.feature.appointments.AppointmentDates
 import com.gbetton.ramonage.feature.appointments.AppointmentDatesUiState
+import com.gbetton.ramonage.feature.appointments.AppointmentFormResult
 import com.gbetton.ramonage.feature.appointments.AppointmentFormScreen
 import com.gbetton.ramonage.feature.appointments.AppointmentFormViewModel
 import com.gbetton.ramonage.feature.appointments.AppointmentStart
@@ -52,6 +54,7 @@ import com.gbetton.ramonage.feature.customers.callbacks
 import com.gbetton.ramonage.feature.customers.customer
 import com.gbetton.ramonage.feature.customers.customerCallbacks
 import com.gbetton.ramonage.feature.customers.customerList
+import com.gbetton.ramonage.feature.home.AppointmentFormRoute
 import com.gbetton.ramonage.feature.home.HomeContent
 import com.gbetton.ramonage.feature.home.HomeScreens
 import com.gbetton.ramonage.feature.route.DayRouteButton
@@ -138,26 +141,33 @@ class UserGuideScreenshots {
                         },
                         customerHistory = { _, onBack -> SampleHistory(onBack) },
                         customerAppointments = { _, actions -> CustomerAppointmentsCard(sampleDates, actions) },
-                        appointmentForm = { route, onDone ->
-                            val date = LocalDate.parse(route.date)
-                            if (route.id == null) {
-                                appointmentForm.open(date)
-                            } else {
-                                sampleDay.appointments.find {
-                                    it.id == route.id
-                                }?.let { appointmentForm.open(date, it) }
-                            }
-                            AppointmentFormScreen(
-                                appointmentForm,
-                                today = MONDAY,
-                                customers = sampleCustomers,
-                                onDone = onDone,
-                            )
-                        },
+                        appointmentForm = { route, onDone -> SampleAppointmentForm(route, onDone) },
                     ),
                 )
             }
         }
+    }
+
+    /** The form of [route], of an appointment of the sample day or of a new one. */
+    @Composable
+    private fun SampleAppointmentForm(route: AppointmentFormRoute, onDone: (AppointmentFormResult?) -> Unit) {
+        val date = LocalDate.parse(route.date)
+        if (route.id == null) {
+            appointmentForm.open(date)
+        } else {
+            sampleDay.appointments.find { it.id == route.id }?.let { appointmentForm.open(date, it) }
+        }
+        val form by appointmentForm.uiState.collectAsState()
+        AppointmentFormScreen(
+            appointmentForm,
+            today = MONDAY,
+            // As the back end finds them.
+            suggestions =
+            sampleCustomers.filter {
+                form.customerSearch.isNotBlank() && it.address.contains(form.customerSearch, ignoreCase = true)
+            },
+            onDone = onDone,
+        )
     }
 
     /** The history of Camille Durand, on Monday at noon. */

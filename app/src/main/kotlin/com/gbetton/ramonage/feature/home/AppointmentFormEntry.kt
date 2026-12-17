@@ -11,10 +11,10 @@ import com.gbetton.ramonage.feature.appointments.AppointmentFormViewModel
 import com.gbetton.ramonage.feature.appointments.AppointmentsActions
 import com.gbetton.ramonage.feature.appointments.AppointmentsContent
 import com.gbetton.ramonage.feature.appointments.AppointmentsViewModel
+import com.gbetton.ramonage.feature.appointments.CustomerSuggestionsViewModel
 import com.gbetton.ramonage.feature.appointments.toAppointmentCustomer
 import com.gbetton.ramonage.feature.appointments.today
 import com.gbetton.ramonage.feature.customers.CustomerViewModel
-import com.gbetton.ramonage.feature.customers.CustomersUiState
 import com.gbetton.ramonage.feature.route.DayRouteButton
 import com.gbetton.ramonage.feature.route.DayRouteEffects
 import com.gbetton.ramonage.feature.route.DayRouteViewModel
@@ -49,10 +49,10 @@ internal fun Agenda(
 /**
  * The customers of a new appointment.
  *
- * @param list the customers to search the customer among.
+ * @param suggestions searches the customer on the back end.
  * @param customer the customer it is added for, from its details.
  */
-internal class AppointmentCustomers(val list: CustomersUiState, val customer: CustomerViewModel)
+internal class AppointmentCustomers(val suggestions: CustomerSuggestionsViewModel, val customer: CustomerViewModel)
 
 /** The form of [route]: of an appointment of the agenda, or of a new one, for one of [customers]. */
 @Composable
@@ -106,7 +106,7 @@ private fun AppointmentForm(
     AppointmentFormScreen(
         viewModel = form,
         today = today(),
-        customers = emptyList(),
+        suggestions = emptyList(),
         onDone = { done ->
             forms.done(done)
             onDone(done)
@@ -130,13 +130,16 @@ private fun NewAppointmentForm(
     // After the app was restarted on the form, the customer is loaded again.
     LaunchedEffect(customerId) { customerId?.let(customers.customer::open) }
     val customer = customerId?.let(state::customer)
+    val formState by forms.form.uiState.collectAsStateWithLifecycle()
+    val found by customers.suggestions.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(formState.customerSearch) { customers.suggestions.search(formState.customerSearch) }
     LaunchedEffect(customer) {
         if (customerId == null || customer != null) forms.form.open(date, customer = customer?.toAppointmentCustomer())
     }
     AppointmentFormScreen(
         viewModel = forms.form,
         today = today(),
-        customers = customers.list.customers.orEmpty(),
+        suggestions = found.customers,
         onDone = { done ->
             forms.done(done)
             onDone(done)

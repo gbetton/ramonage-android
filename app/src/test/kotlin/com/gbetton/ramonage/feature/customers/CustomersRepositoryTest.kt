@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.customers
 
+import com.gbetton.ramonage.api.CustomerPagesApi
 import com.gbetton.ramonage.api.CustomersApi
 import com.gbetton.ramonage.api.model.HeatingSystemType
 import com.gbetton.ramonage.api.model.InsertType
@@ -30,6 +31,7 @@ class CustomersRepositoryTest {
 
     private fun TestScope.repository() = CustomersRepository(
         customersApi = ApiClient.create(server.url("/").toString()).create(CustomersApi::class.java),
+        pagesApi = ApiClient.create(server.url("/").toString()).create(CustomerPagesApi::class.java),
         ioDispatcher = StandardTestDispatcher(testScheduler),
     )
 
@@ -83,6 +85,51 @@ class CustomersRepositoryTest {
         server.enqueue(json("", code = 401))
 
         assertEquals(ApiResult.Failure(ApiError.Http(401)), repository().customers())
+    }
+
+    @Test
+    fun `gives a page of the customers found by the back end, with how many there are`() = runTest {
+        val perrin =
+            """
+            {"id":"p","lastName":"Perrin","phone":"04 50 00 00 00","address":"27 Route d'Albertville 74210 Faverges",
+             "inserts":[],"fluePipe":false,"heatingSystems":[],
+             "createdAt":"2026-11-02T09:00:00Z","updatedAt":"2026-11-02T09:00:00Z"}
+            """
+        server.enqueue(json("""{"customers":[$perrin],"total":11,"pageSize":10}"""))
+        server.enqueue(json("""{"customers":[],"total":0,"pageSize":10}"""))
+
+        val page = repository().page(2, " Élise Martin ")
+        val all = repository().page(1, " ")
+
+        assertEquals(
+            ApiResult.Success(
+                CustomerPage(
+                    listOf(
+                        customer().copy(
+                            id = "p",
+                            firstName = null,
+                            lastName = "Perrin",
+                            phone = "04 50 00 00 00",
+                            email = null,
+                            address = "27 Route d'Albertville 74210 Faverges",
+                            notes = null,
+                            inserts = emptyList(),
+                            heatingSystems = emptyList(),
+                            fluePipe = false,
+                        ),
+                    ),
+                    total = 11,
+                    pageSize = 10,
+                ),
+            ),
+            page,
+        )
+        assertEquals(ApiResult.Success(CustomerPage(emptyList(), 0, 10)), all)
+        val searched = server.takeRequest().url
+        assertEquals("/api/customers/page", searched.encodedPath)
+        assertEquals("2", searched.queryParameter("page"))
+        assertEquals("Élise Martin", searched.queryParameter("search"))
+        assertEquals(null, server.takeRequest().url.queryParameter("search"))
     }
 
     @Test

@@ -68,14 +68,14 @@ import kotlin.math.roundToInt
  * with *Supprimer* and *Enregistrer* at its bottom, or *Créer le rendez-vous* for a new one. Closing it after a change
  * asks for a confirmation.
  *
- * @param customers the customers to search the customer of a new appointment among.
+ * @param suggestions the customers found for the search of the customer of a new appointment.
  * @param onDone called once the form is to close, with what was done, or null when given up.
  */
 @Composable
 fun AppointmentFormScreen(
     viewModel: AppointmentFormViewModel,
     today: LocalDate,
-    customers: List<Customer>,
+    suggestions: List<Customer>,
     onDone: (AppointmentFormResult?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -104,7 +104,7 @@ fun AppointmentFormScreen(
         if (state.values == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         } else {
-            FormFields(state, FormInputs(viewModel, today, customers))
+            FormFields(state, FormInputs(viewModel, today, suggestions))
             FormButtons(state, viewModel)
         }
     }
@@ -143,7 +143,11 @@ private fun FormTop(title: String, enabled: Boolean, onClose: () -> Unit) {
 }
 
 /** What the fields of the form need besides its state. */
-private class FormInputs(val viewModel: AppointmentFormViewModel, val today: LocalDate, val customers: List<Customer>)
+private class FormInputs(
+    val viewModel: AppointmentFormViewModel,
+    val today: LocalDate,
+    val suggestions: List<Customer>,
+)
 
 @Composable
 private fun ColumnScope.FormFields(state: AppointmentFormUiState, inputs: FormInputs) {
@@ -175,7 +179,7 @@ private fun ColumnScope.FormFields(state: AppointmentFormUiState, inputs: FormIn
                 text = stringResource(R.string.appointment_form_month_error),
             )
         }
-        CustomerField(state, inputs.customers, viewModel)
+        CustomerField(state, inputs.suggestions, viewModel)
         NearnessSlider(state, viewModel::changeNearness)
         val suggestions by viewModel.nextSlots.collectAsStateWithLifecycle()
         NextSlotsField(suggestions, state) { slot ->

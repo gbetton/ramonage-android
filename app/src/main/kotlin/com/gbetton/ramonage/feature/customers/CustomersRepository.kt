@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.customers
 
+import com.gbetton.ramonage.api.CustomerPagesApi
 import com.gbetton.ramonage.api.CustomersApi
 import com.gbetton.ramonage.api.model.HeatingSystemType
 import com.gbetton.ramonage.api.model.InsertType
@@ -51,14 +52,36 @@ val Customer.fullName: String
 fun fullName(firstName: String?, lastName: String): String =
     listOfNotNull(firstName?.takeIf { it.isNotBlank() }, lastName).joinToString(" ")
 
+/** How long the typing pauses before a search of the customers is sent to the back end, as on the web. */
+const val SEARCH_DELAY_MS = 300L
+
+/**
+ * A page of the customers, sorted like the list.
+ *
+ * @param total how many customers there are in all, or match the search.
+ * @param pageSize how many customers a page holds at most.
+ */
+data class CustomerPage(val customers: List<Customer>, val total: Int, val pageSize: Int)
+
 /** Reads and saves the customers through the back end. */
 class CustomersRepository(
     private val customersApi: CustomersApi,
+    private val pagesApi: CustomerPagesApi,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     /** Every customer, in the order of the back end: by last name, then first name. */
     suspend fun customers(): ApiResult<List<Customer>> = withContext(ioDispatcher) {
         apiCall { customersApi.listCustomers() }.map { customers -> customers.map { it.toCustomer() } }
+    }
+
+    /**
+     * The page [page] of the customers, from 1, searched by the back end: whose name, phone, e-mail or address contains
+     * [search], ignoring case, accents and spaces; every customer when it is blank.
+     */
+    suspend fun page(page: Int, search: String): ApiResult<CustomerPage> = withContext(ioDispatcher) {
+        apiCall { pagesApi.getCustomerPage(page, search.trim().ifEmpty { null }) }.map { found ->
+            CustomerPage(found.customers.map { it.toCustomer() }, found.total, found.pageSize)
+        }
     }
 
     /** The customer [id]; a 404 when the back end no longer has it, deleted meanwhile. */

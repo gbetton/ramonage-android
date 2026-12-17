@@ -102,7 +102,7 @@ and confirms what was done. Closing the form after a change asks for a confirmat
 | <img src="docs/images/appointment-edit.png" alt="Form of an appointment with the nearness, the next slots, the calendar of the month and the day's slots" width="270"> | <img src="docs/images/appointment-edit-times.png" alt="Day's slots with a far slot and an absence, the start, the end and the notes" width="270"> |
 
 **Nouveau rendez-vous** is the same form, without **Supprimer**. From the agenda, **Client \*** searches the customer
-as you type, by name, phone, e-mail or address, and suggests up to 8 of them just below; ✕ clears the customer chosen
+once the typing pauses, by name, phone, e-mail or address, and suggests the first 10 found just below; ✕ clears the customer chosen
 to search another one. From a customer's details, the customer is already chosen. The near and far slots show once
 the customer is chosen. The start and the end are empty until chosen. **Créer le rendez-vous** tells what is
 missing, adds the appointment, then the agenda shows it and confirms it.
@@ -168,6 +168,9 @@ Details:
   the customer shown are loaded again when the app comes back to the foreground and when they are pulled down; an
   answer 401 means that the back end no longer knows the session, and takes the app back to the sign-in.
   "Se déconnecter" is in the *Configuration* tab.
+- **Customer of a new appointment:** `GET /api/customers/page?page=1&search=` gives the first 10 customers that the
+  back end finds, 300 ms after the last letter typed, as on the web
+  (`feature/appointments/CustomerSuggestionsViewModel.kt`).
 - **Search:** the search field of the list filters the customers already loaded, on the device, by first name, last
   name, phone, e-mail and address, ignoring case, accents and spaces, as the web app does
   (`feature/customers/CustomerSearch.kt`).

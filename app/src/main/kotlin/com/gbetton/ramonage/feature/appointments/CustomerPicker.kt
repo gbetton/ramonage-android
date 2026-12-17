@@ -16,7 +16,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -35,18 +34,17 @@ import com.gbetton.ramonage.core.ui.theme.Stone300
 import com.gbetton.ramonage.core.ui.theme.Stone400
 import com.gbetton.ramonage.feature.customers.Customer
 import com.gbetton.ramonage.feature.customers.fieldColors
-import com.gbetton.ramonage.feature.customers.matching
 import com.gbetton.ramonage.feature.customers.sortName
 
 /**
  * The customer of the appointment: fixed, for an appointment changed or added from the customer's details; otherwise
- * searched as it is typed among [customers], as on the web, by name, phone, e-mail or address, with up to
- * [MAX_SUGGESTIONS] suggestions just below the field. Once chosen, ✕ lets another one be searched.
+ * searched by the back end as it is typed, as on the web, by name, phone, e-mail or address, the first page of the
+ * customers found being [suggestions], just below the field. Once chosen, ✕ lets another one be searched.
  */
 @Composable
 internal fun CustomerField(
     state: AppointmentFormUiState,
-    customers: List<Customer>,
+    suggestions: List<Customer>,
     viewModel: AppointmentFormViewModel,
 ) {
     val values = state.values ?: return
@@ -62,7 +60,7 @@ internal fun CustomerField(
 
         else ->
             Field(stringResource(R.string.appointment_form_customer_required)) {
-                CustomerSearch(state, customers, viewModel)
+                CustomerSearch(state, suggestions, viewModel)
             }
     }
 }
@@ -107,17 +105,9 @@ private fun ChosenCustomer(customer: AppointmentCustomer, onClear: () -> Unit) {
 }
 
 @Composable
-private fun CustomerSearch(
-    state: AppointmentFormUiState,
-    customers: List<Customer>,
-    viewModel: AppointmentFormViewModel,
-) {
+private fun CustomerSearch(state: AppointmentFormUiState, found: List<Customer>, viewModel: AppointmentFormViewModel) {
     val search = state.customerSearch
-    // Searched again only when the text or the customers change, not at each change of the form.
-    val suggestions =
-        remember(search, customers) {
-            if (search.isBlank()) emptyList() else customers.matching(search).take(MAX_SUGGESTIONS)
-        }
+    val suggestions = if (search.isBlank()) emptyList() else found
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedTextField(
             value = search,
@@ -190,6 +180,3 @@ fun Customer.toAppointmentCustomer() = AppointmentCustomer(
     phone = phone,
     address = address,
 )
-
-/** At most this many customers are suggested, as on the web. */
-private const val MAX_SUGGESTIONS = 8
