@@ -93,7 +93,7 @@ class CustomerScreensTest {
         assertEquals(false, layouts.single().isLineEllipsized(0))
     }
 
-    private fun showDetails(id: String, state: CustomersUiState) = compose.setContent {
+    private fun showDetails(id: String, state: CustomerUiState) = compose.setContent {
         RamonageTheme {
             CustomerDetailContent(
                 id = id,
@@ -156,10 +156,10 @@ class CustomerScreensTest {
         compose.setContent {
             RamonageTheme {
                 val messages = remember { SnackbarHostState() }
-                val state = CustomersUiState(customers = listOf(camille))
                 if (showDetails) {
-                    CustomerDetailContent(camille.id, state, CustomerDetailActions({}, {}, {}), messages)
+                    CustomerDetailContent(camille.id, shown(camille), CustomerDetailActions({}, {}, {}), messages)
                 } else {
+                    val state = CustomersUiState(customers = listOf(camille))
                     CustomerListContent(state, callbacks(), CustomerListActions({}, {}), messages)
                 }
             }
@@ -277,7 +277,7 @@ class CustomerScreensTest {
 
     @Test
     fun `shows the details of a customer, and goes back`() {
-        showDetails(camille.id, CustomersUiState(customers = listOf(camille)))
+        showDetails(camille.id, shown(camille))
 
         showsTitle("Camille Durand")
         shows("Coordonnées")
@@ -297,7 +297,7 @@ class CustomerScreensTest {
 
     @Test
     fun `marks the empty fields of a customer`() {
-        showDetails(perrin.id, CustomersUiState(customers = listOf(perrin)))
+        showDetails(perrin.id, shown(perrin))
 
         showsTitle("Perrin")
         shows("Non")
@@ -306,8 +306,8 @@ class CustomerScreensTest {
     }
 
     @Test
-    fun `explains why the customers could not be loaded on the details, and tries again`() {
-        showDetails(camille.id, CustomersUiState(error = ApiError.Network))
+    fun `explains why the customer could not be loaded on the details, and tries again`() {
+        showDetails(camille.id, CustomerUiState(id = camille.id, error = ApiError.Network))
 
         shows("Liste indisponible")
         compose.onNodeWithText("Réessayer").performClick()
@@ -317,40 +317,32 @@ class CustomerScreensTest {
 
     @Test
     fun `keeps the details shown when a refresh fails`() {
-        showDetails(camille.id, CustomersUiState(customers = listOf(camille), error = ApiError.Network))
+        showDetails(camille.id, shown(camille).copy(error = ApiError.Network))
 
         shows("Liste indisponible")
         shows("Coordonnées")
     }
 
     @Test
-    fun `goes back to the list when the customer no longer exists`() {
-        showDetails("gone", CustomersUiState(customers = listOf(camille)))
+    fun `goes back when the customer no longer exists`() {
+        showDetails(camille.id, CustomerUiState(id = camille.id, gone = true))
 
         compose.waitForIdle()
         assertEquals(1, backs)
     }
 
     @Test
-    fun `waits for the customers loading again before looking up a customer the list does not have`() {
-        showDetails("new", CustomersUiState(customers = listOf(camille), loading = true))
+    fun `waits for the customer, and never shows another one meanwhile`() {
+        showDetails(perrin.id, shown(camille).copy(id = perrin.id, loading = true))
 
         compose.waitForIdle()
         assertEquals(0, backs)
+        compose.onNodeWithText("Coordonnées").assertDoesNotExist()
     }
 
     @Test
-    fun `stays on a customer the list does not have when the customers cannot be loaded, to try again`() {
-        showDetails("new", CustomersUiState(customers = listOf(camille), error = ApiError.Network))
-
-        compose.waitForIdle()
-        assertEquals(0, backs)
-        compose.onNodeWithText("Réessayer").assertIsDisplayed()
-    }
-
-    @Test
-    fun `waits for the customers before looking the customer up`() {
-        showDetails(camille.id, CustomersUiState(loading = true))
+    fun `does not go back for another customer that no longer exists`() {
+        showDetails(camille.id, CustomerUiState(id = perrin.id, gone = true))
 
         compose.waitForIdle()
         assertEquals(0, backs)
@@ -358,7 +350,7 @@ class CustomerScreensTest {
 
     @Test
     fun `calls the customer from the dialer, and opens the directions to its address in Google Maps`() {
-        showDetails(camille.id, CustomersUiState(customers = listOf(camille)))
+        showDetails(camille.id, shown(camille))
         // Robolectric records the activities started, without opening them.
         val activity = shadowOf(ApplicationProvider.getApplicationContext<Application>())
 
@@ -378,7 +370,7 @@ class CustomerScreensTest {
 
     @Test
     fun `offers no call without a phone, nor a route without an address`() {
-        showDetails(camille.id, CustomersUiState(customers = listOf(camille.copy(phone = "", address = " "))))
+        showDetails(camille.id, shown(camille.copy(phone = "", address = " ")))
 
         compose.onNodeWithText("Appeler").assertIsNotEnabled()
         compose.onNodeWithText("Itinéraire").assertIsNotEnabled()
@@ -386,7 +378,7 @@ class CustomerScreensTest {
 
     @Test
     fun `opens the form of the customer`() {
-        showDetails(camille.id, CustomersUiState(customers = listOf(camille)))
+        showDetails(camille.id, shown(camille))
 
         compose.onNodeWithText("Modifier").performClick()
 

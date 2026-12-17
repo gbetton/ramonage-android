@@ -44,14 +44,15 @@ import com.gbetton.ramonage.feature.appointments.AppointmentFormResult
 import com.gbetton.ramonage.feature.appointments.CustomerAppointmentsActions
 import com.gbetton.ramonage.feature.appointments.today
 import com.gbetton.ramonage.feature.customers.Customer
+import com.gbetton.ramonage.feature.customers.CustomerCallbacks
 import com.gbetton.ramonage.feature.customers.CustomerDetailActions
 import com.gbetton.ramonage.feature.customers.CustomerDetailContent
 import com.gbetton.ramonage.feature.customers.CustomerFormScreen
 import com.gbetton.ramonage.feature.customers.CustomerFormViewModel
 import com.gbetton.ramonage.feature.customers.CustomerListActions
 import com.gbetton.ramonage.feature.customers.CustomerListContent
-import com.gbetton.ramonage.feature.customers.CustomersCallbacks
-import com.gbetton.ramonage.feature.customers.CustomersUiState
+import com.gbetton.ramonage.feature.customers.CustomerUiState
+import com.gbetton.ramonage.feature.customers.CustomerViewModel
 import com.gbetton.ramonage.feature.customers.CustomersViewModel
 import com.gbetton.ramonage.feature.settings.SettingsContent
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
@@ -96,6 +97,8 @@ private enum class Tab(val route: NavKey, @StringRes val label: Int, @DrawableRe
 /**
  * The screens that [HomeContent] shows but does not make.
  *
+ * @param customerList the list of the customers, which opens the details of a customer or the form of a new one, and
+ *   shows `messages`.
  * @param customerForm the form of the customer `id`, or of a new customer when null, which calls `onDone` once
  *   closed, with the customer saved if any.
  * @param appointments the agenda of the Rendez-vous tab, which opens the details of the customer of an id, or the form
@@ -106,6 +109,7 @@ private enum class Tab(val route: NavKey, @StringRes val label: Int, @DrawableRe
  * @param customerAppointments the card of the appointments of the customer `id`, last of its details.
  */
 class HomeScreens(
+    val customerList: @Composable (actions: CustomerListActions, messages: SnackbarHostState) -> Unit,
     val customerForm: @Composable (id: String?, onDone: (Customer?) -> Unit) -> Unit,
     val appointments: @Composable (navigation: AgendaNavigation, messages: SnackbarHostState) -> Unit,
     val appointmentForm: @Composable (form: AppointmentFormRoute, onDone: (AppointmentFormResult?) -> Unit) -> Unit,
@@ -124,8 +128,8 @@ class AgendaNavigation(
 )
 
 /**
- * The app once signed in. The customers are loaded again each time the app comes back to the foreground, and a
- * session the back end no longer knows calls [onSessionExpired].
+ * The app once signed in. The customers, and the customer shown, are loaded again each time the app comes back to the
+ * foreground, and a session the back end no longer knows calls [onSessionExpired].
  */
 @Composable
 fun HomeScreen(
@@ -135,16 +139,22 @@ fun HomeScreen(
     onSessionExpired: () -> Unit,
 ) {
     val state by customers.uiState.collectAsStateWithLifecycle()
-    LifecycleStartEffect(customers) {
+    val customer: CustomerViewModel = viewModel(factory = CustomerViewModel.Factory)
+    val customerState by customer.uiState.collectAsStateWithLifecycle()
+    LifecycleStartEffect(customers, customer) {
         customers.refresh()
+        customer.refresh()
         onStopOrDispose {}
     }
     val form: CustomerFormViewModel = viewModel(factory = CustomerFormViewModel.Factory)
     val formState by form.uiState.collectAsStateWithLifecycle()
     val appointments = rememberAppointmentViewModels()
-    val expired = state.sessionExpired || formState.sessionExpired || appointments.sessionExpired()
+    val expired =
+        state.sessionExpired || customerState.sessionExpired || formState.sessionExpired ||
+            appointments.sessionExpired()
     // What the next administrator must not see.
     val forget = {
+        customer.clear()
         form.close()
         appointments.clear()
     }
@@ -155,46 +165,63 @@ fun HomeScreen(
         }
     }
     HomeContent(
-        customers = state,
-        callbacks = customers,
+        customer = customerState,
+        callbacks = customer,
         admin = admin,
         onSignOut = {
             forget()
             onSignOut()
         },
         screens = HomeScreens(
-            customerForm = { id, onDone -> CustomerForm(id, state, customers, form, onDone) },
+            customerList = { actions, messages -> CustomerListContent(state, customers, actions, messages) },
+            customerForm = { id, onDone -> CustomerForm(id, customers, customer, form, onDone) },
             appointments = { navigation, messages ->
                 Agenda(appointments.agenda, appointments.route, navigation, messages)
             },
             appointmentForm = { route, onDone ->
-                AppointmentFormEntry(route, state, AppointmentForms(appointments.agenda, appointments.form), onDone)
+                AppointmentFormEntry(
+                    route,
+                    AppointmentCustomers(state, customer),
+                    AppointmentForms(appointments.agenda, appointments.form),
+                    onDone,
+                )
             },
-            customerHistory = { id, onBack -> CustomerHistoryEntry(id, state, appointments.history, onBack) },
-            customerAppointments = { id, actions -> CustomerAppointmentsEntry(id, state, appointments.dates, actions) },
+            customerHistory = { id, onBack -> CustomerHistoryEntry(id, customer, appointments.history, onBack) },
+            customerAppointments = { id, actions ->
+                CustomerAppointmentsEntry(id, customerState, appointments.dates, actions)
+            },
         ),
     )
 }
 
-/** The form of the customer [id], or of a new one, opened in [form]. */
+/**
+ * The form of the customer [id], read by [customer], or of a new one, opened in [form]. The customer saved is shown by
+ * [customer] and in the list of [customers].
+ */
 @Composable
 private fun CustomerForm(
     id: String?,
-    state: CustomersUiState,
     customers: CustomersViewModel,
+    customer: CustomerViewModel,
     form: CustomerFormViewModel,
     onDone: (Customer?) -> Unit,
 ) {
-    val customer = id?.let(state::customer)
+    val state by customer.uiState.collectAsStateWithLifecycle()
+    // After the app was restarted on the form, its customer is loaded again.
+    LaunchedEffect(id) { id?.let(customer::open) }
+    val edited = id?.let(state::customer)
     // Opened again after a rotation, the form keeps what was typed; a customer deleted meanwhile closes it.
-    LaunchedEffect(id, customer == null) { if (id == null || customer != null) form.open(customer) }
-    val gone = id != null && state.customers != null && customer == null
+    LaunchedEffect(id, edited == null) { if (id == null || edited != null) form.open(edited) }
+    val gone = id != null && state.id == id && state.gone
     LaunchedEffect(gone) { if (gone) onDone(null) }
     CustomerFormScreen(
         viewModel = form,
         isNew = id == null,
         onDone = { saved ->
-            saved?.let { customers.onCustomerSaved(it, isNew = id == null) }
+            saved?.let {
+                customers.onCustomerSaved(it, isNew = id == null)
+                customer.onCustomerSaved(it)
+            }
             form.close()
             onDone(saved)
         },
@@ -204,8 +231,8 @@ private fun CustomerForm(
 /** The screens of the bottom bar's tabs, and the screens they open. */
 @Composable
 fun HomeContent(
-    customers: CustomersUiState,
-    callbacks: CustomersCallbacks,
+    customer: CustomerUiState,
+    callbacks: CustomerCallbacks,
     admin: SignedInAdmin,
     onSignOut: () -> Unit,
     screens: HomeScreens,
@@ -234,18 +261,12 @@ fun HomeContent(
             predictivePopTransitionSpec = { NO_TRANSITION },
             entryProvider =
             entryProvider {
-                entry<CustomersRoute> {
-                    CustomerListContent(
-                        state = customers,
-                        callbacks = callbacks,
-                        actions = backStack.listActions(),
-                        messages = messages.host,
-                    )
-                }
+                entry<CustomersRoute> { screens.customerList(backStack.listActions(), messages.host) }
                 entry<CustomerRoute> { route ->
+                    LaunchedEffect(route.id) { callbacks.open(route.id) }
                     CustomerDetailContent(
                         id = route.id,
-                        state = customers,
+                        state = customer,
                         actions = backStack.detailActions(route.id, callbacks, screens),
                         messages = messages.host,
                     )
@@ -258,7 +279,7 @@ fun HomeContent(
                         if (done != null && route.id != null) messages.show(saved)
                     }
                 }
-                appointmentEntries(backStack, screens, messages) { backStack.openFromAgenda(it, customers, callbacks) }
+                appointmentEntries(backStack, screens, messages) { backStack.add(CustomerRoute(it)) }
                 entry<SettingsRoute> { SettingsContent(admin = admin, version = version, onSignOut = onSignOut) }
             },
         )
@@ -311,7 +332,7 @@ private fun EntryProviderScope<NavKey>.appointmentEntries(
 }
 
 /** The details of the customer [id] open its form, a new appointment and its appointments, over themselves. */
-private fun MutableList<NavKey>.detailActions(id: String, callbacks: CustomersCallbacks, screens: HomeScreens) =
+private fun MutableList<NavKey>.detailActions(id: String, callbacks: CustomerCallbacks, screens: HomeScreens) =
     CustomerDetailActions(
         onRefresh = callbacks::refresh,
         onBack = { goBack() },
@@ -332,15 +353,6 @@ private fun MutableList<NavKey>.detailActions(id: String, callbacks: CustomersCa
 /** The list opens the details of a customer, or the form of a new one, over itself. */
 private fun MutableList<NavKey>.listActions() =
     CustomerListActions(onOpen = { add(CustomerRoute(it)) }, onAdd = { add(CustomerFormRoute(null)) })
-
-/**
- * Opens the details of the customer [id] over the agenda, in its tab, as from the list. A customer the list does not
- * have yet, such as one added on the web since, is loaded first.
- */
-private fun MutableList<NavKey>.openFromAgenda(id: String, customers: CustomersUiState, callbacks: CustomersCallbacks) {
-    if (customers.customer(id) == null) callbacks.refresh()
-    add(CustomerRoute(id))
-}
 
 /** Shows the tab of [route], starting again from its own screen, as the bottom bars of Android apps do. */
 private fun MutableList<NavKey>.showTab(route: NavKey) {

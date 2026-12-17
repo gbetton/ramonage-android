@@ -95,7 +95,12 @@ fun CustomerListContent(
             callbacks::onSearchChange,
             Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
         )
-        RefreshableList(state, callbacks::refresh, Modifier.weight(1f)) {
+        RefreshableList(
+            firstLoad = state.customers == null && state.error == null,
+            refreshing = state.loading,
+            onRefresh = callbacks::refresh,
+            modifier = Modifier.weight(1f),
+        ) {
             state.error?.let { error -> item { CustomersErrorAlert(error, callbacks::refresh) } }
             if (state.customers != null && shown != null) {
                 val message =
@@ -177,25 +182,27 @@ private fun SearchField(search: String, onSearchChange: (String) -> Unit, modifi
 }
 
 /**
- * A list that a pull loads again; a spinner in its place until the first load ends.
+ * A list that a pull loads again; a spinner in its place during the first load.
  *
+ * @param firstLoad whether nothing is loaded yet, nor failed to be.
+ * @param refreshing whether a load runs while the list stays shown.
  * @param content the items, in a [LazyColumn] even when there is only a message, so that the pull works.
  */
 // PullToRefreshBox is still experimental in Material 3; it is the documented pull-to-refresh of Compose.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun RefreshableList(
-    state: CustomersUiState,
+    firstLoad: Boolean,
+    refreshing: Boolean,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
     content: LazyListScope.() -> Unit,
 ) {
-    val firstLoad = state.customers == null && state.error == null
     if (firstLoad) {
         Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
     }
-    PullToRefreshBox(isRefreshing = state.loading, onRefresh = onRefresh, modifier = modifier.fillMaxSize()) {
+    PullToRefreshBox(isRefreshing = refreshing, onRefresh = onRefresh, modifier = modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),

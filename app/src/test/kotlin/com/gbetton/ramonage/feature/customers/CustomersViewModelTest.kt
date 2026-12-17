@@ -16,7 +16,6 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -47,8 +46,6 @@ class CustomersViewModelTest {
         advanceUntilIdle()
 
         assertEquals(CustomersUiState(customers = listOf(camille, elise)), viewModel.uiState.value)
-        assertEquals(elise, viewModel.uiState.value.customer("e1"))
-        assertNull(viewModel.uiState.value.customer("gone"))
     }
 
     @Test

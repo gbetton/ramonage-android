@@ -24,9 +24,10 @@ import com.gbetton.ramonage.feature.appointments.AppointmentStart
 import com.gbetton.ramonage.feature.appointments.CustomerAppointmentsCard
 import com.gbetton.ramonage.feature.appointments.appointment
 import com.gbetton.ramonage.feature.appointments.today
-import com.gbetton.ramonage.feature.customers.CustomersUiState
-import com.gbetton.ramonage.feature.customers.callbacks
 import com.gbetton.ramonage.feature.customers.customer
+import com.gbetton.ramonage.feature.customers.customerCallbacks
+import com.gbetton.ramonage.feature.customers.customerList
+import com.gbetton.ramonage.feature.customers.shown
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -43,6 +44,7 @@ class HomeScreenTest {
 
     private var signOuts = 0
     private var refreshes = 0
+    private val opened = mutableListOf<String>()
     private val appointmentDates =
         AppointmentDatesUiState(
             customerId = customer().id,
@@ -57,12 +59,13 @@ class HomeScreenTest {
     fun setUp() = compose.setContent {
         RamonageTheme {
             HomeContent(
-                customers = CustomersUiState(customers = listOf(customer())),
+                customer = shown(customer()),
                 admin = SignedInAdmin("admin@example.com", "Alex Bernard"),
-                callbacks = callbacks(onRefresh = { refreshes++ }),
+                callbacks = customerCallbacks(onOpen = { opened += it }, onRefresh = { refreshes++ }),
                 onSignOut = { signOuts++ },
                 screens =
                 HomeScreens(
+                    customerList = customerList(listOf(customer())),
                     customerForm = { id, onDone ->
                         Column {
                             Text("Formulaire ${id ?: "nouveau"}")
@@ -291,15 +294,15 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `loads the customers again to open one the list does not have yet`() {
+    fun `opens the customer that the agenda shows`() {
         compose.onNodeWithText("Rendez-vous", useUnmergedTree = true).performClick()
 
         compose.onNodeWithText("Fiche").performClick()
-        assertEquals(0, refreshes)
         compose.onNodeWithContentDescription("Retour").performClick()
         compose.onNodeWithText("Nouveau").performClick()
+        compose.waitForIdle()
 
-        assertEquals(1, refreshes)
+        assertEquals(listOf(customer().id, "new"), opened)
     }
 
     private companion object {

@@ -14,9 +14,10 @@ import androidx.compose.ui.test.performClick
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
-import com.gbetton.ramonage.feature.customers.CustomersUiState
-import com.gbetton.ramonage.feature.customers.callbacks
 import com.gbetton.ramonage.feature.customers.customer
+import com.gbetton.ramonage.feature.customers.customerCallbacks
+import com.gbetton.ramonage.feature.customers.customerList
+import com.gbetton.ramonage.feature.customers.shown
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
 import org.junit.Before
 import org.junit.Rule
@@ -37,12 +38,13 @@ class HomeBackTest {
         compose.activity.setContent {
             RamonageTheme {
                 HomeContent(
-                    customers = CustomersUiState(customers = listOf(customer())),
-                    callbacks = callbacks(),
+                    customer = shown(customer()),
+                    callbacks = customerCallbacks(),
                     admin = SignedInAdmin("admin@example.com", "Alex Bernard"),
                     onSignOut = {},
                     screens =
                     HomeScreens(
+                        customerList = customerList(listOf(customer())),
                         customerForm = { _, _ ->
                             var asked by remember { mutableStateOf(false) }
                             // As the real form does after a change: the back gesture asks first.

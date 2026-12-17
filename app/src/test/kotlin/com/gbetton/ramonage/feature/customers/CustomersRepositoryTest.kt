@@ -86,6 +86,26 @@ class CustomersRepositoryTest {
     }
 
     @Test
+    fun `gives one customer, or the 404 of one deleted`() = runTest {
+        server.enqueue(
+            json(
+                """
+                {"id":"6f1c1a52-0f5e-4c3e-9a57-7c1f2a0b3d4e","firstName":"Camille","lastName":"Durand",
+                 "phone":"06 12 34 56 78","email":"camille.durand@example.com",
+                 "address":"12 Rue des Lilas 74000 Annecy","notes":"Accès par le portail arrière, chien dans le jardin.",
+                 "inserts":["wood"],"fluePipe":true,"heatingSystems":["insert","wood-stove"],
+                 "createdAt":"2026-11-02T09:00:00Z","updatedAt":"2026-11-02T09:00:00Z"}
+                """,
+            ),
+        )
+        server.enqueue(json("", code = 404))
+
+        assertEquals(ApiResult.Success(customer()), repository().customer(customer().id))
+        assertEquals("/api/customers/${customer().id}", server.takeRequest().url.encodedPath)
+        assertEquals(ApiResult.Failure(ApiError.Http(404)), repository().customer("gone"))
+    }
+
+    @Test
     fun `names a customer as the list sorts it and as it is said`() {
         val customer = customer().copy(firstName = "Élise", lastName = "Martin")
 
