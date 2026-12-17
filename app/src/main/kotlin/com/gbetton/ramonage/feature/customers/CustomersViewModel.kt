@@ -37,8 +37,6 @@ data class CustomersUiState(
     /** Whether the back end no longer knows the session: the administrator must sign in again. */
     val sessionExpired: Boolean
         get() = error.isSessionExpired
-
-    fun customer(id: String): Customer? = customers?.find { it.id == id }
 }
 
 /** What the customer screens ask of their list. */

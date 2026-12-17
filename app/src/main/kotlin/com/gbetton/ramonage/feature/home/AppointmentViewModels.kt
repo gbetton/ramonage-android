@@ -13,7 +13,7 @@ import com.gbetton.ramonage.feature.appointments.AppointmentsViewModel
 import com.gbetton.ramonage.feature.appointments.CustomerAppointmentsActions
 import com.gbetton.ramonage.feature.appointments.CustomerAppointmentsCard
 import com.gbetton.ramonage.feature.appointments.CustomerHistoryViewModel
-import com.gbetton.ramonage.feature.customers.CustomersUiState
+import com.gbetton.ramonage.feature.customers.CustomerUiState
 import com.gbetton.ramonage.feature.route.DayRouteViewModel
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
@@ -67,14 +67,14 @@ internal fun AppointmentViewModels.sessionExpired(): Boolean {
 @Composable
 internal fun CustomerAppointmentsEntry(
     id: String,
-    customers: CustomersUiState,
+    customer: CustomerUiState,
     dates: AppointmentDatesViewModel,
     actions: CustomerAppointmentsActions,
 ) {
-    val loading by rememberUpdatedState(customers.loading)
+    val loading by rememberUpdatedState(customer.loading)
     LaunchedEffect(id) {
         dates.load(id)
-        // Then on each new load of the customers, such as a pull down; not on one already running when shown.
+        // Then on each new load of the customer, such as a pull down; not on one already running when shown.
         snapshotFlow { loading }.drop(1).filter { it }.collect { dates.load(id) }
     }
     val state by dates.uiState.collectAsStateWithLifecycle()

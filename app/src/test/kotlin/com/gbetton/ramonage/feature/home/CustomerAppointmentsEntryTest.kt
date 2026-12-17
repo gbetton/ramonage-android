@@ -11,7 +11,7 @@ import com.gbetton.ramonage.feature.appointments.AppointmentDates
 import com.gbetton.ramonage.feature.appointments.AppointmentDatesViewModel
 import com.gbetton.ramonage.feature.appointments.AppointmentsRepository
 import com.gbetton.ramonage.feature.appointments.CustomerAppointmentsActions
-import com.gbetton.ramonage.feature.customers.CustomersUiState
+import com.gbetton.ramonage.feature.customers.CustomerUiState
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -30,14 +30,14 @@ class CustomerAppointmentsEntryTest {
         }
 
     @Test
-    fun `loads the dates once when shown during a load of the customers, then on each new one`() {
-        var customers by mutableStateOf(CustomersUiState(loading = true))
+    fun `loads the dates once when shown during a load of the customer, then on each new one`() {
+        var customer by mutableStateOf(CustomerUiState(id = "c1", loading = true))
         val dates = AppointmentDatesViewModel(repository)
         compose.setContent {
             RamonageTheme {
                 CustomerAppointmentsEntry(
                     "c1",
-                    customers,
+                    customer,
                     dates,
                     CustomerAppointmentsActions(onEdit = {
                     }, onHistory = {}),
@@ -47,9 +47,9 @@ class CustomerAppointmentsEntryTest {
         compose.waitForIdle()
         coVerify(exactly = 1) { repository.appointmentDates("c1") }
 
-        customers = CustomersUiState()
+        customer = CustomerUiState(id = "c1")
         compose.waitForIdle()
-        customers = CustomersUiState(loading = true)
+        customer = CustomerUiState(id = "c1", loading = true)
         compose.waitForIdle()
 
         coVerify(exactly = 2) { repository.appointmentDates("c1") }

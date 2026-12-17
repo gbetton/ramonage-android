@@ -61,6 +61,11 @@ class CustomersRepository(
         apiCall { customersApi.listCustomers() }.map { customers -> customers.map { it.toCustomer() } }
     }
 
+    /** The customer [id]; a 404 when the back end no longer has it, deleted meanwhile. */
+    suspend fun customer(id: String): ApiResult<Customer> = withContext(ioDispatcher) {
+        apiCall { customersApi.getCustomer(id) }.map { it.toCustomer() }
+    }
+
     /** Adds a customer from a valid form; gives it as the back end saved it. */
     suspend fun create(values: CustomerFormValues): ApiResult<Customer> = withContext(ioDispatcher) {
         apiCall { customersApi.createCustomer(values.toDetails()) }.map { it.toCustomer() }

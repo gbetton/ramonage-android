@@ -2,6 +2,10 @@ package com.gbetton.ramonage.userguide
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -42,10 +46,12 @@ import com.gbetton.ramonage.feature.appointments.sampleDay
 import com.gbetton.ramonage.feature.appointments.workingHours
 import com.gbetton.ramonage.feature.customers.CustomerFormScreen
 import com.gbetton.ramonage.feature.customers.CustomerFormViewModel
+import com.gbetton.ramonage.feature.customers.CustomerUiState
 import com.gbetton.ramonage.feature.customers.CustomersRepository
-import com.gbetton.ramonage.feature.customers.CustomersUiState
 import com.gbetton.ramonage.feature.customers.callbacks
 import com.gbetton.ramonage.feature.customers.customer
+import com.gbetton.ramonage.feature.customers.customerCallbacks
+import com.gbetton.ramonage.feature.customers.customerList
 import com.gbetton.ramonage.feature.home.HomeContent
 import com.gbetton.ramonage.feature.home.HomeScreens
 import com.gbetton.ramonage.feature.route.DayRouteButton
@@ -102,13 +108,15 @@ class UserGuideScreenshots {
         coEvery { appointmentsRepository.roads(any(), any()) } returns ApiResult.Success(sampleRoads)
         compose.setContent {
             RamonageTheme {
+                var opened by remember { mutableStateOf<String?>(null) }
                 HomeContent(
-                    customers = CustomersUiState(customers = sampleCustomers, search = search),
-                    callbacks = callbacks(),
+                    customer = CustomerUiState(id = opened, customer = sampleCustomers.find { it.id == opened }),
+                    callbacks = customerCallbacks(onOpen = { opened = it }),
                     admin = SignedInAdmin("alex.bernard@example.com", "Alex Bernard"),
                     onSignOut = {},
                     screens =
                     HomeScreens(
+                        customerList = customerList(sampleCustomers, search),
                         customerForm = { id, onDone ->
                             form.open(sampleCustomers.firstOrNull { it.id == id })
                             CustomerFormScreen(form, isNew = id == null, onDone = onDone)

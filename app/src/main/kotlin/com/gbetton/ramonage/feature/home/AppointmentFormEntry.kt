@@ -13,6 +13,7 @@ import com.gbetton.ramonage.feature.appointments.AppointmentsContent
 import com.gbetton.ramonage.feature.appointments.AppointmentsViewModel
 import com.gbetton.ramonage.feature.appointments.toAppointmentCustomer
 import com.gbetton.ramonage.feature.appointments.today
+import com.gbetton.ramonage.feature.customers.CustomerViewModel
 import com.gbetton.ramonage.feature.customers.CustomersUiState
 import com.gbetton.ramonage.feature.route.DayRouteButton
 import com.gbetton.ramonage.feature.route.DayRouteEffects
@@ -45,11 +46,19 @@ internal fun Agenda(
     )
 }
 
-/** The form of [route]: of an appointment of the agenda, or of a new one, searched among [customers]. */
+/**
+ * The customers of a new appointment.
+ *
+ * @param list the customers to search the customer among.
+ * @param customer the customer it is added for, from its details.
+ */
+internal class AppointmentCustomers(val list: CustomersUiState, val customer: CustomerViewModel)
+
+/** The form of [route]: of an appointment of the agenda, or of a new one, for one of [customers]. */
 @Composable
 internal fun AppointmentFormEntry(
     route: AppointmentFormRoute,
-    customers: CustomersUiState,
+    customers: AppointmentCustomers,
     forms: AppointmentForms,
     onDone: (AppointmentFormResult?) -> Unit,
 ) {
@@ -113,19 +122,21 @@ private fun AppointmentForm(
 private fun NewAppointmentForm(
     date: LocalDate,
     customerId: String?,
-    customers: CustomersUiState,
+    customers: AppointmentCustomers,
     forms: AppointmentForms,
     onDone: (AppointmentFormResult?) -> Unit,
 ) {
-    val customer = customerId?.let(customers::customer)
-    // After the app was restarted on the form, the customer is known once the customers are loaded again.
+    val state by customers.customer.uiState.collectAsStateWithLifecycle()
+    // After the app was restarted on the form, the customer is loaded again.
+    LaunchedEffect(customerId) { customerId?.let(customers.customer::open) }
+    val customer = customerId?.let(state::customer)
     LaunchedEffect(customer) {
         if (customerId == null || customer != null) forms.form.open(date, customer = customer?.toAppointmentCustomer())
     }
     AppointmentFormScreen(
         viewModel = forms.form,
         today = today(),
-        customers = customers.customers.orEmpty(),
+        customers = customers.list.customers.orEmpty(),
         onDone = { done ->
             forms.done(done)
             onDone(done)

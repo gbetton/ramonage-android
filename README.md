@@ -162,10 +162,12 @@ Details:
   end knows now: a token kept may belong to a session it has forgotten, and would be refused with 403. "Se déconnecter" (*Configuration* tab) calls `POST /api/logout` and forgets the cookies even when the back
   end cannot be reached. `CredentialManagerGoogleAccounts` and `KeystoreCookieCipher` call system services that do
   not exist on the JVM: they are left out of the coverage, and the tests replace them through their interfaces.
-- **Customers:** `GET /api/customers` gives every customer; the back end has no request for one, so the details
-  screen reads the same list. The list is loaded again when the app comes back to the foreground and when it is
-  pulled down; an answer 401 means that the back end no longer knows the session, and takes the app back to the
-  sign-in. "Se déconnecter" is in the *Configuration* tab.
+- **Customers:** `GET /api/customers` gives every customer, for the list. The details, and the screens they open
+  (form, history, new appointment), read their customer alone with `GET /api/customers/{id}`
+  (`feature/customers/CustomerViewModel.kt`): a customer the back end no longer has (404) closes them. The list and
+  the customer shown are loaded again when the app comes back to the foreground and when they are pulled down; an
+  answer 401 means that the back end no longer knows the session, and takes the app back to the sign-in.
+  "Se déconnecter" is in the *Configuration* tab.
 - **Search:** the search field of the list filters the customers already loaded, on the device, by first name, last
   name, phone, e-mail and address, ignoring case, accents and spaces, as the web app does
   (`feature/customers/CustomerSearch.kt`).

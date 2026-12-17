@@ -1,5 +1,7 @@
 package com.gbetton.ramonage.feature.customers
 
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
 import com.gbetton.ramonage.api.model.HeatingSystemType
 import com.gbetton.ramonage.api.model.InsertType
 
@@ -17,9 +19,29 @@ fun customer() = Customer(
     fluePipe = true,
 )
 
+/** Another made-up customer, sorted after [customer]. */
+fun elise() = customer().copy(id = "e1", firstName = "Élise", lastName = "Martin")
+
 /** The actions of the list, each one counted or followed by the test. */
 fun callbacks(onRefresh: () -> Unit = {}, onSearch: (String) -> Unit = {}) = object : CustomersCallbacks {
     override fun refresh() = onRefresh()
 
     override fun onSearchChange(search: String) = onSearch(search)
+}
+
+fun customerCallbacks(onOpen: (String) -> Unit = {}, onRefresh: () -> Unit = {}) = object : CustomerCallbacks {
+    override fun open(id: String) = onOpen(id)
+
+    override fun refresh() = onRefresh()
+}
+
+/** The details of [customer], once loaded. */
+fun shown(customer: Customer) = CustomerUiState(id = customer.id, customer = customer)
+
+/** The list of [customers] found by [search], as the tests of the screens that open it show it. */
+fun customerList(
+    customers: List<Customer>,
+    search: String = "",
+): @Composable (CustomerListActions, SnackbarHostState) -> Unit = { actions, messages ->
+    CustomerListContent(CustomersUiState(customers = customers, search = search), callbacks(), actions, messages)
 }

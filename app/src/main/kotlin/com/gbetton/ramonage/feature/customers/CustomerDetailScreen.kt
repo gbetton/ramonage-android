@@ -43,17 +43,15 @@ import com.gbetton.ramonage.core.ui.theme.Stone400
 /**
  * The details of a customer: buttons to call it, to open its address in Google Maps and to add an appointment for
  * it, its contact details, installation and notes, then its appointments, and *Modifier* at the bottom.
- * Pulled down, the customers are loaded again.
+ * Pulled down, the customer is loaded again.
  *
- * @param id the customer shown, looked up in [state] at each load: once deleted, it goes back to the list. A customer
- *   not in the list yet, such as one added on the web since and opened from the agenda, is looked up again once the
- *   customers loading meanwhile are known.
+ * @param id the customer shown, as [state] last loaded it: once deleted, it goes back to the screen below.
  * @param messages the messages shown above *Modifier*, such as the confirmation of a change.
  */
 @Composable
 fun CustomerDetailContent(
     id: String,
-    state: CustomersUiState,
+    state: CustomerUiState,
     actions: CustomerDetailActions,
     messages: SnackbarHostState,
     modifier: Modifier = Modifier,
@@ -61,14 +59,20 @@ fun CustomerDetailContent(
     val customer = state.customer(id)
     val onBack = actions.onBack
     val onRefresh = actions.onRefresh
-    // Deleted meanwhile: back to the list, where it no longer is. After a failed load, the error stays shown instead,
-    // with a way to try again.
-    val gone = state.customers != null && customer == null && !state.loading && state.error == null
+    // Deleted meanwhile: back to the screen below. After a failed load, the error stays shown instead, with a way to
+    // try again.
+    val gone = state.id == id && state.gone
     LaunchedEffect(gone) { if (gone) onBack() }
+    val error = state.error.takeIf { state.id == id }
     Column(modifier = modifier.fillMaxSize()) {
         ScreenTopBar(title = customer?.fullName.orEmpty(), onBack = onBack)
-        RefreshableList(state, onRefresh, Modifier.weight(1f)) {
-            state.error?.let { error -> item { CustomersErrorAlert(error, onRefresh) } }
+        RefreshableList(
+            firstLoad = customer == null && error == null,
+            refreshing = state.loading,
+            onRefresh = onRefresh,
+            modifier = Modifier.weight(1f),
+        ) {
+            error?.let { item { CustomersErrorAlert(it, onRefresh) } }
             customer?.let {
                 item { QuickActions(it, messages, actions.onNewAppointment) }
                 item { ContactCard(it) }
@@ -189,7 +193,7 @@ private fun CustomerDetailPreview() {
         Surface(color = MaterialTheme.colorScheme.background) {
             CustomerDetailContent(
                 id = previewCustomers.first().id,
-                state = CustomersUiState(customers = previewCustomers),
+                state = CustomerUiState(id = previewCustomers.first().id, customer = previewCustomers.first()),
                 actions = CustomerDetailActions(onRefresh = {}, onBack = {}, onEdit = {}),
                 messages = SnackbarHostState(),
             )
