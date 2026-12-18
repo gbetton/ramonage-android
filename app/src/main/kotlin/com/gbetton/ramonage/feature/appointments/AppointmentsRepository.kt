@@ -67,9 +67,7 @@ class AppointmentsRepository(
 
     /** How the road to the other appointments is shown: as a distance or as a driving time. */
     suspend fun travel(): ApiResult<Travel> = withContext(ioDispatcher) {
-        apiCall { apis.planning.getPlanningSettings() }.map {
-            if (it.travel == PlanningSettings.Travel.TIME) Travel.TIME else Travel.DISTANCE
-        }
+        apiCall { apis.planning.getPlanningSettings() }.map { it.toTravel() }
     }
 
     /**
@@ -221,6 +219,10 @@ class AppointmentsRepository(
         )
     }
 }
+
+/** How the settings show the roads. */
+internal fun PlanningSettings.toTravel(): Travel =
+    if (travel == PlanningSettings.Travel.TIME) Travel.TIME else Travel.DISTANCE
 
 /** A time as the back end reads it, with its offset: "2026-12-14T00:00:00+01:00". */
 private val ISO: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX")

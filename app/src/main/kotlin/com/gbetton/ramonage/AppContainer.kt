@@ -12,12 +12,14 @@ import com.gbetton.ramonage.api.RouteApi
 import com.gbetton.ramonage.api.SessionApi
 import com.gbetton.ramonage.api.SignInApi
 import com.gbetton.ramonage.api.SignOutApi
+import com.gbetton.ramonage.api.TravelsApi
 import com.gbetton.ramonage.api.WorkingHoursApi
 import com.gbetton.ramonage.core.network.ApiClient
 import com.gbetton.ramonage.core.session.SessionCookieJar
 import com.gbetton.ramonage.feature.address.AddressesRepository
 import com.gbetton.ramonage.feature.appointments.AppointmentsApis
 import com.gbetton.ramonage.feature.appointments.AppointmentsRepository
+import com.gbetton.ramonage.feature.appointments.TravelsRepository
 import com.gbetton.ramonage.feature.customers.CustomersRepository
 import com.gbetton.ramonage.feature.route.DayRouteRepository
 import com.gbetton.ramonage.feature.signin.CredentialManagerGoogleAccounts
@@ -68,6 +70,10 @@ class AppContainer(
                 planning = retrofit.create(PlanningApi::class.java),
             ),
         )
+    }
+
+    val travelsRepository: TravelsRepository by lazy {
+        TravelsRepository(retrofit.create(TravelsApi::class.java), retrofit.create(PlanningApi::class.java))
     }
 
     val dayRouteRepository: DayRouteRepository by lazy { DayRouteRepository(retrofit.create(RouteApi::class.java)) }
