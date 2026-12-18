@@ -8,10 +8,10 @@ and [README.md](README.md); follow them on every change. The essentials:
 
 - Write chat replies in French. Code, commits, pull requests, issues and the README stay in English.
 - Words the user uses as commands:
-  - "next": take the next ramonage-android issue whose status is "Ready" in the "Ramonage" project, the one with
-    the lowest number, listed live with `gh issue list` in this repository (issues are added between two "next").
-    Skip Renovate's "Dependency Dashboard", which is not an issue to work on. If no issue is Ready, say so. The user
-    may also name an issue ("fais le ticket 47").
+  - "next": take the ramonage-android issue that is highest among the "Ready" ones on the board of the "Ramonage"
+    project. Read the order live (issues are added and moved between two "next"), from the project's items ordered by
+    `POSITION` with `gh api graphql`: `gh issue list` does not give it. Skip Renovate's "Dependency Dashboard", which
+    is not an issue to work on. If no issue is Ready, say so. The user may also name an issue ("fais le ticket 47").
   - "comment": handle the review threads of the open pull request (step 9 below), then reply to each and resolve it.
 - Each issue starts from a fresh context, to save tokens: Claude cannot clear its own context, so once the pull
   request of an issue is merged, end the reply by asking the user to type `/clear`, then the next issue. Everything
