@@ -45,6 +45,7 @@ import com.gbetton.ramonage.feature.appointments.Road
 import com.gbetton.ramonage.feature.appointments.Travel
 import com.gbetton.ramonage.feature.appointments.appointment
 import com.gbetton.ramonage.feature.appointments.sampleDay
+import com.gbetton.ramonage.feature.appointments.sampleTravels
 import com.gbetton.ramonage.feature.appointments.workingHours
 import com.gbetton.ramonage.feature.customers.CustomerFormScreen
 import com.gbetton.ramonage.feature.customers.CustomerFormViewModel
@@ -133,7 +134,10 @@ class UserGuideScreenshots {
                         },
                         appointments = { navigation, messages ->
                             AppointmentsContent(
-                                state = AppointmentsUiState(mapOf(MONDAY to DayUiState(schedule = sampleDay))),
+                                state =
+                                AppointmentsUiState(
+                                    mapOf(MONDAY to DayUiState(schedule = sampleDay, travels = sampleTravels)),
+                                ),
                                 today = MONDAY,
                                 actions =
                                 AppointmentsActions(
