@@ -23,8 +23,14 @@ import java.time.LocalDate
  * @param schedule the last one loaded, null until one is.
  * @param loading whether a load runs: the first one, or a refresh while [schedule] stays shown.
  * @param error why the last load failed, null when it succeeded.
+ * @param travels the roads between the appointments of [schedule], null until they are known.
  */
-data class DayUiState(val schedule: DaySchedule? = null, val loading: Boolean = false, val error: ApiError? = null)
+data class DayUiState(
+    val schedule: DaySchedule? = null,
+    val loading: Boolean = false,
+    val error: ApiError? = null,
+    val travels: TravelsToNext? = null,
+)
 
 /** The days of the agenda seen so far. */
 data class AppointmentsUiState(val days: Map<LocalDate, DayUiState> = emptyMap()) {
@@ -36,10 +42,14 @@ data class AppointmentsUiState(val days: Map<LocalDate, DayUiState> = emptyMap()
 }
 
 /** Loads the days of the agenda from the back end, again each time one is shown, keeping the last one meanwhile. */
-class AppointmentsViewModel(private val repository: AppointmentsRepository) : ViewModel() {
+class AppointmentsViewModel(
+    private val repository: AppointmentsRepository,
+    private val travelsRepository: TravelsRepository,
+) : ViewModel() {
     private val state = MutableStateFlow(AppointmentsUiState())
     val uiState: StateFlow<AppointmentsUiState> = state.asStateFlow()
     private val loads = mutableMapOf<LocalDate, Job>()
+    private val travelLoads = mutableMapOf<LocalDate, Job>()
 
     /** Loads the day [date], unless a load of it already runs. */
     fun load(date: LocalDate) {
@@ -50,17 +60,39 @@ class AppointmentsViewModel(private val repository: AppointmentsRepository) : Vi
                 val result = repository.day(date)
                 update(date) {
                     when (result) {
-                        is ApiResult.Success -> DayUiState(schedule = result.value)
+                        is ApiResult.Success ->
+                            DayUiState(
+                                schedule = result.value,
+                                // Those of other appointments could be wrong: none, until the new ones are known.
+                                travels = it.travels.takeIf { _ -> result.value == it.schedule },
+                            )
+
                         is ApiResult.Failure -> it.copy(loading = false, error = result.error)
                     }
                 }
+                if (result is ApiResult.Success) loadTravels(date)
+            }
+    }
+
+    /**
+     * Loads the roads between the appointments of the day [date], once they are shown: the back end may have to
+     * measure some, which the appointments do not wait for. When that fails, those already
+     * shown, of the same appointments, stay.
+     */
+    private fun loadTravels(date: LocalDate) {
+        travelLoads[date]?.cancel()
+        travelLoads[date] =
+            viewModelScope.launch {
+                val travels = (travelsRepository.travelsToNext(date) as? ApiResult.Success)?.value
+                update(date) { it.copy(travels = travels ?: it.travels) }
             }
     }
 
     /** Forgets the days, at sign-out: the next administrator starts from new loads. */
     fun clear() {
-        loads.values.forEach { it.cancel() }
+        (loads.values + travelLoads.values).forEach { it.cancel() }
         loads.clear()
+        travelLoads.clear()
         state.value = AppointmentsUiState()
     }
 
@@ -72,7 +104,7 @@ class AppointmentsViewModel(private val repository: AppointmentsRepository) : Vi
             viewModelFactory {
                 initializer {
                     val container = (this[APPLICATION_KEY] as RamonageApplication).container
-                    AppointmentsViewModel(container.appointmentsRepository)
+                    AppointmentsViewModel(container.appointmentsRepository, container.travelsRepository)
                 }
             }
     }

@@ -62,12 +62,14 @@ import com.gbetton.ramonage.feature.customers.sortName
 
 /**
  * What the blocks of the day do. In the agenda: [actions] beside each appointment, which opens its form through
- * [onEdit] when tapped elsewhere. In the form of an appointment: [picking] the start among the free half hours.
+ * [onEdit] when tapped elsewhere; [travelToNext] gives the road to the next one, if known. In the form of an
+ * appointment: [picking] the start among the free half hours.
  */
 class DayGridActions(
     val actions: @Composable (Appointment) -> Unit = {},
     val onEdit: ((Appointment) -> Unit)? = null,
     val picking: SlotPicking? = null,
+    val travelToNext: @Composable (Appointment) -> String? = { null },
 )
 
 /**
@@ -167,7 +169,8 @@ private fun Segment(segment: DaySegment, short: Boolean, actions: DayGridActions
 
 /**
  * An appointment: its time slot, or only its start when it lasts half an hour or less, its customer, then its town,
- * and the road to it in the form, with the actions on its right. Tapped elsewhere than on them, it opens its form.
+ * and the road to it in the form, or from it to the next one in the agenda, with the actions on its right. Tapped
+ * elsewhere than on them, it opens its form.
  */
 @Composable
 private fun AppointmentBlock(appointment: Appointment, short: Boolean, actions: DayGridActions) {
@@ -175,6 +178,7 @@ private fun AppointmentBlock(appointment: Appointment, short: Boolean, actions: 
     val edit = stringResource(R.string.appointment_edit_open, customer.sortName)
     val onEdit = actions.onEdit
     val road = actions.picking?.road(appointment)
+    val travel = actions.travelToNext(appointment)
     // In the form, the times are on the left of the column.
     val timed = actions.picking == null
     Surface(
@@ -216,15 +220,35 @@ private fun AppointmentBlock(appointment: Appointment, short: Boolean, actions: 
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = if (road == null) customer.town else "${customer.town} · $road",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Stone300,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                TownLine(if (road == null) customer.town else "${customer.town} · $road", travel)
             }
             actions.actions(appointment)
+        }
+    }
+}
+
+/** The town, then [travel], the road to the next appointment, if known: a long town is cut, never the road. */
+@Composable
+private fun TownLine(town: String, travel: String?) {
+    Row {
+        Text(
+            text = town,
+            modifier = Modifier.weight(1f, fill = false),
+            style = MaterialTheme.typography.bodySmall,
+            color = Stone300,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (travel != null) {
+            val description = stringResource(R.string.appointments_travel_to_next, travel)
+            Text(
+                text = " · $travel ↓",
+                modifier = Modifier.semantics { contentDescription = description },
+                style = MaterialTheme.typography.bodySmall,
+                color = EmberLight,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+            )
         }
     }
 }

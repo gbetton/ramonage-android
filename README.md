@@ -66,7 +66,9 @@ save that fails keeps what you typed. **Enregistrer** saves the customer: a chan
 
 The **Rendez-vous** tab shows today's agenda, as the web app's agenda does: the working hours from top to bottom,
 each appointment as an orange block as tall as it lasts, with its time slot, the customer's name and, under it, the
-town, and each free half hour in green. The break between the morning and the afternoon is gray, and so is an absence, with its
+town, and each free half hour in green. After the town comes the road to the next appointment of the day, by car, such
+as **6,4 km ↓**, or **9 min ↓** when the planning settings of the web app show driving times; there is none after the
+last appointment, nor when the road is not known. The break between the morning and the afternoon is gray, and so is an absence, with its
 text: its half hours are not free. Swipe left for the next day and right for the day before;
 **Aujourd'hui** comes back to today. The orange **+** opens the form of a new appointment on the day shown. Each day
 is loaded again each time it is shown.

@@ -166,7 +166,18 @@ private fun DayPage(
                         color = Stone400,
                     )
                 }
-                DayGrid(schedule.segments(), DayGridActions(actions, onEdit))
+                DayGrid(
+                    schedule.segments(),
+                    DayGridActions(
+                        actions,
+                        onEdit,
+                        travelToNext = { appointment ->
+                            day.travels?.let { travels ->
+                                travels.roads[appointment.id]?.let { roadText(it, travels.travel) }
+                            }
+                        },
+                    ),
+                )
             }
 
             day.error == null ->

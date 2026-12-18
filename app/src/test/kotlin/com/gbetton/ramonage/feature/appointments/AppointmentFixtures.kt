@@ -24,6 +24,13 @@ fun appointment(
     ),
 )
 
+/** The roads of [sampleDay]: from Annecy to Sevrier, then on to Talloires, the last appointment. */
+val sampleTravels =
+    TravelsToNext(
+        Travel.DISTANCE,
+        mapOf("Durand-08:00" to Road(6_400, 540), "Favre-09:30" to Road(13_800, 1_140)),
+    )
+
 /** The day of the user guide: four appointments and a training in the late afternoon. */
 val sampleDay =
     DaySchedule(

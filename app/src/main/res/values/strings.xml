@@ -82,6 +82,8 @@
     <string name="appointments_empty">Aucun rendez-vous ce jour.</string>
     <!-- A free half hour, from its start. -->
     <string name="appointments_free">Libre · %1$s</string>
+    <!-- Read out for the road to the next appointment: a distance or a driving time, "6,4 km" or "9 min". -->
+    <string name="appointments_travel_to_next">%1$s jusqu\'au rendez-vous suivant</string>
     <string name="appointments_break">Pause</string>
     <!-- An absence, from its start to its end. -->
     <string name="appointments_absent">Absent · %1$s – %2$s</string>

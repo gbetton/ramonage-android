@@ -5,11 +5,13 @@ import android.content.Intent
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.remember
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -92,6 +94,27 @@ class AppointmentsScreenTest {
         compose.onNodeWithText("Formation").assertExists()
         compose.onNodeWithText("Aucun rendez-vous ce jour.").assertDoesNotExist()
         assertEquals(listOf(monday), loads)
+    }
+
+    @Test
+    fun `shows the road to the next appointment after the town, when known`() {
+        val travels = sampleTravels.copy(roads = sampleTravels.roads - "Favre-09:30")
+        show(mapOf(monday to DayUiState(schedule = sampleDay, travels = travels)))
+
+        compose.onNodeWithText(" · 6,4 km ↓").assertExists()
+        compose.onNodeWithContentDescription("6,4 km jusqu'au rendez-vous suivant").assertExists()
+        // Neither a road that is not known, nor one from the last appointment.
+        compose.onAllNodesWithText("↓", substring = true).assertCountEquals(1)
+    }
+
+    @Test
+    fun `shows the road as a driving time, and on a short appointment`() {
+        val short = appointment("08:00", "08:30")
+        val travels = TravelsToNext(Travel.TIME, mapOf(short.id to Road(13_800, 1_140)))
+        val day = DaySchedule(workingHours, listOf(short, appointment("09:00", "10:00", "Favre")), emptyList())
+        show(mapOf(monday to DayUiState(schedule = day, travels = travels)))
+
+        compose.onNodeWithText(" · 19 min ↓").assertExists()
     }
 
     @Test
