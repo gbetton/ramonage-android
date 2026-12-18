@@ -4,6 +4,34 @@ Native Android app (Kotlin, Jetpack Compose) for chimney sweeping, the mobile cl
 [ramonage-web](https://github.com/gbetton/ramonage-web). The full rules are in [CONTRIBUTING.md](CONTRIBUTING.md)
 and [README.md](README.md); follow them on every change. The essentials:
 
+## Working with the user
+
+- Write chat replies in French. Code, commits, pull requests, issues and the README stay in English.
+- Words the user uses as commands:
+  - "next": take the next ramonage-web issue whose status is "Ready" in the "Ramonage" project, listed live with
+    `gh issue list` in ramonage-web (issues are added between two "next"). Never start a ramonage-android issue on
+    your own: only one the user names ("fais le ticket 47"). If no web issue is Ready, say so.
+  - "comment": handle the review threads of the open pull request (step 9 below), then reply to each and resolve it.
+- Each issue starts from a fresh context, to save tokens: Claude cannot clear its own context, so once the pull
+  request of an issue is merged, end the reply by asking the user to type `/clear`, then the next issue. Everything
+  a new session needs is in this repository and the issues, never only in the conversation.
+- Put every link (mockups, pull request...) in a chat message. Never ask a question that needs a link in a question
+  dialog: the dialog hides the text written before it. Ask in plain text, with the link, and wait for the answer.
+- No workarounds: fix the cause of a problem. When it comes from outside (a hosted service, a rate limit, a tool's
+  quirk), do not patch around it in the code or the configuration: wait, or propose a clean, lasting option and let
+  the user choose.
+- Commands the user runs by hand must work in zsh (`read -rs "v?Prompt: "`, not the bash-only `read -rsp`). Say
+  plainly which `<placeholders>` to replace.
+- Never ask the user to paste a secret in the chat. When reading `local.properties` or ramonage-web's
+  `config/application-local.yaml`, mask their values.
+- The user's phone: touch it only when asked. Each install needs the user's explicit go ("installe sur mon tel"),
+  even after an earlier one; then `adb reverse tcp:8080 tcp:8080` for "Ramonage local". Read only this app's logs
+  (`adb logcat --pid=$(adb shell pidof com.gbetton.ramonage.debug)`, or the `GoogleSignIn` tag), never the rest.
+- ramonage-web is read-only from here: never change its files. Create a ramonage-web issue only when the user asks
+  for one (for example for an API the app needs).
+- The app and the web app follow the same rules (search, sorting, validation...): when the web does something, do it
+  the same way, or ask.
+
 ## Workflow for every change
 
 A change that affects features (new or changed user-visible behavior, a bug fix, or a dependency or toolchain
@@ -19,31 +47,48 @@ tests) may be made without an issue: skip the issue-related steps below.
    not "Ready": tell the user, and start once they have moved it.
 3. Start from an up-to-date `main`: `git fetch origin && git switch -c <type>/<n>-<short-description> origin/main`
    (`type`: feature, fix, chore, docs, refactor, test; drop `<n>-` without an issue). Never commit on `main`.
+   Set the issue's status to "In progress" in the "Ramonage" project (`gh project item-edit`).
 4. Make small, focused commits. Each one must build and pass the checks on its own. Its message follows
    [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), as detailed in CONTRIBUTING.md,
-   and with an issue, its summary line ends with `(#<n>)`.
+   and with an issue, its summary line ends with `(#<n>)`; the whole summary line stays within 72 characters
+   (`scripts/check-commit-messages.sh`, run by CI).
 5. Before each commit, run `scripts/check.sh --format`.
 6. Before opening a pull request that changes the app, have the user test it on an emulator or a device, against
-   the local back end, and say what to check. Open the pull request only once the user confirms it works.
+   the local back end (`./gradlew installDebug`, "Ramonage local"), and say what to check. Open the pull request
+   only once the user confirms it works ("Parfait, ouvre la PR"); if they report a problem, fix it in the relevant
+   commit and ask again.
 7. Rebase on `origin/main` before pushing, then open a pull request with `gh pr create` that fills in
-   `.github/pull_request_template.md`.
-8. Review comments: never add new commits for them. Fold each change into the commit it belongs to
+   `.github/pull_request_template.md`: `Closes #<n>` (or `None` without an issue), what changed, and how to test it.
+   Then set the issue's status to "In review" in the project.
+8. After opening a pull request or pushing to one, wait 3 minutes, then for CI, then read the unresolved review
+   threads and the last review comment, and handle them without being asked; repeat after each push until no new
+   thread comes.
+9. Review comments: never add new commits for them. Fold each change into the commit it belongs to
    (`git commit --fixup=<sha>` + `git rebase -i --autosquash origin/main`), rerun the checks on every rewritten
-   commit (`git rebase --exec 'scripts/check.sh' origin/main`), then `git push --force-with-lease`.
-9. Never merge a pull request yourself: the user merges it with "Rebase and merge".
+   commit (`git rebase --exec 'scripts/check.sh' origin/main`), then `git push --force-with-lease` (never a plain
+   `--force`, never on `main`). In a linked git worktree, do not use `git rebase --exec`: the script tests would
+   write to the shared `.git/config`; check each commit with `git switch --detach <sha> && scripts/check.sh`
+   instead. Reply to each thread with what changed, then resolve it.
+10. Never merge a pull request yourself: the user merges it with "Rebase and merge". Then ask for `/clear` (see
+    above).
 
 ## API
 
 The API client is generated from `api/openapi.yaml` of ramonage-web, at the commit set by `ramonage.api.commit`
-in `gradle.properties`. An API change is made in ramonage-web first; then move `ramonage.api.commit` to it.
+in `gradle.properties`. An API change is made in ramonage-web first; once it is merged, move `ramonage.api.commit` to
+a commit of ramonage-web's `main`, never of an open pull request.
 
 ## User interface choices
 
 For every new screen, component or visual element, and for every change to an existing one (icon, colors, layout,
 wording, images, and so on), propose several options to the user before implementing it, and wait for their
-choice. Record the decision in the description of the related GitHub issue, in a `## User interface choices`
-section (read it live with `gh issue view <n> --json body`, save it with `gh issue edit <n> --body-file <file>`):
-the option chosen, the rejected alternatives, and the proposals.
+choice. Do not pick a design on your own, even for a small change. Show the options as real mockups, not ASCII
+drawings: an artifact page on claude.ai, with the app's colors and fonts and one phone-sized artboard per option,
+linked in a chat message as above, with a recommendation. A request that is not part of the current issue is not
+added to it: say so, and leave it for another issue if the user wants one. Record the decision in the description
+of the related GitHub issue, in a `## User interface choices` section (read it live with
+`gh issue view <n> --json body`, save it with `gh issue edit <n> --body-file <file>`): the option chosen, the
+rejected alternatives, and the proposals.
 
 ## User guide
 
