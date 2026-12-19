@@ -4,6 +4,7 @@ import android.app.Application
 import com.gbetton.ramonage.core.session.EncryptedFile
 import com.gbetton.ramonage.core.session.KeystoreCookieCipher
 import com.gbetton.ramonage.core.session.SessionCookieJar
+import com.gbetton.ramonage.feature.signin.AuthorizationServerCodes
 import com.gbetton.ramonage.feature.signin.LastAdmin
 import com.gbetton.ramonage.feature.update.PackageAppInstaller
 import java.io.File
@@ -15,6 +16,7 @@ class RamonageApplication : Application() {
         // In the files that are never backed up: the session belongs to this device only.
         val cookies = SessionCookieJar(File(noBackupFilesDir, "session-cookies"), cipher)
         val lastAdmin = LastAdmin(EncryptedFile(File(noBackupFilesDir, "last-admin"), cipher))
-        AppContainer(BuildConfig.BACKEND_URL, cookies, lastAdmin, PackageAppInstaller(this))
+        val serverCodes = AuthorizationServerCodes(this, BuildConfig.GOOGLE_CLIENT_ID)
+        AppContainer(BuildConfig.BACKEND_URL, cookies, lastAdmin, serverCodes, PackageAppInstaller(this))
     }
 }

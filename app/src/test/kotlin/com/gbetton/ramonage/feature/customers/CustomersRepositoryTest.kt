@@ -58,8 +58,8 @@ class CustomersRepositoryTest {
              "heatingSystems":[],
              "createdAt":"2026-11-02T09:00:00Z","updatedAt":"2026-11-02T09:00:00Z"}
             """
-        server.enqueue(json("""{"customers":[$perrin],"total":11,"pageSize":10}"""))
-        server.enqueue(json("""{"customers":[],"total":0,"pageSize":10}"""))
+        server.enqueue(json("""{"customers":[$perrin],"total":11,"pageSize":10,"nextAppointments":[]}"""))
+        server.enqueue(json("""{"customers":[],"total":0,"pageSize":10,"nextAppointments":[]}"""))
 
         val page = repository().page(2, " Élise Martin ")
         val all = repository().page(1, " ")

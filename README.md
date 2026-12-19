@@ -143,7 +143,8 @@ introduces it. For any decision not recorded here, propose options with their tr
 | Dependency injection | By hand: `AppContainer`, created by `RamonageApplication`, gives the repositories to the `ViewModel` factories | No library to learn for a small app; Hilt can replace it if it grows |
 | Back end URL | Per build type, from the `ramonage.backendUrl.<buildType>` setting (`local.properties`, `-P` or `~/.gradle/gradle.properties`), into `BuildConfig.BACKEND_URL`; debug builds default to `http://localhost:8080/`, forwarded to the computer by `adb reverse`; the `staging` build type, a debug build named "Ramonage test", defaults to the test instance (`https://ramonage-betton-test.web.app/`) | Configured without changing code; no local address committed; the same setup for the emulator and a USB device, without the local network permission of Android 17; the local and test apps installed side by side, each named after its instance; a release build must name its back end |
 | Sign-in | Credential Manager's "Sign in with Google" (`androidx.credentials`, `googleid`) gives a Google ID token, addressed to the back end's OAuth client (`ramonage.googleClientId.local` for "Ramonage local", `ramonage.googleClientId.staging` for "Ramonage test", as `serverClientId`); `POST /api/sign-in/google` checks it and opens the same session as the web sign-in | The account picker of the device; the back end applies the rules of the web sign-in; no password or token kept by the app |
-| Session | The back end's cookies (session and `XSRF-TOKEN`), kept by an OkHttp `CookieJar`, and the administrator last signed in, each encrypted with AES-GCM under a key of the Android Keystore, in a file of `noBackupFilesDir`; the `XSRF-TOKEN` sent back in `X-XSRF-TOKEN` | The administrator stays signed in across launches while the back end keeps the session; the key never leaves the device; no library, as the back end encrypts with the JDK's AES/GCM |
+| Signing in again | Google's `AuthorizationClient` (`play-services-auth`) gives a one-time server code of the administrator last signed in; `POST /api/sign-in/google/code` exchanges it and opens a new session | Nothing to show or tap, unlike Credential Manager, which cannot be given an account; no long-lived token kept by the app |
+| Session | The back end's cookies (session and `XSRF-TOKEN`), kept by an OkHttp `CookieJar`, and the administrator last signed in, each encrypted with AES-GCM under a key of the Android Keystore, in a file of `noBackupFilesDir`; the `XSRF-TOKEN` sent back in `X-XSRF-TOKEN` | The administrator stays signed in across launches; the key never leaves the device; no library, as the back end encrypts with the JDK's AES/GCM |
 | Theme | The "Suie et braise" style of ramonage-web (its design tokens in `core/ui/theme/Color.kt`), dark like its sign-in screen; its fonts, Space Grotesk and Inter, bundled in `res/font` | The same look as the web app, without any request to Google Fonts |
 | Test app version | The version of the app, then the number of commits of `main`: `0.1.0.57`; the same number as version code | Grows with each commit, without a file to change; the version of the production releases is left alone |
 | App updates | The APKs of the GitHub releases, read from the GitHub API without an account: the latest release for production, the single pre-release `test`, replaced by CI after each merge into `main`, for "Ramonage test"; installed by Android's `PackageInstaller` | No store and no server to run; the release of the test app keeps one APK only |
@@ -171,21 +172,29 @@ Details:
   without network, it says so at once.
 - **Threads:** repositories switch to `Dispatchers.IO` (injected, so tests replace it) and `ViewModel`s start the
   calls in `viewModelScope`; each screen state has an explicit loading, success and failure case.
-- **Sign-in:** at start, the app opens at once for the administrator last signed in, kept by `LastAdmin`; the first
-  answer 401 says that the session has ended, as the back end keeps it for 30 minutes without requests, and takes the
-  app back to the sign-in. Only the sign-in asks `GET /api/instance` (the badge). The CSRF token belongs to the session, so
-  `POST /api/sign-in/google` always follows a new `GET /api/instance`, which gives the token of the session the back
-  end knows now: a token kept may belong to a session it has forgotten, and would be refused with 403. "Se déconnecter" (*Configuration* tab) calls `POST /api/logout` and forgets the cookies and the administrator even when the back
-  end cannot be reached. `CredentialManagerGoogleAccounts` and `KeystoreCookieCipher` call system services that do
-  not exist on the JVM: they are left out of the coverage, and the tests replace them through their interfaces.
-- **Customers:** `GET /api/customers/page?page=&search=` gives the customers 10 at a time, with how many there are;
-  the list asks for the next page when it is 3 customers from its end, through Paging 3
-  (`feature/customers/CustomerPagingSource.kt`, `CustomersViewModel.kt`). The details, and the screens they open
-  (form, history, new appointment), read their customer alone with `GET /api/customers/{id}`
+- **Sign-in:** at start, the app opens at once for the administrator last signed in, kept by `LastAdmin`; the back end
+  keeps its session for 30 minutes without requests, then the app opens a new one by itself (below). Only the sign-in
+  asks `GET /api/instance` (the badge). The CSRF token belongs to the session, so `POST /api/sign-in/google` always
+  follows a new `GET /api/instance`, which gives the token of the session the back end knows now: a token kept may
+  belong to a session it has forgotten, and would be refused with 403. "Se déconnecter" (*Configuration* tab) calls
+  `POST /api/logout` and forgets the cookies and the administrator even when the back end cannot be reached.
+  `CredentialManagerGoogleAccounts` and `KeystoreCookieCipher` call system services that do not exist on the JVM: they
+  are left out of the coverage, and the tests replace them through their interfaces.
+- **Lost session:** without a session, the back end answers 401 to a reading and 403 to a change.
+  `SessionRenewalInterceptor` then asks Google for a one-time server code of the administrator last signed in, without
+  showing anything, has `POST /api/sign-in/google/code` open a new session with it, and sends the request again: the
+  screens and what was typed stay. The requests that lose the session together wait for a single renewal. When Google
+  or the back end cannot be reached, the request fails like any network error; only when one of them refuses (account
+  removed from the device, access withdrawn, no longer an administrator) does the app go back to the sign-in.
+  `AuthorizationServerCodes` calls Google Play services: it is left out of the coverage too.
+- **Customers:** `GET /api/customers/page?page=&search=` gives the customers 10 at a time, with how many there are; the
+  list asks for the next page when it is 3 customers from its end, through Paging 3
+  (`feature/customers/CustomerPagingSource.kt`, `CustomersViewModel.kt`). The details, and the screens they open (form,
+  history, new appointment), read their customer alone with `GET /api/customers/{id}`
   (`feature/customers/CustomerViewModel.kt`): a customer the back end no longer has (404) closes them. The list, from
   the page shown, and the customer shown are loaded again when the app comes back to the foreground and when they are
-  pulled down; an answer 401 means that the back end no longer knows the session, and takes the app back to the
-  sign-in. "Se déconnecter" is in the *Configuration* tab.
+  pulled down; an answer 401 that remains after the renewal of the session takes the app back to the sign-in. "Se
+  déconnecter" is in the *Configuration* tab.
 - **Customer of a new appointment:** `GET /api/customers/page?page=1&search=` gives the first 10 customers that the
   back end finds, 300 ms after the last letter typed, as on the web
   (`feature/appointments/CustomerSuggestionsViewModel.kt`).
@@ -221,17 +230,17 @@ Details:
   most 9 of them, so a day with more is refused rather than cut. `road=false` spares the back end the road of the
   day, which Google Maps draws itself.
 - **Changing an appointment:** the form ports the logic of the web app's form (`feature/appointments/`
-  `AppointmentForm.kt`, `Proximity.kt`): each month shown asks the same three calls for the whole month; then
-  `GET /api/planning-settings` says whether the roads are distances or driving times, and
-  `GET /api/customers/{id}/distances` gives the roads to the customers that can change what is shown, each asked
-  once: those beside a free slot of the day chosen first, then those beside a free slot of the month. The back end
-  measures about 4 new roads a second, so they are asked 20 at a time, one request after the other, each answered
-  within a few seconds. `GET /api/appointments/travels` gives the roads from each appointment of the
-  day chosen to the next one, each day asked once. The absences count
-  as free time there, as on the web. `POST /api/appointments` adds an appointment and
-  `PUT /api/appointments/{id}` saves a change, with the start in France; the back end refuses an overlap (409
-  Conflict). The customer of a new appointment is searched among the customers already loaded, as the list does. `DELETE /api/appointments/{id}` answers without content (204). The
-  form lives in an activity-scoped `ViewModel`, so a rotation keeps what was chosen.
+  `AppointmentForm.kt`, `Proximity.kt`): each month shown asks the same three calls for the whole month; then `GET
+  /api/planning-settings` says whether the roads are distances or driving times, and `GET /api/customers/{id}/distances`
+  gives the roads to the customers that can change what is shown, each asked once: those beside a free slot of the day
+  chosen first, then those beside a free slot of the month. The back end measures about 4 new roads a second, so they
+  are asked 20 at a time, one request after the other, each answered within a few seconds. `GET
+  /api/appointments/travels` gives the roads from each appointment of the day chosen to the next one, each day asked
+  once. The absences count as free time there, as on the web. `POST /api/appointments` adds an appointment and `PUT
+  /api/appointments/{id}` saves a change, with the start in France; the back end refuses an overlap (409 Conflict). The
+  customer of a new appointment is searched among the customers already loaded, as the list does. `DELETE
+  /api/appointments/{id}` answers without content (204). The form lives in an activity-scoped `ViewModel`, so a rotation
+  keeps what was chosen.
 - **Next slots:** `feature/appointments/SlotSearch.kt` ports the web's `slotSearch.ts`: the free half hours from
   the moment the form opens, over today and the next 3 months but Sundays, out of the absences and of the slot of the
   appointment changed, from the same months of the agenda as the calendar, loaded when the form opens. The near one

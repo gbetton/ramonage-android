@@ -23,7 +23,9 @@ import com.gbetton.ramonage.feature.customers.CustomersRepository
 import com.gbetton.ramonage.feature.route.DayRouteRepository
 import com.gbetton.ramonage.feature.signin.CredentialManagerGoogleAccounts
 import com.gbetton.ramonage.feature.signin.GoogleAccounts
+import com.gbetton.ramonage.feature.signin.GoogleServerCodes
 import com.gbetton.ramonage.feature.signin.LastAdmin
+import com.gbetton.ramonage.feature.signin.SessionRenewer
 import com.gbetton.ramonage.feature.signin.SignInRepository
 import com.gbetton.ramonage.feature.update.AppInstaller
 import com.gbetton.ramonage.feature.update.GithubReleasesApi
@@ -37,6 +39,7 @@ import retrofit2.Retrofit
  * @param backendUrl the root URL of the Ramonage back end, ending with a slash.
  * @param cookies the cookies of the back end, kept across launches.
  * @param lastAdmin the administrator last signed in, kept across launches.
+ * @param serverCodes gives the codes that sign the last administrator in again.
  * @param installer installs the updates of the app.
  * @param googleAccounts gives the Google ID tokens to sign in with.
  */
@@ -44,16 +47,30 @@ class AppContainer(
     backendUrl: String,
     private val cookies: SessionCookieJar,
     private val lastAdmin: LastAdmin,
+    private val serverCodes: GoogleServerCodes,
     private val installer: AppInstaller,
     val googleAccounts: GoogleAccounts = CredentialManagerGoogleAccounts(BuildConfig.GOOGLE_CLIENT_ID),
 ) {
-    private val retrofit: Retrofit by lazy { ApiClient.create(backendUrl, cookies) }
+    /** For the sign-in, whose refusals are not a lost session: without the renewal, which uses it. */
+    private val signInRetrofit: Retrofit by lazy { ApiClient.create(backendUrl, cookies) }
+
+    private val retrofit: Retrofit by lazy {
+        val renewer =
+            SessionRenewer(
+                signInRetrofit.create(InstanceApi::class.java),
+                signInRetrofit.create(SignInApi::class.java),
+                serverCodes,
+                lastAdmin,
+                cookies,
+            )
+        ApiClient.create(backendUrl, cookies, renewer)
+    }
 
     val signInRepository: SignInRepository by lazy {
         SignInRepository(
-            instanceApi = retrofit.create(InstanceApi::class.java),
-            signInApi = retrofit.create(SignInApi::class.java),
-            signOutApi = retrofit.create(SignOutApi::class.java),
+            instanceApi = signInRetrofit.create(InstanceApi::class.java),
+            signInApi = signInRetrofit.create(SignInApi::class.java),
+            signOutApi = signInRetrofit.create(SignOutApi::class.java),
             cookies = cookies,
             lastAdmin = lastAdmin,
         )
