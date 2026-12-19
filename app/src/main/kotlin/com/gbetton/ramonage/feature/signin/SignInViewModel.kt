@@ -35,7 +35,7 @@ sealed interface SignInError {
 }
 
 sealed interface SessionState {
-    /** Asking the back end whether the kept session is still open. */
+    /** Looking for the administrator last signed in, on the device: for a moment. */
     data object Checking : SessionState
 
     data class SignedOut(val error: SignInError? = null) : SessionState
@@ -47,7 +47,7 @@ sealed interface SessionState {
 
 data class SignInUiState(val instance: Instance? = null, val session: SessionState = SessionState.Checking)
 
-/** Signs the administrator in with Google, and remembers the session across launches. */
+/** Signs the administrator in with Google, and opens the app for them again at the next launches. */
 class SignInViewModel(private val repository: SignInRepository, private val googleAccounts: GoogleAccounts) :
     ViewModel() {
     private val state = MutableStateFlow(SignInUiState())
@@ -55,16 +55,8 @@ class SignInViewModel(private val repository: SignInRepository, private val goog
 
     init {
         viewModelScope.launch {
-            val instance = (repository.instance() as? ApiResult.Success)?.value
-            state.update { it.copy(instance = instance) }
-        }
-        viewModelScope.launch {
-            val session =
-                when (val check = repository.checkSession()) {
-                    is SessionCheck.SignedIn -> SessionState.SignedIn(check.admin)
-                    SessionCheck.SignedOut -> SessionState.SignedOut()
-                }
-            state.update { it.copy(session = session) }
+            val admin = repository.lastAdmin()
+            setSession(if (admin == null) SessionState.SignedOut() else SessionState.SignedIn(admin))
         }
     }
 
@@ -124,7 +116,18 @@ class SignInViewModel(private val repository: SignInRepository, private val goog
                 )
         }
 
-    private fun setSession(session: SessionState) = state.update { it.copy(session = session) }
+    private fun setSession(session: SessionState) {
+        state.update { it.copy(session = session) }
+        // Only the sign-in shows the instance: the app opened for the last administrator does not wait for it.
+        if (session is SessionState.SignedOut && state.value.instance == null) loadInstance()
+    }
+
+    private fun loadInstance() {
+        viewModelScope.launch {
+            val instance = (repository.instance() as? ApiResult.Success)?.value
+            state.update { it.copy(instance = instance) }
+        }
+    }
 
     companion object {
         private const val UNAUTHORIZED = 401

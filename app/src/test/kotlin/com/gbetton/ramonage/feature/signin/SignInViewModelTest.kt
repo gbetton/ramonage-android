@@ -33,7 +33,7 @@ class SignInViewModelTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         coEvery { repository.instance() } returns ApiResult.Success(Instance.TEST)
-        coEvery { repository.checkSession() } returns SessionCheck.SignedOut
+        coEvery { repository.lastAdmin() } returns null
     }
 
     @After
@@ -49,7 +49,7 @@ class SignInViewModelTest {
     }
 
     @Test
-    fun `checks the kept session, then shows the instance and the sign-in`() = runTest(dispatcher) {
+    fun `shows the instance and the sign-in when nobody was signed in`() = runTest(dispatcher) {
         val viewModel = SignInViewModel(repository) { token }
         assertEquals(SessionState.Checking, viewModel.uiState.value.session)
 
@@ -59,10 +59,11 @@ class SignInViewModelTest {
     }
 
     @Test
-    fun `is signed in at once with a kept session`() = runTest(dispatcher) {
-        coEvery { repository.checkSession() } returns SessionCheck.SignedIn(admin)
+    fun `opens for the last administrator without asking the back end`() = runTest(dispatcher) {
+        coEvery { repository.lastAdmin() } returns admin
 
         assertEquals(SessionState.SignedIn(admin), viewModel().uiState.value.session)
+        coVerify(exactly = 0) { repository.instance() }
     }
 
     @Test
@@ -143,7 +144,7 @@ class SignInViewModelTest {
 
     @Test
     fun `signs out`() = runTest(dispatcher) {
-        coEvery { repository.checkSession() } returns SessionCheck.SignedIn(admin)
+        coEvery { repository.lastAdmin() } returns admin
         coEvery { repository.signOut() } returns Unit
         val viewModel = viewModel()
 
@@ -156,14 +157,17 @@ class SignInViewModelTest {
 
     @Test
     fun `goes back to the sign-in when the session has expired`() = runTest(dispatcher) {
-        coEvery { repository.checkSession() } returns SessionCheck.SignedIn(admin)
+        coEvery { repository.lastAdmin() } returns admin
         coEvery { repository.forgetSession() } returns Unit
         val viewModel = viewModel()
 
         viewModel.onSessionExpired()
         advanceUntilIdle()
 
-        assertEquals(SessionState.SignedOut(SignInError.SessionExpired), viewModel.uiState.value.session)
+        assertEquals(
+            SignInUiState(Instance.TEST, SessionState.SignedOut(SignInError.SessionExpired)),
+            viewModel.uiState.value,
+        )
         coVerify { repository.forgetSession() }
     }
 }
