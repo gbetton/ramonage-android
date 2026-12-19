@@ -142,6 +142,8 @@ introduces it. For any decision not recorded here, propose options with their tr
 | Sign-in | Credential Manager's "Sign in with Google" (`androidx.credentials`, `googleid`) gives a Google ID token, addressed to the back end's OAuth client (`ramonage.googleClientId.local` for "Ramonage local", `ramonage.googleClientId.staging` for "Ramonage test", as `serverClientId`); `POST /api/sign-in/google` checks it and opens the same session as the web sign-in | The account picker of the device; the back end applies the rules of the web sign-in; no password or token kept by the app |
 | Session | The back end's cookies (session and `XSRF-TOKEN`) kept by an OkHttp `CookieJar`, encrypted with AES-GCM under a key of the Android Keystore, in a file of `noBackupFilesDir`; the `XSRF-TOKEN` sent back in `X-XSRF-TOKEN` | The administrator stays signed in across launches while the back end keeps the session; the key never leaves the device; no library, as the back end encrypts with the JDK's AES/GCM |
 | Theme | The "Suie et braise" style of ramonage-web (its design tokens in `core/ui/theme/Color.kt`), dark like its sign-in screen; its fonts, Space Grotesk and Inter, bundled in `res/font` | The same look as the web app, without any request to Google Fonts |
+| Test app version | The version of the app, then the number of commits of `main`: `0.1.0.57`; the same number as version code | Grows with each commit, without a file to change; the version of the production releases is left alone |
+| Test app signature | A key of its own, in the secrets of GitHub Actions | Android only updates an app with the same key; the debug key of a computer stays there |
 | Formatting | ktlint through Spotless | Same as ramonage-web |
 | Static analysis | detekt and Android Lint, warnings as errors | Catches code smells and Android mistakes early |
 | Tests | JUnit 4, MockK, kotlinx-coroutines-test, OkHttp MockWebServer, `paging-testing`; Compose UI tests run on the JVM with Robolectric, each class with `MainLooperFlush` around its compose rule (`testing/MainLooperFlush.kt`) | Robolectric needs no emulator: the UI tests run with `./gradlew test`, locally and in CI |
@@ -305,6 +307,43 @@ front end forwards `api/` to its back end), in HTTPS only; `ramonage.backendUrl.
 ./gradlew :app:installStaging
 ```
 
+### Test releases
+
+After each merge into `main`, the `Test release` job of CI builds "Ramonage test" and publishes it as the only APK of the
+[`test`](https://github.com/gbetton/ramonage-android/releases/tag/test) pre-release (`scripts/publish-test-release.sh`),
+where the app finds its updates. It needs, in the settings of the GitHub repository (*Secrets and variables* >
+*Actions*):
+
+| Name | Kind | Value |
+| --- | --- | --- |
+| `TEST_KEYSTORE_BASE64` | secret | the keystore of the test app, in Base64 |
+| `TEST_KEYSTORE_PASSWORD` | secret | its password |
+| `TEST_GOOGLE_CLIENT_ID` | variable | the value of `ramonage.googleClientId.staging` below |
+
+The keystore is a PKCS12 file whose key is named `ramonage-test`. Keep a copy of it: an app signed with another key has
+to be uninstalled first. To create it, and to give it to GitHub (zsh):
+
+```sh
+mkdir -p ~/.android && cd ~/.android
+read -rs "PASSWORD?Keystore password (8 characters or more): " && export PASSWORD
+keytool -genkeypair -keystore ramonage-test.keystore -storetype PKCS12 -alias ramonage-test -keyalg RSA \
+  -keysize 3072 -validity 10000 -dname "CN=Ramonage test" -storepass:env PASSWORD
+base64 -i ramonage-test.keystore | gh secret set TEST_KEYSTORE_BASE64 --repo gbetton/ramonage-android
+printf %s "$PASSWORD" | gh secret set TEST_KEYSTORE_PASSWORD --repo gbetton/ramonage-android
+keytool -J-Duser.language=en -list -v -keystore ramonage-test.keystore -storepass:env PASSWORD | grep SHA1
+unset PASSWORD
+```
+
+Google then needs the SHA-1 fingerprint shown: see [Google sign-in](#google-sign-in). To build the same app on a
+computer, name the keystore in `local.properties`; without it, the staging build type is signed with the debug key, and
+never offers an update:
+
+```properties
+# local.properties
+ramonage.staging.keystore=<home directory>/.android/ramonage-test.keystore
+ramonage.staging.keystorePassword=<its password>
+```
+
 ### Google sign-in
 
 The app signs in with the OAuth client of the back end's instance, the one of its `GOOGLE_CLIENT_ID`: the "Web"
@@ -323,7 +362,8 @@ A release build takes the client of its own instance from `ramonage.googleClient
 
 In the same Google Cloud project, Google also needs an OAuth client of type "Android" for each package name and
 signing certificate: `com.gbetton.ramonage.debug`, and `com.gbetton.ramonage.staging` in the test instance's
-project, with the SHA-1 fingerprint of the debug keystore, given by:
+project, with the SHA-1 fingerprint of the key that signs each of them (for the test app, the one of
+[Test releases](#test-releases)); the one of the debug keystore is given by:
 
 ```sh
 keytool -J-Duser.language=en -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android | grep SHA1
