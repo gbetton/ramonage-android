@@ -26,21 +26,23 @@ object ApiClient {
     /**
      * @param backendUrl the root URL of the back end, ending with a slash; the API lives under `api/`.
      * @param cookieJar keeps the session and CSRF cookies of the back end.
+     * @param renewal opens a new session when the back end no longer knows the one of a request.
      */
     fun create(
         backendUrl: String,
         cookieJar: CookieJar = CookieJar.NO_COOKIES,
-        httpClient: OkHttpClient = defaultHttpClient(cookieJar),
+        renewal: SessionRenewal? = null,
     ): Retrofit = Retrofit
         .Builder()
         .baseUrl(backendUrl + "api/")
-        .client(httpClient)
+        .client(httpClient(cookieJar, renewal))
         .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
         .build()
 
-    private fun defaultHttpClient(cookieJar: CookieJar): OkHttpClient = OkHttpClient
+    private fun httpClient(cookieJar: CookieJar, renewal: SessionRenewal?): OkHttpClient = OkHttpClient
         .Builder()
         .cookieJar(cookieJar)
+        .apply { renewal?.let { addInterceptor(SessionRenewalInterceptor(it)) } }
         .addInterceptor(XsrfInterceptor(cookieJar))
         .connectTimeout(TIMEOUT)
         .readTimeout(ANSWER_TIMEOUT)

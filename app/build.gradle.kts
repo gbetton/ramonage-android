@@ -320,11 +320,12 @@ kover {
                 )
                 classes("com.gbetton.ramonage.BuildConfig", "*ComposableSingletons*")
                 annotatedBy("androidx.compose.ui.tooling.preview.Preview")
-                // They call system services that do not exist on the JVM (Credential Manager, Android Keystore,
-                // package installer):
+                // They call system services that do not exist on the JVM (Credential Manager, AuthorizationClient,
+                // Android Keystore, package installer):
                 // they are tried on a device, and the tests replace them through their interfaces.
                 classes(
                     "com.gbetton.ramonage.feature.signin.CredentialManagerGoogleAccounts",
+                    "com.gbetton.ramonage.feature.signin.AuthorizationServerCodes*",
                     "com.gbetton.ramonage.core.session.KeystoreCookieCipher",
                     "com.gbetton.ramonage.feature.update.PackageAppInstaller*",
                 )
@@ -355,6 +356,7 @@ dependencies {
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.googleid)
+    implementation(libs.play.services.auth)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.retrofit)
