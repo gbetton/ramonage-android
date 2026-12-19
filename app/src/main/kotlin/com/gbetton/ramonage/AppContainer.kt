@@ -25,6 +25,9 @@ import com.gbetton.ramonage.feature.route.DayRouteRepository
 import com.gbetton.ramonage.feature.signin.CredentialManagerGoogleAccounts
 import com.gbetton.ramonage.feature.signin.GoogleAccounts
 import com.gbetton.ramonage.feature.signin.SignInRepository
+import com.gbetton.ramonage.feature.update.AppInstaller
+import com.gbetton.ramonage.feature.update.GithubReleasesApi
+import com.gbetton.ramonage.feature.update.UpdatesRepository
 import retrofit2.Retrofit
 
 /**
@@ -33,11 +36,13 @@ import retrofit2.Retrofit
  *
  * @param backendUrl the root URL of the Ramonage back end, ending with a slash.
  * @param cookies the cookies of the back end, kept across launches.
+ * @param installer installs the updates of the app.
  * @param googleAccounts gives the Google ID tokens to sign in with.
  */
 class AppContainer(
     backendUrl: String,
     private val cookies: SessionCookieJar,
+    private val installer: AppInstaller,
     val googleAccounts: GoogleAccounts = CredentialManagerGoogleAccounts(BuildConfig.GOOGLE_CLIENT_ID),
 ) {
     private val retrofit: Retrofit by lazy { ApiClient.create(backendUrl, cookies) }
@@ -77,4 +82,8 @@ class AppContainer(
     }
 
     val dayRouteRepository: DayRouteRepository by lazy { DayRouteRepository(retrofit.create(RouteApi::class.java)) }
+
+    val updatesRepository: UpdatesRepository by lazy {
+        UpdatesRepository(GithubReleasesApi.create(), installer, BuildConfig.UPDATE_RELEASE)
+    }
 }

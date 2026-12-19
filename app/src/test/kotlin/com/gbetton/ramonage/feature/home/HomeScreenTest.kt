@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollAction
@@ -28,7 +29,9 @@ import com.gbetton.ramonage.feature.customers.customer
 import com.gbetton.ramonage.feature.customers.customerCallbacks
 import com.gbetton.ramonage.feature.customers.customerList
 import com.gbetton.ramonage.feature.customers.shown
+import com.gbetton.ramonage.feature.settings.SettingsContent
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
+import com.gbetton.ramonage.feature.update.updateState
 import com.gbetton.ramonage.testing.MainLooperFlush
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -60,14 +63,21 @@ class HomeScreenTest {
             ),
         )
 
+    @Composable
+    private fun Settings() = SettingsContent(
+        admin = SignedInAdmin("admin@example.com", "Alex Bernard"),
+        update = updateState(),
+        onUpdate = {},
+        onSignOut = { signOuts++ },
+    )
+
     @Before
     fun setUp() = compose.setContent {
         RamonageTheme {
             HomeContent(
                 customer = shown(customer()),
-                admin = SignedInAdmin("admin@example.com", "Alex Bernard"),
                 callbacks = customerCallbacks(onOpen = { opened += it }, onRefresh = { refreshes++ }),
-                onSignOut = { signOuts++ },
+                settings = { Settings() },
                 screens =
                 HomeScreens(
                     customerList = customerList(listOf(customer())),
@@ -179,7 +189,7 @@ class HomeScreenTest {
         compose.onNodeWithText("COMPTE ET APPLICATION").assertIsDisplayed()
         compose.onNodeWithText("Alex Bernard").assertIsDisplayed()
         compose.onNodeWithText("admin@example.com").assertIsDisplayed()
-        compose.onNodeWithText("0.1.0 (1)").assertIsDisplayed()
+        compose.onNodeWithText("0.1.0.57").assertIsDisplayed()
         compose.onNodeWithText("Se déconnecter").performClick()
         assertEquals(1, signOuts)
     }

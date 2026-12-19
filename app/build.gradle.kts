@@ -103,6 +103,8 @@ android {
             applicationIdSuffix = ".debug"
             buildConfigField("String", "BACKEND_URL", "\"$debugBackendUrl\"")
             buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$localGoogleClientId\"")
+            // The GitHub release that holds the updates of the app (feature/update): none for the local app.
+            buildConfigField("String", "UPDATE_RELEASE", "\"\"")
         }
         // The test instance, installed next to the local one ("Ramonage local") as "Ramonage test".
         create("staging") {
@@ -111,6 +113,9 @@ android {
             signingConfigs.findByName("staging")?.let { signingConfig = it }
             buildConfigField("String", "BACKEND_URL", "\"$stagingBackendUrl\"")
             buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$stagingGoogleClientId\"")
+            // Signed with another key, the app could not be updated.
+            val updateRelease = if (stagingKeystore == null) "" else "tags/test"
+            buildConfigField("String", "UPDATE_RELEASE", "\"$updateRelease\"")
         }
         release {
             isMinifyEnabled = true
@@ -118,6 +123,7 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             buildConfigField("String", "BACKEND_URL", "\"${releaseBackendUrl.orEmpty()}\"")
             buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$releaseGoogleClientId\"")
+            buildConfigField("String", "UPDATE_RELEASE", "\"latest\"")
         }
     }
 
@@ -314,11 +320,13 @@ kover {
                 )
                 classes("com.gbetton.ramonage.BuildConfig", "*ComposableSingletons*")
                 annotatedBy("androidx.compose.ui.tooling.preview.Preview")
-                // They call system services that do not exist on the JVM (Credential Manager, Android Keystore):
+                // They call system services that do not exist on the JVM (Credential Manager, Android Keystore,
+                // package installer):
                 // they are tried on a device, and the tests replace them through their interfaces.
                 classes(
                     "com.gbetton.ramonage.feature.signin.CredentialManagerGoogleAccounts",
                     "com.gbetton.ramonage.core.session.KeystoreCookieCipher",
+                    "com.gbetton.ramonage.feature.update.PackageAppInstaller*",
                 )
             }
         }
