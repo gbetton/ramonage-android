@@ -178,6 +178,8 @@
     <string name="calendar_afternoon_far">après-midi sans créneau proche</string>
     <string name="day_slots_absent">absent</string>
     <string name="day_slots_absent_with">absent · %1$s</string>
+    <!-- Read out for the road to the customer chosen: a distance or a driving time, "6,4 km" or "9 min". -->
+    <string name="day_slots_road_to_customer">%1$s du client choisi</string>
     <string name="day_slots_pick">Commencer à %1$s</string>
     <string name="day_slots_pick_near">Commencer à %1$s, près d\'un rendez-vous</string>
     <string name="day_slots_pick_absent">Commencer à %1$s, %2$s</string>

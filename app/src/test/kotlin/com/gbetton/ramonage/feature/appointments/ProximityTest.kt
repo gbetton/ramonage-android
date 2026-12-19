@@ -38,6 +38,24 @@ class ProximityTest {
     }
 
     @Test
+    fun `finds the appointments just before or after a free slot, even during an absence, but not beside the break`() {
+        val schedule =
+            day(
+                appointment("08:00", "09:00", "Durand"),
+                appointment("09:00", "10:00", "Favre"),
+                appointment("10:30", "12:00", "Martin"),
+                appointment("13:30", "14:30", "Perrin"),
+                appointment("14:30", "16:30", "Roux"),
+                absences = listOf(Absence(minutesOf("16:30"), minutesOf("17:30"), "Formation")),
+            )
+
+        val beside = besideFreeSlots(schedule.slots())
+
+        assertEquals(listOf("Favre", "Martin", "Roux"), beside.map { it.customer.lastName })
+        assertEquals(beside.map { it.customer.id }, customersBesideFreeSlots(schedule.slots(), workingHours))
+    }
+
+    @Test
     fun `asks the roads to the customers of the half-days with a free slot only`() {
         val schedule =
             day(appointment("08:00", "12:00", "Favre"), appointment("14:00", "15:00", "Martin"))
