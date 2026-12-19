@@ -62,9 +62,9 @@ import com.gbetton.ramonage.core.ui.theme.Stone400
 import kotlinx.coroutines.flow.flowOf
 
 /**
- * The customers, as cards with a button to call each one, loaded page by page as the list scrolls: a spinner under the
- * last card while the next page loads, a red box to try again when it cannot be. Pulled down, the list is loaded
- * again.
+ * The customers, as cards with a button to call each one, loaded page by page as the list scrolls: grey cards before
+ * the first ones, a spinner under the last card while the next page loads, a red box to try again when it cannot be.
+ * Pulled down, the list is loaded again.
  *
  * @param customers the pages loaded, from [CustomersViewModel.pages].
  * @param messages the messages shown at the bottom of the list, such as a call no app can make.
@@ -94,22 +94,45 @@ fun CustomerListContent(
             callbacks::onSearchChange,
             Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
         )
-        RefreshableList(
-            firstLoad = customers.itemCount == 0 && refresh is LoadState.Loading,
-            refreshing = customers.itemCount > 0 && refresh is LoadState.Loading,
-            onRefresh = callbacks::refresh,
-            modifier = Modifier.weight(1f),
-        ) {
-            (refresh as? LoadState.Error)?.pageError?.let { item { CustomersErrorAlert(it, customers::retry) } }
-            if (customers.itemCount == 0 && refresh is LoadState.NotLoading) emptyMessage(state.count)
-            items(customers.itemCount, key = customers.itemKey { it.id }) { index ->
-                customers[index]?.let { customer ->
-                    CustomerCard(customer, messages) { actions.onOpen(customer.id) }
-                }
+        if (customers.itemCount == 0 && refresh is LoadState.Loading) {
+            FirstCustomers(Modifier.weight(1f))
+        } else {
+            LoadedCustomers(customers, state.count, callbacks::refresh, Modifier.weight(1f)) { customer ->
+                CustomerCard(customer, messages) { actions.onOpen(customer.id) }
             }
-            nextPage(customers.loadState.append, customers::retry)
         }
         SnackbarHost(messages, Modifier.fillMaxWidth())
+    }
+}
+
+/** The customers loaded, or why there are none. */
+@Composable
+private fun LoadedCustomers(
+    customers: LazyPagingItems<Customer>,
+    count: CustomerCount?,
+    onRefresh: () -> Unit,
+    modifier: Modifier,
+    card: @Composable (Customer) -> Unit,
+) {
+    val refresh = customers.loadState.refresh
+    val empty = customers.itemCount == 0
+    RefreshableList(
+        firstLoad = false,
+        refreshing = refresh is LoadState.Loading,
+        onRefresh = onRefresh,
+        modifier = modifier,
+    ) {
+        (refresh as? LoadState.Error)?.pageError?.let { error ->
+            if (empty && error == ApiError.Network) {
+                item { ServerUnreachableAlert(customers::retry) }
+                greyCards()
+            } else {
+                item { CustomersErrorAlert(error, customers::retry) }
+            }
+        }
+        if (empty && refresh is LoadState.NotLoading) emptyMessage(count)
+        items(customers.itemCount, key = customers.itemKey { it.id }) { index -> customers[index]?.let { card(it) } }
+        nextPage(customers.loadState.append, customers::retry)
     }
 }
 

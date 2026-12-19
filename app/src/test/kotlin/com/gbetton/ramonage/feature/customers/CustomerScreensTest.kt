@@ -281,7 +281,18 @@ class CustomerScreensTest {
     fun `waits for the first load`() {
         showList(emptyList(), CustomersUiState(), refresh = LoadState.Loading)
 
+        compose.onNodeWithContentDescription("Chargement des clients").assertIsDisplayed()
         compose.onNodeWithText("Aucun client pour le moment.").assertDoesNotExist()
+        compose.onNodeWithText("Le serveur se réveille, encore quelques secondes.").assertDoesNotExist()
+    }
+
+    @Test
+    fun `says that the server wakes up when the first load is long`() {
+        showList(emptyList(), CustomersUiState(), refresh = LoadState.Loading)
+
+        compose.mainClock.advanceTimeBy(3_100)
+
+        showsTitle("Le serveur se réveille, encore quelques secondes.")
     }
 
     @Test
@@ -297,12 +308,12 @@ class CustomerScreensTest {
             listOf(ApiResult.Failure(ApiError.Network), ApiResult.Success(CustomerPage(listOf(camille), 1, 10)))
         showPages()
 
-        shows("Liste indisponible")
-        shows("La liste des clients n'a pas pu être chargée. Le serveur ne répond pas.")
+        shows("Serveur injoignable")
+        shows("Vérifiez la connexion du téléphone, puis réessayez.")
         compose.onNodeWithText("Réessayer").performClick()
 
         shows("DURAND Camille")
-        compose.onNodeWithText("Liste indisponible").assertDoesNotExist()
+        compose.onNodeWithText("Serveur injoignable").assertDoesNotExist()
     }
 
     @Test

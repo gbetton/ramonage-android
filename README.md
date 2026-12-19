@@ -22,9 +22,11 @@ connected to (test or production).
 ### Customers
 
 The **Clients** tab lists the customers by last name, with their address and their appliances, ten at a time: the next
-ones load as you scroll to the bottom of the list. The badge shows how many customers there are. The search field
-searches the customers once you pause typing, by first name, last name, phone, e-mail or address, ignoring case and
-accents; the badge then shows how many customers match. Pull the list down to load it again.
+ones load as you scroll to the bottom of the list. The app opens on it for the administrator last signed in. When
+nobody has used the app for a while, the server takes a few seconds to wake up: grey cards wait for the customers. The
+badge shows how many customers there are. The search field searches the customers once you pause typing, by first name,
+last name, phone, e-mail or address, ignoring case and accents; the badge then shows how many customers match. Pull the
+list down to load it again.
 
 The round button on the right of each customer opens the phone's dialer with its number, ready to call: the call
 itself is yours to start. It is greyed out for a customer without a phone number.
@@ -164,6 +166,9 @@ Details:
 - **Errors:** every call goes through `apiCall` (`core/network/ApiResult.kt`), which turns the response into an
   `ApiResult`: the value, or an `ApiError` (`Network`, `Http` with its status code, `InvalidResponse`). Each screen
   shows its own message for each error; no response body is shown or logged, as it could hold personal data.
+- **Waking server:** the test server sleeps when nobody uses it, and its first answer then takes 10 to 20 seconds. The
+  app waits for an answer up to 60 seconds, as Firebase Hosting does in front of it, but gives up connecting after 10:
+  without network, it says so at once.
 - **Threads:** repositories switch to `Dispatchers.IO` (injected, so tests replace it) and `ViewModel`s start the
   calls in `viewModelScope`; each screen state has an explicit loading, success and failure case.
 - **Sign-in:** at start, the app opens at once for the administrator last signed in, kept by `LastAdmin`; the first
@@ -221,7 +226,7 @@ Details:
   `GET /api/customers/{id}/distances` gives the roads to the customers that can change what is shown, each asked
   once: those beside a free slot of the day chosen first, then those beside a free slot of the month. The back end
   measures about 4 new roads a second, so they are asked 20 at a time, one request after the other, each answered
-  within the 10 seconds the app waits. `GET /api/appointments/travels` gives the roads from each appointment of the
+  within a few seconds. `GET /api/appointments/travels` gives the roads from each appointment of the
   day chosen to the next one, each day asked once. The absences count
   as free time there, as on the web. `POST /api/appointments` adds an appointment and
   `PUT /api/appointments/{id}` saves a change, with the start in France; the back end refuses an overlap (409
