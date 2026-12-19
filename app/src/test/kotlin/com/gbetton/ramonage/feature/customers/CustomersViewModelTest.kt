@@ -9,10 +9,12 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -115,7 +117,31 @@ class CustomersViewModelTest {
 
         assertEquals(CustomersUiState(), viewModel.uiState.value)
         advanceUntilIdle()
+        viewModel.refresh()
         viewModel.pages.asSnapshot()
         coVerify { repository.page(1, "") }
     }
+
+    @Test
+    fun `asks nothing more once the session has expired, until the next administrator is signed in`() =
+        runTest(dispatcher) {
+            coEvery { repository.page(1, "") } returns ApiResult.Failure(ApiError.Http(401))
+            val viewModel = CustomersViewModel(repository)
+            viewModel.pages.asSnapshot(onError = { ErrorRecovery.RETURN_CURRENT_SNAPSHOT })
+
+            viewModel.clear()
+            // The list is still on the screen for a moment.
+            backgroundScope.launch {
+                viewModel.pages.asSnapshot(onError = { ErrorRecovery.RETURN_CURRENT_SNAPSHOT })
+            }
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { repository.page(1, "") }
+            assertFalse(viewModel.uiState.value.sessionExpired)
+
+            coEvery { repository.page(1, "") } returns page(camille)
+            viewModel.refresh()
+            assertEquals(listOf(camille), viewModel.pages.asSnapshot())
+            assertFalse(viewModel.uiState.value.sessionExpired)
+        }
 }
