@@ -57,6 +57,8 @@ enum class SaveError {
  * @param months the agenda of each month loaded, with the appointment changed in it.
  * @param travel how the roads are shown and compared, null until known.
  * @param roads the roads from the customer to the others asked so far.
+ * @param roadsToNext the roads from the appointments of each day chosen so far to the next one of their day, by the id
+ *   of the appointment they start from.
  * @param searchFrom when the form opened: the next free slots are looked for from then on.
  * @param searchSettled the customers whose road was asked for the near slot: known, missing or failed.
  * @param roadsLoading whether roads are asked: the calendar then shows the availability without proximity.
@@ -78,6 +80,7 @@ data class AppointmentFormUiState(
     val monthError: ApiError? = null,
     val travel: Travel? = null,
     val roads: Map<String, Road> = emptyMap(),
+    val roadsToNext: Map<LocalDate, Map<String, Road>> = emptyMap(),
     val roadsLoading: Boolean = false,
     val searchFrom: LocalDateTime? = null,
     val searchSettled: Set<String> = emptySet(),
@@ -114,6 +117,17 @@ data class AppointmentFormUiState(
     fun day(date: LocalDate): DaySchedule? = months[YearMonth.from(date)]?.day(date, appointment?.id)
 
     /**
+     * The road from the appointment [id] of the day chosen to the next one, if known. None to the appointment changed:
+     * its slot is shown free, so the road would seem to lead to the one after it, as on the web.
+     */
+    fun roadToNext(id: String): Road? {
+        val date = values?.date ?: return null
+        val ofDay = months[YearMonth.from(date)]?.day(date)?.appointments.orEmpty()
+        val next = ofDay.getOrNull(ofDay.indexOfFirst { it.id == id } + 1)
+        return if (next == null || next.id == appointment?.id) null else roadsToNext[date]?.get(id)
+    }
+
+    /**
      * Whether the appointments of a customer are near the customer of the appointment; null while the roads or the
      * settings are not known: the calendar then shows the availability without proximity.
      */
@@ -140,12 +154,14 @@ data class AppointmentFormUiState(
 /** Fills the form of an appointment, and adds, saves or deletes it through the back end. */
 class AppointmentFormViewModel(
     private val repository: AppointmentsRepository,
+    travelsRepository: TravelsRepository,
     private val now: () -> LocalDateTime = { LocalDateTime.now(FRANCE) },
 ) : ViewModel() {
     private val state = MutableStateFlow(AppointmentFormUiState())
     val uiState: StateFlow<AppointmentFormUiState> = state.asStateFlow()
     private val suggestions = NextSlotsMemo()
     private val loader = AvailabilityLoader(repository, state, viewModelScope, suggestions) { now().toLocalDate() }
+    private val roadsToNext = RoadsToNextLoader(travelsRepository, state, viewModelScope)
 
     /** The two suggestions of the form, looked for again only when what they depend on changes. */
     val nextSlots: StateFlow<NextSlots?> =
@@ -173,6 +189,7 @@ class AppointmentFormViewModel(
                 searchFrom = now(),
             )
         loader.start(date)
+        roadsToNext.load(date)
     }
 
     fun showMonth(month: YearMonth) {
@@ -196,7 +213,8 @@ class AppointmentFormViewModel(
 
     /**
      * The customer, the day, the end or the notes chosen, the notes kept to [MAX_NOTES_LENGTH] characters. Another day
-     * loads its month, which the calendar shows, as for a suggested slot; another customer asks the roads from it.
+     * loads its month, which the calendar shows, as for a suggested slot, and the roads between its appointments;
+     * another customer asks the roads from it.
      */
     fun change(values: AppointmentFormValues) {
         val before = state.value.values
@@ -208,7 +226,10 @@ class AppointmentFormViewModel(
             )
         }
         if (values.customer != before?.customer) loader.changeCustomer()
-        if (values.date != before?.date) loader.loadMonth(YearMonth.from(values.date))
+        if (values.date != before?.date) {
+            loader.loadMonth(YearMonth.from(values.date))
+            roadsToNext.load(values.date)
+        }
     }
 
     /** The text typed to find the customer of a new appointment: no customer is chosen any more. */
@@ -276,6 +297,7 @@ class AppointmentFormViewModel(
     /** Closes the form; a load or a save still running is dropped. */
     fun close() {
         loader.cancel()
+        roadsToNext.cancel()
         state.value = AppointmentFormUiState()
     }
 
@@ -286,7 +308,7 @@ class AppointmentFormViewModel(
             viewModelFactory {
                 initializer {
                     val container = (this[APPLICATION_KEY] as RamonageApplication).container
-                    AppointmentFormViewModel(container.appointmentsRepository)
+                    AppointmentFormViewModel(container.appointmentsRepository, container.travelsRepository)
                 }
             }
     }

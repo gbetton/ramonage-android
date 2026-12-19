@@ -29,6 +29,7 @@ import java.time.YearMonth
 class AppointmentFormViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val repository = mockk<AppointmentsRepository>()
+    private val travels = mockk<TravelsRepository>()
     private val monday = LocalDate.of(2026, 12, 14)
     private val changed = appointment("09:00", "10:00").copy(notes = "Portail")
     private val favre = appointment("10:30", "11:30", "Favre", "Lucien", "Sevrier")
@@ -39,6 +40,7 @@ class AppointmentFormViewModelTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         coEvery { repository.travel() } returns ApiResult.Success(Travel.DISTANCE)
+        coEvery { travels.roadsToNext(any()) } returns ApiResult.Success(emptyMap())
         coEvery { repository.period(any(), any()) } returns ApiResult.Success(december)
         coEvery { repository.roads(any(), any()) } returns
             ApiResult.Success(mapOf(favre.customer.id to Road(4_000, 300)))
@@ -48,7 +50,7 @@ class AppointmentFormViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun opened(): AppointmentFormViewModel {
-        val viewModel = AppointmentFormViewModel(repository) { monday.atTime(7, 0) }
+        val viewModel = AppointmentFormViewModel(repository, travels) { monday.atTime(7, 0) }
         viewModel.open(monday, changed)
         return viewModel
     }
@@ -106,6 +108,44 @@ class AppointmentFormViewModelTest {
         assertEquals(Road(4_000, 300), viewModel.uiState.value.roads[favre.customer.id])
         assertFalse(viewModel.uiState.value.roadsLoading)
     }
+
+    @Test
+    fun `gives the roads to the next appointment, but not to the one changed`() = runTest(dispatcher) {
+        val martin = appointment("08:00", "09:00", "Martin", "Élise")
+        val roux = appointment("14:00", "15:00", "Roux", "Nadia")
+        coEvery { repository.period(any(), any()) } returns
+            ApiResult.Success(december.copy(appointments = mapOf(monday to listOf(martin, changed, favre, roux))))
+        val road = Road(6_400, 540)
+        coEvery { travels.roadsToNext(monday) } returns
+            ApiResult.Success(listOf(martin, changed, favre).associate { it.id to road })
+        val viewModel = opened()
+        assertNull(viewModel.uiState.value.roadToNext(favre.id))
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(road, state.roadToNext(favre.id))
+        assertNull(state.roadToNext(martin.id))
+        assertNull(state.roadToNext(roux.id))
+    }
+
+    @Test
+    fun `asks the roads to the next appointment once for each day chosen, and again after a failure`() =
+        runTest(dispatcher) {
+            val tuesday = monday.plusDays(1)
+            coEvery { travels.roadsToNext(tuesday) } returns ApiResult.Failure(ApiError.Http(401))
+            val viewModel = opened()
+            advanceUntilIdle()
+
+            listOf(tuesday, monday, tuesday).forEach {
+                viewModel.change(viewModel.uiState.value.values!!.copy(date = it))
+                advanceUntilIdle()
+            }
+
+            assertTrue(viewModel.uiState.value.sessionExpired)
+            assertEquals(setOf(monday), viewModel.uiState.value.roadsToNext.keys)
+            coVerify(exactly = 1) { travels.roadsToNext(monday) }
+            coVerify(exactly = 2) { travels.roadsToNext(tuesday) }
+        }
 
     @Test
     fun `moves the end with the start until it is chosen, and keeps the notes short`() = runTest(dispatcher) {
@@ -174,7 +214,7 @@ class AppointmentFormViewModelTest {
 
     @Test
     fun `opens a new appointment on a day, without proximity until a customer is chosen`() = runTest(dispatcher) {
-        val viewModel = AppointmentFormViewModel(repository) { monday.atTime(7, 0) }
+        val viewModel = AppointmentFormViewModel(repository, travels) { monday.atTime(7, 0) }
         viewModel.open(monday)
         advanceUntilIdle()
 
@@ -190,7 +230,7 @@ class AppointmentFormViewModelTest {
 
     @Test
     fun `asks the roads from the customer chosen, and forgets those of the one before`() = runTest(dispatcher) {
-        val viewModel = AppointmentFormViewModel(repository) { monday.atTime(7, 0) }
+        val viewModel = AppointmentFormViewModel(repository, travels) { monday.atTime(7, 0) }
         viewModel.open(monday)
         advanceUntilIdle()
 
@@ -211,7 +251,7 @@ class AppointmentFormViewModelTest {
 
     @Test
     fun `opens a new appointment for a customer, who cannot be changed`() = runTest(dispatcher) {
-        val viewModel = AppointmentFormViewModel(repository) { monday.atTime(7, 0) }
+        val viewModel = AppointmentFormViewModel(repository, travels) { monday.atTime(7, 0) }
         viewModel.open(monday, customer = favre.customer)
         advanceUntilIdle()
 
@@ -226,7 +266,7 @@ class AppointmentFormViewModelTest {
 
     @Test
     fun `adds a new appointment once its customer and times are chosen`() = runTest(dispatcher) {
-        val viewModel = AppointmentFormViewModel(repository) { monday.atTime(7, 0) }
+        val viewModel = AppointmentFormViewModel(repository, travels) { monday.atTime(7, 0) }
         viewModel.open(monday)
         advanceUntilIdle()
         coEvery { repository.create(any()) } returns ApiResult.Success(Unit)

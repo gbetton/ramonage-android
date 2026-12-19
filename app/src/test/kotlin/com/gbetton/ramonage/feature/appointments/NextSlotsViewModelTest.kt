@@ -26,6 +26,7 @@ import java.time.YearMonth
 class NextSlotsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val repository = mockk<AppointmentsRepository>()
+    private val travels = mockk<TravelsRepository>()
     private val monday = LocalDate.of(2026, 12, 14)
     private val favre = appointment("10:30", "11:30", "Favre", "Lucien", "Sevrier")
     private val far = Road(50_000, 3_000)
@@ -49,6 +50,7 @@ class NextSlotsViewModelTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         coEvery { repository.travel() } returns ApiResult.Success(Travel.DISTANCE)
+        coEvery { travels.roadsToNext(any()) } returns ApiResult.Success(emptyMap())
         coEvery { repository.roads(any(), any()) } answers
             { ApiResult.Success(secondArg<List<String>>().associateWith { far }) }
     }
@@ -56,7 +58,7 @@ class NextSlotsViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = AppointmentFormViewModel(repository) { monday.atTime(7, 0) }
+    private fun viewModel() = AppointmentFormViewModel(repository, travels) { monday.atTime(7, 0) }
 
     @Test
     fun `loads the 3 months to come, and suggests the earliest slot, the near one once a customer is chosen`() =
