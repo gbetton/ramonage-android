@@ -12,6 +12,10 @@ import java.time.Duration
 object ApiClient {
     private val TIMEOUT: Duration = Duration.ofSeconds(10)
 
+    // The server sleeps when nobody uses it, and its first answer then takes 10 to 20 seconds. Firebase Hosting, in
+    // front of it, gives up after 60 seconds.
+    private val ANSWER_TIMEOUT: Duration = Duration.ofSeconds(60)
+
     // The back end leaves empty fields out and may add new ones: an older app must keep reading its answers.
     private val json =
         Json {
@@ -39,7 +43,7 @@ object ApiClient {
         .cookieJar(cookieJar)
         .addInterceptor(XsrfInterceptor(cookieJar))
         .connectTimeout(TIMEOUT)
-        .readTimeout(TIMEOUT)
+        .readTimeout(ANSWER_TIMEOUT)
         .writeTimeout(TIMEOUT)
         .build()
 }

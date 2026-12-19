@@ -37,6 +37,10 @@
     <string name="customers_search_clear">Effacer la recherche</string>
     <string name="customers_no_match">Aucun client ne correspond à « %1$s ».</string>
     <!-- While searching: the customers found, then all the customers. -->
+    <string name="customers_loading">Chargement des clients</string>
+    <string name="server_waking">Le serveur se réveille, encore quelques secondes.</string>
+    <string name="server_unreachable_title">Serveur injoignable</string>
+    <string name="server_unreachable_text">Vérifiez la connexion du téléphone, puis réessayez.</string>
     <string name="customers_loading_more">Chargement des clients suivants</string>
     <string name="customers_error_title">Liste indisponible</string>
     <string name="customers_error_network">La liste des clients n\'a pas pu être chargée. Le serveur ne répond pas.</string>
