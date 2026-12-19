@@ -38,16 +38,18 @@ class AppointmentFormScreenTest {
     private val changed = appointment("09:00", "10:00")
     private val favre = appointment("10:30", "11:30", "Favre", "Lucien", "Sevrier")
     private val repository = mockk<AppointmentsRepository>()
+    private val travels = mockk<TravelsRepository>()
     private val results = mutableListOf<AppointmentFormResult?>()
 
     @Before
     fun setUp() {
         coEvery { repository.travel() } returns ApiResult.Success(Travel.DISTANCE)
+        coEvery { travels.roadsToNext(any()) } returns ApiResult.Success(emptyMap())
         coEvery { repository.period(any(), any()) } returns
             ApiResult.Success(PeriodSchedule(workingHours, mapOf(monday to listOf(changed, favre)), emptyMap()))
         coEvery { repository.roads(any(), any()) } returns
             ApiResult.Success(mapOf(favre.customer.id to Road(4_200, 300)))
-        val viewModel = AppointmentFormViewModel(repository) { monday.atTime(7, 0) }
+        val viewModel = AppointmentFormViewModel(repository, travels) { monday.atTime(7, 0) }
         viewModel.open(monday, changed)
         compose.setContent {
             RamonageTheme {

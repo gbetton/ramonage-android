@@ -42,7 +42,8 @@ class NewAppointmentFormScreenTest {
     private val elise =
         customer().copy(id = "e", firstName = "Élise", lastName = "Martin", phone = "06 98 76 54 32", email = null)
     private val repository = mockk<AppointmentsRepository>()
-    private val viewModel = AppointmentFormViewModel(repository) { monday.atTime(7, 0) }
+    private val travels = mockk<TravelsRepository>()
+    private val viewModel = AppointmentFormViewModel(repository, travels) { monday.atTime(7, 0) }
     private val results = mutableListOf<AppointmentFormResult?>()
 
     private val found = mapOf("0698" to listOf(elise), "durand" to listOf(camille))
@@ -50,6 +51,7 @@ class NewAppointmentFormScreenTest {
     @Before
     fun setUp() {
         coEvery { repository.travel() } returns ApiResult.Success(Travel.DISTANCE)
+        coEvery { travels.roadsToNext(any()) } returns ApiResult.Success(emptyMap())
         coEvery { repository.period(any(), any()) } returns
             ApiResult.Success(PeriodSchedule(workingHours, mapOf(monday to listOf(favre)), emptyMap()))
         coEvery { repository.roads(any(), any()) } returns

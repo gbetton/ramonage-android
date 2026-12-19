@@ -31,19 +31,22 @@ class TravelsRepository(
     suspend fun travelsToNext(date: LocalDate): ApiResult<TravelsToNext> = withContext(ioDispatcher) {
         coroutineScope {
             val settings = async { apiCall { planningApi.getPlanningSettings() } }
-            val travels =
-                async { apiCall { travelsApi.listTravelsToNext(startOfDay(date), startOfDay(date.plusDays(1))) } }
+            val travels = async { roadsToNext(date) }
             when (val shown = settings.await()) {
                 is ApiResult.Failure -> shown
 
                 is ApiResult.Success ->
-                    travels.await().map { list ->
-                        TravelsToNext(
-                            travel = shown.value.toTravel(),
-                            roads = list.associate { it.appointmentId to Road(it.meters, it.seconds) },
-                        )
-                    }
+                    travels.await().map { roads -> TravelsToNext(travel = shown.value.toTravel(), roads = roads) }
             }
         }
+    }
+
+    /**
+     * The roads from each appointment of the day [date], in France, to the next one, by the id of the appointment they
+     * start from: for a screen that already knows how to show them.
+     */
+    suspend fun roadsToNext(date: LocalDate): ApiResult<Map<String, Road>> = withContext(ioDispatcher) {
+        apiCall { travelsApi.listTravelsToNext(startOfDay(date), startOfDay(date.plusDays(1))) }
+            .map { list -> list.associate { it.appointmentId to Road(it.meters, it.seconds) } }
     }
 }

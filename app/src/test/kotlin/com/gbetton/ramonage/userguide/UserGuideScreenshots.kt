@@ -43,6 +43,7 @@ import com.gbetton.ramonage.feature.appointments.DayUiState
 import com.gbetton.ramonage.feature.appointments.PeriodSchedule
 import com.gbetton.ramonage.feature.appointments.Road
 import com.gbetton.ramonage.feature.appointments.Travel
+import com.gbetton.ramonage.feature.appointments.TravelsRepository
 import com.gbetton.ramonage.feature.appointments.appointment
 import com.gbetton.ramonage.feature.appointments.sampleDay
 import com.gbetton.ramonage.feature.appointments.sampleTravels
@@ -98,7 +99,9 @@ class UserGuideScreenshots {
     private val addresses = mockk<AddressesRepository>()
     private val form = CustomerFormViewModel(customersRepository, addresses)
     private val appointmentsRepository = mockk<AppointmentsRepository>()
-    private val appointmentForm = AppointmentFormViewModel(appointmentsRepository) { MONDAY.atTime(7, 0) }
+    private val travelsRepository = mockk<TravelsRepository>()
+    private val appointmentForm =
+        AppointmentFormViewModel(appointmentsRepository, travelsRepository) { MONDAY.atTime(7, 0) }
 
     private fun capture(name: String) {
         // Once the ripples and other animations have ended.
@@ -115,6 +118,7 @@ class UserGuideScreenshots {
         coEvery { appointmentsRepository.travel() } returns ApiResult.Success(Travel.DISTANCE)
         coEvery { appointmentsRepository.period(any(), any()) } returns ApiResult.Success(sampleMonth)
         coEvery { appointmentsRepository.roads(any(), any()) } returns ApiResult.Success(sampleRoads)
+        coEvery { travelsRepository.roadsToNext(any()) } returns ApiResult.Success(sampleTravels.roads)
         compose.setContent {
             RamonageTheme {
                 var opened by remember { mutableStateOf<String?>(null) }

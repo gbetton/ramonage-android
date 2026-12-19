@@ -85,6 +85,14 @@ class TravelsRepositoryTest {
     }
 
     @Test
+    fun `gives the roads alone, without asking how to show them`() = runTest {
+        settingsCode = 500
+
+        assertEquals(ApiResult.Success(mapOf("a" to Road(6_400, 540))), repository().roadsToNext(monday))
+        assertEquals("2026-12-14T00:00:00+01:00" to "2026-12-15T00:00:00+01:00", period)
+    }
+
+    @Test
     fun `fails when one of the calls fails`() = runTest {
         travelsCode = 500
         assertEquals(ApiResult.Failure(ApiError.Http(500)), repository().travelsToNext(monday))
