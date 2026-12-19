@@ -94,8 +94,10 @@ the end an hour later; nothing is saved. Until it is known, or without a slot, i
 for its morning and its afternoon: green when a free slot is near another appointment, within that limit, or when
 the half-day is empty; orange when its free slots are all far; a day with a near slot is circled in green, a full day
 in gray. Sundays cannot be chosen. Under it, the day chosen is drawn as in the agenda, with the time of each half hour on the
-left: its free half hours, green when near and pale orange when far, its appointments with the distance to their
-customer after the town, and its absences hatched in gray, which can still be chosen. Tapping a free half hour sets the start; **Début** and **Fin** can also be chosen in their menus, and the end
+left: its free half hours, green when near and pale orange when far, its appointments with the road to the next one
+after the town, as in the agenda, and its absences hatched in gray, which can still be chosen. An
+appointment just before or after a free half hour also shows the road to the customer chosen, in a white pill on its
+right, such as **14 km →**. Tapping a free half hour sets the start; **Début** and **Fin** can also be chosen in their menus, and the end
 follows the start, an hour later, until it is chosen. **Enregistrer** saves the change; a slot taken by another
 appointment is refused. **Supprimer** deletes the appointment after a confirmation. The agenda is then loaded again
 and confirms what was done. Closing the form after a change asks for a confirmation.
@@ -212,9 +214,10 @@ Details:
   `AppointmentForm.kt`, `Proximity.kt`): each month shown asks the same three calls for the whole month; then
   `GET /api/planning-settings` says whether the roads are distances or driving times, and
   `GET /api/customers/{id}/distances` gives the roads to the customers that can change what is shown, each asked
-  once: those of the day chosen first, then those of the half-days of the month with a free slot. The back end
+  once: those beside a free slot of the day chosen first, then those beside a free slot of the month. The back end
   measures about 4 new roads a second, so they are asked 20 at a time, one request after the other, each answered
-  within the 10 seconds the app waits. The absences count
+  within the 10 seconds the app waits. `GET /api/appointments/travels` gives the roads from each appointment of the
+  day chosen to the next one, each day asked once. The absences count
   as free time there, as on the web. `POST /api/appointments` adds an appointment and
   `PUT /api/appointments/{id}` saves a change, with the start in France; the back end refuses an overlap (409
   Conflict). The customer of a new appointment is searched among the customers already loaded, as the list does. `DELETE /api/appointments/{id}` answers without content (204). The

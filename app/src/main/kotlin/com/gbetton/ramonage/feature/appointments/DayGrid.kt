@@ -61,9 +61,9 @@ import com.gbetton.ramonage.core.ui.theme.Stone50
 import com.gbetton.ramonage.feature.customers.sortName
 
 /**
- * What the blocks of the day do. In the agenda: [actions] beside each appointment, which opens its form through
- * [onEdit] when tapped elsewhere; [travelToNext] gives the road to the next one, if known. In the form of an
- * appointment: [picking] the start among the free half hours.
+ * What the blocks of the day do. [travelToNext] gives the road from an appointment to the next one, if known. In the
+ * agenda: [actions] beside each appointment, which opens its form through [onEdit] when tapped elsewhere. In the form
+ * of an appointment: [picking] the start among the free half hours.
  */
 class DayGridActions(
     val actions: @Composable (Appointment) -> Unit = {},
@@ -75,7 +75,7 @@ class DayGridActions(
 /**
  * The start of an appointment picked among the free half hours of the day: [chosen], if any, and the starts [near]
  * another appointment, null while the roads are not known; a half hour during one of [absences] can still be picked.
- * [road] gives the road from the customer to the one of an appointment, if known.
+ * [road] gives the road from an appointment to the customer chosen, if to be shown.
  */
 class SlotPicking(
     val chosen: Int?,
@@ -168,9 +168,9 @@ private fun Segment(segment: DaySegment, short: Boolean, actions: DayGridActions
 }
 
 /**
- * An appointment: its time slot, or only its start when it lasts half an hour or less, its customer, then its town,
- * and the road to it in the form, or from it to the next one in the agenda, with the actions on its right. Tapped
- * elsewhere than on them, it opens its form.
+ * An appointment: its time slot, or only its start when it lasts half an hour or less, its customer, then its town and
+ * the road to the next one. On its right, the actions in the agenda, or the road to the customer chosen in the form.
+ * Tapped elsewhere than on the actions, it opens its form.
  */
 @Composable
 private fun AppointmentBlock(appointment: Appointment, short: Boolean, actions: DayGridActions) {
@@ -220,8 +220,9 @@ private fun AppointmentBlock(appointment: Appointment, short: Boolean, actions: 
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                TownLine(if (road == null) customer.town else "${customer.town} · $road", travel)
+                TownLine(customer.town, travel)
             }
+            if (road != null) RoadToCustomer(road)
             actions.actions(appointment)
         }
     }
@@ -251,6 +252,25 @@ private fun TownLine(town: String, travel: String?) {
             )
         }
     }
+}
+
+/** [road], the road to the customer chosen in the form, in a white pill. */
+@Composable
+private fun RoadToCustomer(road: String) {
+    val description = stringResource(R.string.day_slots_road_to_customer, road)
+    Text(
+        text = "$road →",
+        modifier =
+        Modifier
+            .padding(horizontal = 8.dp)
+            .background(Stone50, RoundedCornerShape(percent = 50))
+            .padding(horizontal = 10.dp, vertical = 3.dp)
+            .semantics { contentDescription = description },
+        style = MaterialTheme.typography.labelMedium,
+        color = EmberDeep,
+        fontWeight = FontWeight.Bold,
+        maxLines = 1,
+    )
 }
 
 /**

@@ -1,10 +1,12 @@
 package com.gbetton.ramonage.feature.appointments
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -37,6 +39,9 @@ class AppointmentFormScreenTest {
     private val monday = LocalDate.of(2026, 12, 14)
     private val changed = appointment("09:00", "10:00")
     private val favre = appointment("10:30", "11:30", "Favre", "Lucien", "Sevrier")
+
+    // Between two appointments and the break: no free slot beside it.
+    private val martin = appointment("11:30", "12:00", "Martin", "Élise", "Talloires-Montmin")
     private val repository = mockk<AppointmentsRepository>()
     private val travels = mockk<TravelsRepository>()
     private val results = mutableListOf<AppointmentFormResult?>()
@@ -44,11 +49,19 @@ class AppointmentFormScreenTest {
     @Before
     fun setUp() {
         coEvery { repository.travel() } returns ApiResult.Success(Travel.DISTANCE)
-        coEvery { travels.roadsToNext(any()) } returns ApiResult.Success(emptyMap())
+        coEvery { travels.roadsToNext(any()) } returns
+            ApiResult.Success(mapOf(favre.id to Road(9_600, 700)))
         coEvery { repository.period(any(), any()) } returns
-            ApiResult.Success(PeriodSchedule(workingHours, mapOf(monday to listOf(changed, favre)), emptyMap()))
+            ApiResult.Success(
+                PeriodSchedule(workingHours, mapOf(monday to listOf(changed, favre, martin)), emptyMap()),
+            )
         coEvery { repository.roads(any(), any()) } returns
-            ApiResult.Success(mapOf(favre.customer.id to Road(4_200, 300)))
+            ApiResult.Success(
+                mapOf(
+                    favre.customer.id to Road(4_200, 300),
+                    martin.customer.id to Road(13_000, 900),
+                ),
+            )
         val viewModel = AppointmentFormViewModel(repository, travels) { monday.atTime(7, 0) }
         viewModel.open(monday, changed)
         compose.setContent {
@@ -84,8 +97,19 @@ class AppointmentFormScreenTest {
             )
             .assertIsSelected()
         compose.onNodeWithContentDescription("dimanche 13 décembre 2026 : fermé").assertExists()
-        compose.onNodeWithText("Sevrier · 4,2 km").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Commencer à 09:00, près d'un rendez-vous").assertIsSelected()
+    }
+
+    @Test
+    fun `shows the road to the next appointment, and to the customer beside a free slot only`() {
+        compose.onNodeWithText("4,2 km →", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("4,2 km du client choisi", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText(" · 9,6 km ↓", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+
+        // Élise Martin has no free slot beside her appointment, the last of the day.
+        compose.onNodeWithText("MARTIN Élise").performScrollTo().assertIsDisplayed()
+        compose.onAllNodesWithText("→", substring = true, useUnmergedTree = true).assertCountEquals(1)
+        compose.onAllNodesWithText("↓", substring = true, useUnmergedTree = true).assertCountEquals(1)
     }
 
     @Test

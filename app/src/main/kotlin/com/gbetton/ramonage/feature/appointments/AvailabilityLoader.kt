@@ -79,9 +79,9 @@ internal class AvailabilityLoader(
     }
 
     /**
-     * Asks the roads that can change what the day's slots and the calendar show, and are not known yet: first to every
-     * customer of the day chosen, which shows them, then to the customers beside the free slots of the days to come of
-     * the month shown. The calendar shows the proximity once none is still asked.
+     * Asks the roads that can change what the day's slots and the calendar show, and are not known yet: first to the
+     * customers beside the free slots of the day chosen, which shows them, then to those of the days to come of the
+     * month shown. The calendar shows the proximity once none is still asked.
      */
     private fun askRoads() {
         val current = state.value
@@ -215,6 +215,6 @@ private fun AppointmentFormUiState.calendarCustomers(today: LocalDate): List<Str
         .toList()
 }
 
-/** The customers of the day chosen. */
+/** The customers of the day chosen whose appointment shows the road to the customer chosen. */
 private fun AppointmentFormUiState.dayCustomers(): List<String> =
-    values?.date?.let(::day)?.appointments.orEmpty().map { it.customer.id }
+    values?.date?.let(::day)?.let { besideFreeSlots(it.slots()) }.orEmpty().map { it.customer.id }

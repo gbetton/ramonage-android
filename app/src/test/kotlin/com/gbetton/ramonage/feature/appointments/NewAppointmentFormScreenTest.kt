@@ -138,6 +138,6 @@ class NewAppointmentFormScreenTest {
 
         compose.onNodeWithText("DURAND Camille – Annecy").assertIsDisplayed()
         compose.onNodeWithContentDescription("Changer de client").assertDoesNotExist()
-        compose.onNodeWithText("Sevrier · 4,2 km").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("4,2 km →", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
     }
 }

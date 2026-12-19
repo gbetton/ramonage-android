@@ -73,18 +73,19 @@ fun nearSlots(segments: List<DaySegment>, hours: WorkingHours, isNear: (String) 
 }
 
 /**
- * The customers whose road can change which free slots are near: those of the appointments in a morning or an
- * afternoon with a free slot. The roads to the others, in full half-days, need not be asked.
+ * The appointments with a free slot just before or after them, during an absence or not: the form shows the road from
+ * them to the customer chosen. The break is not free.
+ */
+fun besideFreeSlots(segments: List<DaySegment>): List<Appointment> = segments.filterIndexed { index, _ ->
+    segments.getOrNull(index - 1) is DaySegment.Free || segments.getOrNull(index + 1) is DaySegment.Free
+}.filterIsInstance<DaySegment.Booked>().map { it.appointment }
+
+/**
+ * The customers whose road can change which free slots are near: those of the appointments just before or after
+ * a free slot of their morning or afternoon. The roads to the others need not be asked, as on the web.
  */
 fun customersBesideFreeSlots(segments: List<DaySegment>, hours: WorkingHours): List<String> =
-    hours.periods.flatMap { period ->
-        val inPeriod = segments.inPeriod(period)
-        if (inPeriod.any { it is DaySegment.Free }) {
-            inPeriod.filterIsInstance<DaySegment.Booked>().map { it.appointment.customer.id }
-        } else {
-            emptyList()
-        }
-    }
+    hours.periods.flatMap { period -> besideFreeSlots(segments.inPeriod(period)).map { it.customer.id } }
 
 /** For the morning and the afternoon: whether one of their free slots is near another appointment. */
 fun periodsProximity(segments: List<DaySegment>, hours: WorkingHours, isNear: (String) -> Boolean): DayState {
