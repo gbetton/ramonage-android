@@ -9,7 +9,6 @@ import com.gbetton.ramonage.api.DistancesApi
 import com.gbetton.ramonage.api.InstanceApi
 import com.gbetton.ramonage.api.PlanningApi
 import com.gbetton.ramonage.api.RouteApi
-import com.gbetton.ramonage.api.SessionApi
 import com.gbetton.ramonage.api.SignInApi
 import com.gbetton.ramonage.api.SignOutApi
 import com.gbetton.ramonage.api.TravelsApi
@@ -24,6 +23,7 @@ import com.gbetton.ramonage.feature.customers.CustomersRepository
 import com.gbetton.ramonage.feature.route.DayRouteRepository
 import com.gbetton.ramonage.feature.signin.CredentialManagerGoogleAccounts
 import com.gbetton.ramonage.feature.signin.GoogleAccounts
+import com.gbetton.ramonage.feature.signin.LastAdmin
 import com.gbetton.ramonage.feature.signin.SignInRepository
 import com.gbetton.ramonage.feature.update.AppInstaller
 import com.gbetton.ramonage.feature.update.GithubReleasesApi
@@ -36,12 +36,14 @@ import retrofit2.Retrofit
  *
  * @param backendUrl the root URL of the Ramonage back end, ending with a slash.
  * @param cookies the cookies of the back end, kept across launches.
+ * @param lastAdmin the administrator last signed in, kept across launches.
  * @param installer installs the updates of the app.
  * @param googleAccounts gives the Google ID tokens to sign in with.
  */
 class AppContainer(
     backendUrl: String,
     private val cookies: SessionCookieJar,
+    private val lastAdmin: LastAdmin,
     private val installer: AppInstaller,
     val googleAccounts: GoogleAccounts = CredentialManagerGoogleAccounts(BuildConfig.GOOGLE_CLIENT_ID),
 ) {
@@ -50,10 +52,10 @@ class AppContainer(
     val signInRepository: SignInRepository by lazy {
         SignInRepository(
             instanceApi = retrofit.create(InstanceApi::class.java),
-            sessionApi = retrofit.create(SessionApi::class.java),
             signInApi = retrofit.create(SignInApi::class.java),
             signOutApi = retrofit.create(SignOutApi::class.java),
             cookies = cookies,
+            lastAdmin = lastAdmin,
         )
     }
 

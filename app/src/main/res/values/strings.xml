@@ -12,7 +12,6 @@
     <!-- The French label of Google's "Sign in with Google" button. -->
     <string name="sign_in_google">Se connecter avec Google</string>
     <string name="sign_in_footer">Accès réservé aux administrateurs du service.</string>
-    <string name="sign_in_checking">Vérification de la session…</string>
     <string name="sign_in_signing_in">Connexion en cours…</string>
     <string name="sign_in_access_denied_title">Accès refusé</string>
     <string name="sign_in_access_denied_text">Ce compte n\'est pas administrateur de cette instance.</string>

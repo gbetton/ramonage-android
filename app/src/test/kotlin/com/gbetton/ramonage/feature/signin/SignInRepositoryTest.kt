@@ -1,13 +1,13 @@
 package com.gbetton.ramonage.feature.signin
 
 import com.gbetton.ramonage.api.InstanceApi
-import com.gbetton.ramonage.api.SessionApi
 import com.gbetton.ramonage.api.SignInApi
 import com.gbetton.ramonage.api.SignOutApi
 import com.gbetton.ramonage.core.network.ApiClient
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.network.ApiResult
 import com.gbetton.ramonage.core.network.XsrfInterceptor
+import com.gbetton.ramonage.core.session.EncryptedFile
 import com.gbetton.ramonage.core.session.SessionCookieJar
 import com.gbetton.ramonage.testing.TestCookieCipher
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -18,6 +18,7 @@ import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -31,11 +32,13 @@ class SignInRepositoryTest {
 
     private val server = MockWebServer()
     private lateinit var cookies: SessionCookieJar
+    private lateinit var lastAdmin: LastAdmin
 
     @Before
     fun setUp() {
         server.start()
         cookies = SessionCookieJar(folder.root.resolve("cookies"), TestCookieCipher())
+        lastAdmin = LastAdmin(EncryptedFile(folder.root.resolve("last-admin"), TestCookieCipher()))
     }
 
     @After
@@ -45,10 +48,10 @@ class SignInRepositoryTest {
         val retrofit = ApiClient.create(server.url("/").toString(), cookies)
         return SignInRepository(
             instanceApi = retrofit.create(InstanceApi::class.java),
-            sessionApi = retrofit.create(SessionApi::class.java),
             signInApi = retrofit.create(SignInApi::class.java),
             signOutApi = retrofit.create(SignOutApi::class.java),
             cookies = cookies,
+            lastAdmin = lastAdmin,
             ioDispatcher = StandardTestDispatcher(testScheduler),
         )
     }
@@ -83,13 +86,7 @@ class SignInRepositoryTest {
     }
 
     @Test
-    fun `is signed out without asking the back end when no cookie is kept`() = runTest {
-        assertEquals(SessionCheck.SignedOut, repository().checkSession())
-        assertEquals(0, server.requestCount)
-    }
-
-    @Test
-    fun `signs in, keeps the session and finds it again`() = runTest {
+    fun `signs in, keeps the session and remembers the administrator`() = runTest {
         server.enqueue(json("""{"id":"test"}""", cookie = "XSRF-TOKEN=token-1"))
         server.enqueue(json(admin, cookie = "SESSION=session-1"))
         server.enqueue(json(admin))
@@ -104,10 +101,8 @@ class SignInRepositoryTest {
         assertEquals("token-1", signIn.headers[XsrfInterceptor.HEADER])
         assertEquals("""{"idToken":"made.up.token"}""", signIn.body?.utf8())
 
-        assertEquals(
-            SessionCheck.SignedIn(SignedInAdmin("admin@example.com", "Alex Bernard")),
-            repository.checkSession(),
-        )
+        assertEquals(SignedInAdmin("admin@example.com", "Alex Bernard"), repository.lastAdmin())
+        repository.instance()
         assertTrue(server.takeRequest().headers["Cookie"]!!.contains("SESSION=session-1"))
     }
 
@@ -142,7 +137,10 @@ class SignInRepositoryTest {
         server.enqueue(json("""{"id":"test"}""", cookie = "XSRF-TOKEN=token-1"))
         server.enqueue(json("""{"code":"not_admin"}""", code = 403))
 
-        assertEquals(SignInResult.NotAdmin, repository().signIn("made.up.token"))
+        val repository = repository()
+
+        assertEquals(SignInResult.NotAdmin, repository.signIn("made.up.token"))
+        assertNull(repository.lastAdmin())
     }
 
     @Test
@@ -159,28 +157,6 @@ class SignInRepositoryTest {
         server.enqueue(MockResponse.Builder().code(401).build())
 
         assertEquals(SignInResult.Failed(ApiError.Http(401)), repository().signIn("made.up.token"))
-    }
-
-    @Test
-    fun `forgets a session the back end no longer knows`() = runTest {
-        server.enqueue(json("""{"id":"test"}""", cookie = "SESSION=old"))
-        server.enqueue(MockResponse.Builder().code(401).build())
-        val repository = repository()
-        repository.instance()
-
-        assertEquals(SessionCheck.SignedOut, repository.checkSession())
-        assertFalse(cookies.hasCookies())
-    }
-
-    @Test
-    fun `keeps the session when the back end cannot tell`() = runTest {
-        server.enqueue(json("""{"id":"test"}""", cookie = "SESSION=kept"))
-        server.enqueue(MockResponse.Builder().code(500).build())
-        val repository = repository()
-        repository.instance()
-
-        assertEquals(SessionCheck.SignedOut, repository.checkSession())
-        assertTrue(cookies.hasCookies())
     }
 
     @Test
@@ -204,11 +180,13 @@ class SignInRepositoryTest {
         server.enqueue(json("""{"id":"test"}""", cookie = "SESSION=kept"))
         val repository = repository()
         repository.instance()
+        lastAdmin.keep(SignedInAdmin("admin@example.com", null))
         server.close()
 
         repository.signOut()
 
         assertFalse(cookies.hasCookies())
+        assertNull(repository.lastAdmin())
     }
 
     @Test

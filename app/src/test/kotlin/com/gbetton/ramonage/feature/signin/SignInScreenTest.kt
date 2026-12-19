@@ -62,12 +62,6 @@ class SignInScreenTest {
     }
 
     @Test
-    fun `waits while the session is checked, then while signing in`() {
-        show(SessionState.Checking)
-        showsText("Vérification de la session…")
-    }
-
-    @Test
     fun `waits while signing in`() {
         show(SessionState.SigningIn)
         showsText("Connexion en cours…")

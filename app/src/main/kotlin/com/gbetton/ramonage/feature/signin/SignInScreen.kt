@@ -128,12 +128,9 @@ private fun Card(session: SessionState, onSignIn: () -> Unit) {
         Column(modifier = Modifier.padding(32.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Text(text = stringResource(R.string.sign_in_title), style = MaterialTheme.typography.titleLarge)
             when (session) {
-                SessionState.Checking -> Progress(stringResource(R.string.sign_in_checking))
-
-                // Signed in, the app leaves this screen for the customers.
-                SessionState.SigningIn, is SessionState.SignedIn -> Progress(
-                    stringResource(R.string.sign_in_signing_in),
-                )
+                // Signed in, the app leaves this screen for the customers; checking, it does not show it yet.
+                SessionState.SigningIn, SessionState.Checking, is SessionState.SignedIn ->
+                    Progress(stringResource(R.string.sign_in_signing_in))
 
                 is SessionState.SignedOut -> SignedOut(session.error, onSignIn)
             }
