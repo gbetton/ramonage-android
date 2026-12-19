@@ -116,8 +116,9 @@ missing, adds the appointment, then the agenda shows it and confirms it.
 
 ### Configuration
 
-The **Configuration** tab shows the account signed in and the version of the app. **Se déconnecter** ends the
-session.
+The **Configuration** tab shows the account signed in and the version of the app. When a newer version is published,
+it is written below, and **Mettre à jour** downloads it, then Android asks to confirm its installation; the first
+time, Android also asks to allow the app to install others. **Se déconnecter** ends the session.
 
 <img src="docs/images/settings.png" alt="Configuration tab with the account and the version" width="270">
 
@@ -143,6 +144,7 @@ introduces it. For any decision not recorded here, propose options with their tr
 | Session | The back end's cookies (session and `XSRF-TOKEN`) kept by an OkHttp `CookieJar`, encrypted with AES-GCM under a key of the Android Keystore, in a file of `noBackupFilesDir`; the `XSRF-TOKEN` sent back in `X-XSRF-TOKEN` | The administrator stays signed in across launches while the back end keeps the session; the key never leaves the device; no library, as the back end encrypts with the JDK's AES/GCM |
 | Theme | The "Suie et braise" style of ramonage-web (its design tokens in `core/ui/theme/Color.kt`), dark like its sign-in screen; its fonts, Space Grotesk and Inter, bundled in `res/font` | The same look as the web app, without any request to Google Fonts |
 | Test app version | The version of the app, then the number of commits of `main`: `0.1.0.57`; the same number as version code | Grows with each commit, without a file to change; the version of the production releases is left alone |
+| App updates | The APKs of the GitHub releases, read from the GitHub API without an account: the latest release for production, the single pre-release `test`, replaced by CI after each merge into `main`, for "Ramonage test"; installed by Android's `PackageInstaller` | No store and no server to run; the release of the test app keeps one APK only |
 | Test app signature | A key of its own, in the secrets of GitHub Actions | Android only updates an app with the same key; the debug key of a computer stays there |
 | Formatting | ktlint through Spotless | Same as ramonage-web |
 | Static analysis | detekt and Android Lint, warnings as errors | Catches code smells and Android mistakes early |
@@ -229,6 +231,12 @@ Details:
   appointment changed, from the same months of the agenda as the calendar, loaded when the form opens. The near one
   follows the rules of the calendar; its roads are asked 10 at a time, in the order of the free slots, until every
   free slot before one near is known to be far, and a road missing or failed is not near, as on the web.
+- **App updates:** each time the *Configuration* tab shows, `feature/update/` asks GitHub for the release of the app
+  (`BuildConfig.UPDATE_RELEASE`: `latest` for production, `tags/test` for "Ramonage test", none for "Ramonage local")
+  and reads the version in the name of its APK, `ramonage-<version>.apk`, which every release must follow. Only a higher
+  version is offered; a failure offers nothing. The APK is written straight into a `PackageInstaller` session, whose
+  confirmation, and the permission to install apps, are Android's own. `PackageAppInstaller` is left out of the
+  coverage, as it only calls the system.
 - **Icons:** [Lucide](https://lucide.dev) icons redrawn as vector drawables, under the ISC license: see
   [`third_party/icons/`](third_party/icons/).
 - **Fonts:** variable fonts from [google/fonts](https://github.com/google/fonts), reduced to the Latin characters

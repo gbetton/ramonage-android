@@ -35,7 +35,6 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import androidx.paging.compose.collectAsLazyPagingItems
-import com.gbetton.ramonage.BuildConfig
 import com.gbetton.ramonage.R
 import com.gbetton.ramonage.core.ui.theme.EmberBright
 import com.gbetton.ramonage.core.ui.theme.Stone400
@@ -57,6 +56,7 @@ import com.gbetton.ramonage.feature.customers.CustomerViewModel
 import com.gbetton.ramonage.feature.customers.CustomersViewModel
 import com.gbetton.ramonage.feature.settings.SettingsContent
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
+import com.gbetton.ramonage.feature.update.UpdateViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -168,10 +168,11 @@ fun HomeScreen(
     HomeContent(
         customer = customerState,
         callbacks = customer,
-        admin = admin,
-        onSignOut = {
-            forget()
-            onSignOut()
+        settings = {
+            SettingsEntry(admin) {
+                forget()
+                onSignOut()
+            }
         },
         screens = HomeScreens(
             customerList = { actions, messages ->
@@ -232,18 +233,28 @@ private fun CustomerForm(
     )
 }
 
+/** The settings, which look for a newer version of the app each time they show. */
+@Composable
+private fun SettingsEntry(admin: SignedInAdmin, onSignOut: () -> Unit) {
+    val updates: UpdateViewModel = viewModel(factory = UpdateViewModel.Factory)
+    val update by updates.uiState.collectAsStateWithLifecycle()
+    LifecycleStartEffect(updates) {
+        updates.check()
+        onStopOrDispose {}
+    }
+    SettingsContent(admin = admin, update = update, onUpdate = updates::update, onSignOut = onSignOut)
+}
+
 /** The screens of the bottom bar's tabs, and the screens they open. */
 @Composable
 fun HomeContent(
     customer: CustomerUiState,
     callbacks: CustomerCallbacks,
-    admin: SignedInAdmin,
-    onSignOut: () -> Unit,
+    settings: @Composable () -> Unit,
     screens: HomeScreens,
 ) {
     val messages = HomeMessages(remember { SnackbarHostState() }, rememberCoroutineScope())
     val saved = stringResource(R.string.customer_saved)
-    val version = stringResource(R.string.settings_version_value, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
     val backStack = rememberNavBackStack(CustomersRoute)
     val tab = Tab.entries.first { it.route == backStack.first() }
     // The forms take the whole screen: no bottom bar under them.
@@ -284,7 +295,7 @@ fun HomeContent(
                     }
                 }
                 appointmentEntries(backStack, screens, messages) { backStack.add(CustomerRoute(it)) }
-                entry<SettingsRoute> { SettingsContent(admin = admin, version = version, onSignOut = onSignOut) }
+                entry<SettingsRoute> { settings() }
             },
         )
     }

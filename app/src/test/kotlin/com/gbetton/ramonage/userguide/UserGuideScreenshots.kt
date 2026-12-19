@@ -61,11 +61,13 @@ import com.gbetton.ramonage.feature.home.HomeContent
 import com.gbetton.ramonage.feature.home.HomeScreens
 import com.gbetton.ramonage.feature.route.DayRouteButton
 import com.gbetton.ramonage.feature.route.DayRouteUiState
+import com.gbetton.ramonage.feature.settings.SettingsContent
 import com.gbetton.ramonage.feature.signin.Instance
 import com.gbetton.ramonage.feature.signin.SessionState
 import com.gbetton.ramonage.feature.signin.SignInContent
 import com.gbetton.ramonage.feature.signin.SignInUiState
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
+import com.gbetton.ramonage.feature.update.updateState
 import com.gbetton.ramonage.testing.MainLooperFlush
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.RoborazziOptions
@@ -125,8 +127,14 @@ class UserGuideScreenshots {
                 HomeContent(
                     customer = CustomerUiState(id = opened, customer = sampleCustomers.find { it.id == opened }),
                     callbacks = customerCallbacks(onOpen = { opened = it }),
-                    admin = SignedInAdmin("alex.bernard@example.com", "Alex Bernard"),
-                    onSignOut = {},
+                    settings = {
+                        SettingsContent(
+                            admin = SignedInAdmin("alex.bernard@example.com", "Alex Bernard"),
+                            update = updateState("0.1.0", available = "0.2.0"),
+                            onUpdate = {},
+                            onSignOut = {},
+                        )
+                    },
                     screens =
                     HomeScreens(
                         // As the back end finds them.

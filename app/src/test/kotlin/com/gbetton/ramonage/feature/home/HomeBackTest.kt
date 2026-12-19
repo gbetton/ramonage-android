@@ -18,7 +18,9 @@ import com.gbetton.ramonage.feature.customers.customer
 import com.gbetton.ramonage.feature.customers.customerCallbacks
 import com.gbetton.ramonage.feature.customers.customerList
 import com.gbetton.ramonage.feature.customers.shown
+import com.gbetton.ramonage.feature.settings.SettingsContent
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
+import com.gbetton.ramonage.feature.update.updateState
 import com.gbetton.ramonage.testing.MainLooperFlush
 import org.junit.Before
 import org.junit.Rule
@@ -45,8 +47,14 @@ class HomeBackTest {
                 HomeContent(
                     customer = shown(customer()),
                     callbacks = customerCallbacks(),
-                    admin = SignedInAdmin("admin@example.com", "Alex Bernard"),
-                    onSignOut = {},
+                    settings = {
+                        SettingsContent(
+                            admin = SignedInAdmin("admin@example.com", "Alex Bernard"),
+                            update = updateState(),
+                            onUpdate = {},
+                            onSignOut = {},
+                        )
+                    },
                     screens =
                     HomeScreens(
                         customerList = customerList(listOf(customer())),

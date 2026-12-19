@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,9 +15,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,19 +35,30 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.gbetton.ramonage.R
+import com.gbetton.ramonage.core.ui.AlertCard
 import com.gbetton.ramonage.core.ui.theme.AlertOnDark
+import com.gbetton.ramonage.core.ui.theme.EmberBright
+import com.gbetton.ramonage.core.ui.theme.EmberLight
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.core.ui.theme.Stone300
 import com.gbetton.ramonage.core.ui.theme.Stone400
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
+import com.gbetton.ramonage.feature.update.UpdateProblem
+import com.gbetton.ramonage.feature.update.UpdateUiState
 
 /**
  * The settings, as Android settings rows: the account and the app version, then the sign-out apart.
  *
- * @param version the version of the app, as shown.
+ * @param update the version of the app, and the newer one that [onUpdate] installs if any.
  */
 @Composable
-fun SettingsContent(admin: SignedInAdmin, version: String, onSignOut: () -> Unit, modifier: Modifier = Modifier) {
+fun SettingsContent(
+    admin: SignedInAdmin,
+    update: UpdateUiState,
+    onUpdate: () -> Unit,
+    onSignOut: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier =
         modifier
@@ -66,7 +81,19 @@ fun SettingsContent(admin: SignedInAdmin, version: String, onSignOut: () -> Unit
         Group {
             Setting(R.drawable.ic_account, admin.name ?: admin.email, admin.email.takeIf { admin.name != null })
             HorizontalDivider(modifier = Modifier.padding(start = 52.dp), color = MaterialTheme.colorScheme.outline)
-            Setting(R.drawable.ic_info, stringResource(R.string.settings_version), version)
+            VersionSetting(update, onUpdate)
+        }
+        update.problem?.let { problem ->
+            AlertCard(
+                title = stringResource(R.string.update_failed_title),
+                text =
+                stringResource(
+                    when (problem) {
+                        UpdateProblem.DOWNLOAD -> R.string.update_failed_download
+                        UpdateProblem.INSTALL -> R.string.update_failed_install
+                    },
+                ),
+            )
         }
         Group(Modifier.padding(top = 12.dp)) {
             Row(
@@ -91,6 +118,41 @@ fun SettingsContent(admin: SignedInAdmin, version: String, onSignOut: () -> Unit
     }
 }
 
+/** The version installed, with the newer one and the button that installs it, or the progress of its download. */
+@Composable
+private fun VersionSetting(update: UpdateUiState, onUpdate: () -> Unit) {
+    val title = stringResource(R.string.settings_version)
+    val progress = update.progress
+    when {
+        progress != null ->
+            Setting(R.drawable.ic_info, title, stringResource(R.string.update_progress, progress)) {
+                LinearProgressIndicator(
+                    progress = { progress / PERCENT },
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    trackColor = MaterialTheme.colorScheme.outline,
+                )
+            }
+
+        update.available != null ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Setting(R.drawable.ic_info, title, update.installed, Modifier.weight(1f)) {
+                    Value(stringResource(R.string.update_available, update.available.version))
+                }
+                OutlinedButton(
+                    onClick = onUpdate,
+                    modifier = Modifier.padding(end = 16.dp),
+                    border = BorderStroke(1.dp, EmberBright),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = EmberLight),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                ) {
+                    Text(text = stringResource(R.string.update_start), style = MaterialTheme.typography.labelLarge)
+                }
+            }
+
+        else -> Setting(R.drawable.ic_info, title, update.installed)
+    }
+}
+
 @Composable
 private fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(
@@ -104,9 +166,15 @@ private fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScop
 }
 
 @Composable
-private fun Setting(@DrawableRes icon: Int, title: String, value: String?) {
+private fun Setting(
+    @DrawableRes icon: Int,
+    title: String,
+    value: String?,
+    modifier: Modifier = Modifier,
+    more: @Composable ColumnScope.() -> Unit = {},
+) {
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -114,10 +182,18 @@ private fun Setting(@DrawableRes icon: Int, title: String, value: String?) {
         Icon(painter = painterResource(icon), contentDescription = null, tint = Stone300)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(text = title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-            value?.let { Text(text = it, style = MaterialTheme.typography.bodySmall, color = Stone300) }
+            value?.let { Value(it) }
+            more()
         }
     }
 }
+
+@Composable
+private fun Value(text: String) {
+    Text(text = text, style = MaterialTheme.typography.bodySmall, color = Stone300)
+}
+
+private const val PERCENT = 100f
 
 @Preview
 @Composable
@@ -126,7 +202,8 @@ private fun SettingsPreview() {
         Surface(color = MaterialTheme.colorScheme.background) {
             SettingsContent(
                 admin = SignedInAdmin("admin@example.com", "Alex Bernard"),
-                version = "0.1.0 (1)",
+                update = UpdateUiState("0.1.0"),
+                onUpdate = {},
                 onSignOut = {},
             )
         }
