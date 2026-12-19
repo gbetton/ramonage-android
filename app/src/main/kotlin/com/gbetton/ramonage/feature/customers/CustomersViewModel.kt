@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
@@ -21,6 +23,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
@@ -65,16 +68,20 @@ class CustomersViewModel(private val repository: CustomersRepository) :
     private val state = MutableStateFlow(CustomersUiState())
     val uiState: StateFlow<CustomersUiState> = state.asStateFlow()
 
-    /** Counted up at sign-out: the next administrator starts from new pages, never from those kept. */
-    private val generation = MutableStateFlow(0)
+    /**
+     * Whether an administrator is signed in. Without one, nothing is loaded: the back end would refuse, and its
+     * refusal would end the session of the next administrator.
+     */
+    private val signedIn = MutableStateFlow(true)
 
     // Set where Paging creates the source, read on the main thread by refresh.
     @Volatile
     private var source: CustomerPagingSource? = null
 
     val pages: Flow<PagingData<Customer>> =
-        combine(searched(), generation) { search, _ -> search }
+        combine(searched(), signedIn) { search, signedIn -> search.takeIf { signedIn } }
             .flatMapLatest { search ->
+                if (search == null) return@flatMapLatest flowOf(NO_PAGES)
                 Pager(PagingConfig(pageSize = PAGE_SIZE, initialLoadSize = PAGE_SIZE, prefetchDistance = PREFETCH)) {
                     CustomerPagingSource(
                         repository,
@@ -93,7 +100,9 @@ class CustomersViewModel(private val repository: CustomersRepository) :
         .distinctUntilChanged()
         .debounce { if (it.isEmpty()) 0L else SEARCH_DELAY_MS }
 
+    /** Also starts loading again for the next administrator, as the app is refreshed each time it shows. */
     override fun refresh() {
+        signedIn.value = true
         source?.invalidate()
     }
 
@@ -104,10 +113,10 @@ class CustomersViewModel(private val repository: CustomersRepository) :
         if (isNew && state.value.search.isNotEmpty()) onSearchChange("") else refresh()
     }
 
-    /** Forgets the customers, at sign-out: the next administrator starts from a new load. */
+    /** Forgets the customers, at sign-out or once the session has expired, and loads none until [refresh]. */
     fun clear() {
         state.value = CustomersUiState()
-        generation.update { it + 1 }
+        signedIn.value = false
     }
 
     companion object {
@@ -116,6 +125,16 @@ class CustomersViewModel(private val repository: CustomersRepository) :
 
         /** The next page is asked when the list is this many customers from its end. */
         private const val PREFETCH = 3
+
+        /** No customer, as before the first ones. */
+        private val NO_PAGES =
+            PagingData.empty<Customer>(
+                LoadStates(
+                    refresh = LoadState.Loading,
+                    prepend = LoadState.NotLoading(endOfPaginationReached = false),
+                    append = LoadState.NotLoading(endOfPaginationReached = false),
+                ),
+            )
 
         val Factory =
             viewModelFactory {
