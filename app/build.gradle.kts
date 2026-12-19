@@ -49,6 +49,19 @@ val stagingBackendUrl = backendUrl("staging") ?: "https://ramonage-betton-test.w
 // The test instance has its own OAuth client: its ID is set apart, as the local back end's may differ.
 val stagingGoogleClientId = setting("ramonage.googleClientId.staging")?.trim().orEmpty()
 
+// The key of the test app, its own: Android only updates an app with an APK signed by the same key, and CI builds the
+// APK published on GitHub (README.md, "Test releases"). Without it, the test app is signed with the debug key of this
+// machine, as "Ramonage local", and cannot be updated from GitHub.
+val stagingKeystore = setting("ramonage.staging.keystore")?.trim()?.takeIf { it.isNotEmpty() }
+
+// The version of the test app grows with each commit of main: "0.1.0.57" is the 57th. The version of the production
+// releases is left alone.
+val commitCount =
+    providers
+        .exec { commandLine("git", "rev-list", "--count", "HEAD") }
+        .standardOutput.asText
+        .map { it.trim().toInt() }
+
 // No default: a release build must name its back end, so that it can never reach a local one by mistake.
 val releaseBackendUrl = backendUrl("release")
 
@@ -73,6 +86,18 @@ android {
         versionName = "0.1.0"
     }
 
+    signingConfigs {
+        stagingKeystore?.let { path ->
+            create("staging") {
+                storeFile = rootProject.file(path)
+                storePassword = setting("ramonage.staging.keystorePassword")
+                keyAlias = "ramonage-test"
+                // A PKCS12 keystore has one password, for itself and its keys.
+                keyPassword = storePassword
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
@@ -83,6 +108,7 @@ android {
         create("staging") {
             initWith(getByName("debug"))
             applicationIdSuffix = ".staging"
+            signingConfigs.findByName("staging")?.let { signingConfig = it }
             buildConfigField("String", "BACKEND_URL", "\"$stagingBackendUrl\"")
             buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$stagingGoogleClientId\"")
         }
@@ -129,6 +155,16 @@ android {
         // Newer versions are proposed by Dependabot, in their own pull requests: lint must not fail the build
         // on the day a new version is published.
         disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi")
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("staging")) { variant ->
+        variant.outputs.forEach { output ->
+            val release = output.versionName.get()
+            output.versionCode.set(commitCount)
+            output.versionName.set(commitCount.map { "$release.$it" })
+        }
     }
 }
 

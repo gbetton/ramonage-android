@@ -7,7 +7,8 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Never on main: the publication of the test release must not stop halfway.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -88,3 +89,51 @@ jobs:
             build/reports/
             app/build/reports/
             app/build/test-results/
+
+  # The APK of the last commit of main, which "Ramonage test" offers as an update (README.md, "Test releases").
+  test-release:
+    name: Test release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [secrets, app]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The whole history: the version is the number of commits.
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platforms;android-37.2 build-tools;36.1.0'
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Configure the test app
+        env:
+          KEYSTORE_BASE64: ${{ secrets.TEST_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.TEST_KEYSTORE_PASSWORD }}
+          GOOGLE_CLIENT_ID: ${{ vars.TEST_GOOGLE_CLIENT_ID }}
+        run: |
+          : "${KEYSTORE_BASE64:?is not set}" "${KEYSTORE_PASSWORD:?is not set}" "${GOOGLE_CLIENT_ID:?is not set}"
+          base64 --decode <<< "$KEYSTORE_BASE64" > "$RUNNER_TEMP/ramonage-test.keystore"
+          {
+            echo "ramonage.staging.keystore=$RUNNER_TEMP/ramonage-test.keystore"
+            echo "ramonage.staging.keystorePassword=$KEYSTORE_PASSWORD"
+            echo "ramonage.googleClientId.staging=$GOOGLE_CLIENT_ID"
+          } >> local.properties
+
+      - name: Build the test app
+        run: ./gradlew :app:assembleStaging
+
+      - name: Publish it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/publish-test-release.sh
