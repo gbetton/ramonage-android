@@ -124,4 +124,14 @@ class DayScheduleTest {
         )
         segments.zipWithNext().forEach { (a, b) -> assertEquals(a.end, b.start) }
     }
+
+    @Test
+    fun `makes one period of a run of free time, without the time outside the working hours`() {
+        val day = DaySchedule(workingHours, listOf(appointment("19:00", "20:00")), emptyList())
+
+        assertEquals(
+            listOf("08:00" to "12:00", "12:00" to "13:30", "13:30" to "17:30", "19:00" to "20:00"),
+            day.periods().map { timeText(it.start) to timeText(it.end) },
+        )
+    }
 }

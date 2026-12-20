@@ -6,7 +6,6 @@ import androidx.car.app.model.Action
 import androidx.car.app.model.Header
 import androidx.car.app.model.ItemList
 import androidx.car.app.model.ListTemplate
-import androidx.car.app.model.MessageTemplate
 import androidx.car.app.model.Row
 import androidx.car.app.model.SectionedItemList
 import androidx.car.app.model.Template
@@ -15,6 +14,7 @@ import com.gbetton.ramonage.core.car.ViewModelCarScreen
 import com.gbetton.ramonage.core.car.longWait
 import com.gbetton.ramonage.core.car.messageTemplate
 import com.gbetton.ramonage.core.car.signInTemplate
+import com.gbetton.ramonage.core.car.waitingTemplate
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.feature.customers.Customer
 import com.gbetton.ramonage.feature.customers.LONG_WAIT_MS
@@ -58,16 +58,10 @@ class CustomerHistoryCarScreen(
 
             appointments != null -> history(appointments)
 
-            state.loading || error == null -> waiting()
+            state.loading || error == null -> carContext.waitingTemplate(header(), waking)
 
-            else -> carContext.messageTemplate(header(), errorText(error), ::refresh)
+            else -> carContext.messageTemplate(header(), carContext.appointmentsErrorText(error), ::refresh)
         }
-    }
-
-    private fun waiting(): Template = if (waking) {
-        MessageTemplate.Builder(text(R.string.server_waking)).setHeader(header()).setLoading(true).build()
-    } else {
-        ListTemplate.Builder().setHeader(header()).setLoading(true).build()
     }
 
     private fun header() = Header
@@ -111,11 +105,12 @@ class CustomerHistoryCarScreen(
         carContext.resources.getQuantityString(R.plurals.car_history_older, older, older),
     ).build()
 
-    private fun errorText(error: ApiError): String = when (error) {
-        ApiError.Network -> text(R.string.appointments_error_network)
-        ApiError.InvalidResponse -> text(R.string.appointments_error_invalid_response)
-        is ApiError.Http -> carContext.getString(R.string.appointments_error_http, error.code)
-    }
-
     private fun text(id: Int): String = carContext.getString(id)
+}
+
+/** Why the appointments could not be loaded, as on the phone. */
+internal fun CarContext.appointmentsErrorText(error: ApiError): String = when (error) {
+    ApiError.Network -> getString(R.string.appointments_error_network)
+    ApiError.InvalidResponse -> getString(R.string.appointments_error_invalid_response)
+    is ApiError.Http -> getString(R.string.appointments_error_http, error.code)
 }

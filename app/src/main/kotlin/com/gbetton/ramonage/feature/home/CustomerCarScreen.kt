@@ -3,7 +3,6 @@ package com.gbetton.ramonage.feature.home
 import androidx.car.app.CarContext
 import androidx.car.app.model.Action
 import androidx.car.app.model.Header
-import androidx.car.app.model.MessageTemplate
 import androidx.car.app.model.Pane
 import androidx.car.app.model.PaneTemplate
 import androidx.car.app.model.Template
@@ -13,6 +12,7 @@ import com.gbetton.ramonage.core.car.emberIcon
 import com.gbetton.ramonage.core.car.longWait
 import com.gbetton.ramonage.core.car.messageTemplate
 import com.gbetton.ramonage.core.car.signInTemplate
+import com.gbetton.ramonage.core.car.waitingTemplate
 import com.gbetton.ramonage.feature.appointments.AppointmentDates
 import com.gbetton.ramonage.feature.appointments.AppointmentDatesViewModel
 import com.gbetton.ramonage.feature.customers.Customer
@@ -68,10 +68,11 @@ class CustomerCarScreen(
         }
     }
 
-    private fun waiting(): Template = if (waking) {
-        MessageTemplate.Builder(text(R.string.server_waking)).setHeader(header(opened).build()).setLoading(true).build()
-    } else {
-        PaneTemplate.Builder(Pane.Builder().setLoading(true).build()).setHeader(header(opened).build()).build()
+    private fun waiting(): Template {
+        val header = header(opened).build()
+        return carContext.waitingTemplate(header, waking) {
+            PaneTemplate.Builder(Pane.Builder().setLoading(true).build()).setHeader(header).build()
+        }
     }
 
     private fun header(customer: Customer) =
@@ -89,6 +90,4 @@ class CustomerCarScreen(
         .setIcon(carContext.emberIcon(R.drawable.ic_calendar))
         .setOnClickListener(onHistory)
         .build()
-
-    private fun text(id: Int): String = carContext.getString(id)
 }

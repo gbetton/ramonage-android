@@ -1,6 +1,7 @@
 package com.gbetton.ramonage.feature.route
 
 import android.content.Intent
+import android.content.res.Resources
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
@@ -14,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -60,9 +62,7 @@ fun DayRouteEffects(state: DayRouteUiState, onOpened: (Boolean) -> Unit, onDismi
     LaunchedEffect(state.link) {
         state.link?.let { onOpened(context.tryStart(Intent(Intent.ACTION_VIEW, it.toUri()))) }
     }
-    val text = state.problem?.let { problemText(it) } ?: state.error?.takeUnless { state.sessionExpired }?.let {
-        errorText(it)
-    }
+    val text = LocalResources.current.refusalText(state)
     if (text != null) {
         AlertDialog(
             onDismissRequest = onDismiss,
@@ -74,18 +74,20 @@ fun DayRouteEffects(state: DayRouteUiState, onOpened: (Boolean) -> Unit, onDismi
     }
 }
 
-@Composable
-private fun problemText(problem: RouteProblem): String = when (problem) {
-    RouteProblem.NO_APPOINTMENT -> stringResource(R.string.day_route_no_appointment)
-    RouteProblem.NO_DEPARTURE -> stringResource(R.string.day_route_no_departure)
-    RouteProblem.MISSING_ADDRESS -> stringResource(R.string.day_route_missing_address)
-    RouteProblem.TOO_MANY_STOPS -> stringResource(R.string.day_route_too_many, MAX_STOPS)
-    RouteProblem.NO_APP -> stringResource(R.string.day_route_no_app)
+/** Why the route did not open; null when nothing went wrong, or when the session has ended, told elsewhere. */
+internal fun Resources.refusalText(state: DayRouteUiState): String? =
+    state.problem?.let { problemText(it) } ?: state.error?.takeUnless { state.sessionExpired }?.let { errorText(it) }
+
+private fun Resources.problemText(problem: RouteProblem): String = when (problem) {
+    RouteProblem.NO_APPOINTMENT -> getString(R.string.day_route_no_appointment)
+    RouteProblem.NO_DEPARTURE -> getString(R.string.day_route_no_departure)
+    RouteProblem.MISSING_ADDRESS -> getString(R.string.day_route_missing_address)
+    RouteProblem.TOO_MANY_STOPS -> getString(R.string.day_route_too_many, MAX_STOPS)
+    RouteProblem.NO_APP -> getString(R.string.day_route_no_app)
 }
 
-@Composable
-private fun errorText(error: ApiError): String = when (error) {
-    ApiError.Network -> stringResource(R.string.day_route_error_network)
-    ApiError.InvalidResponse -> stringResource(R.string.day_route_error_invalid_response)
-    is ApiError.Http -> stringResource(R.string.day_route_error_http, error.code)
+private fun Resources.errorText(error: ApiError): String = when (error) {
+    ApiError.Network -> getString(R.string.day_route_error_network)
+    ApiError.InvalidResponse -> getString(R.string.day_route_error_invalid_response)
+    is ApiError.Http -> getString(R.string.day_route_error_http, error.code)
 }

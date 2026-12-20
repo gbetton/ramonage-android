@@ -68,6 +68,20 @@
         <item quantity="many">%1$d rendez-vous plus anciens, à voir sur le téléphone.</item>
         <item quantity="other">%1$d rendez-vous plus anciens, à voir sur le téléphone.</item>
     </plurals>
+    <!-- A line of the day in the car: its start, then what it is, such as "09:30 · Libre". -->
+    <string name="car_day_line">%1$s · %2$s</string>
+    <!-- The road to the next appointment: a distance or a driving time, "6,4 km" or "9 min". -->
+    <string name="car_travel_to_next">%1$s jusqu\'au suivant</string>
+    <!-- After the town of a customer, who has no marker on the map. -->
+    <string name="car_not_located">%1$s · adresse non localisée</string>
+    <!-- The last line of a day longer than the car allows, which opens the rest, from a time such as "14:00". -->
+    <string name="car_day_rest">Suite de la journée, à partir de %1$s</string>
+    <string name="car_customers">Clients</string>
+    <!-- Opens the route of the whole day, on the phone. -->
+    <string name="car_day_route">Journée</string>
+    <string name="car_day_route_opened">Itinéraire ouvert sur le téléphone.</string>
+    <!-- The source of the map, which the IGN asks to show on it. -->
+    <string name="car_map_attribution">Plan IGN © IGN Géoplateforme</string>
     <string name="car_sign_in">Connectez-vous sur le téléphone. Quand vous pourrez le faire en toute sécurité, ouvrez Ramonage sur le téléphone et connectez-vous.</string>
     <string name="retry">Réessayer</string>
     <string name="customer_no_appliance">Appareils non renseignés</string>
