@@ -110,7 +110,8 @@ internal fun ServerUnreachableAlert(onRetry: () -> Unit) = AlertCard(
     action = stringResource(R.string.retry) to onRetry,
 )
 
-private const val LONG_WAIT_MS = 3_000L
+/** After this long without an answer, the server is said to be waking up. */
+internal const val LONG_WAIT_MS = 3_000L
 private const val GREY_CARDS = 6
 private const val NAME_WIDTH = 0.55f
 private const val ADDRESS_WIDTH = 0.8f
