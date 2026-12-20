@@ -76,6 +76,8 @@
     <string name="car_not_located">%1$s · adresse non localisée</string>
     <!-- The last line of a day longer than the car allows, which opens the rest, from a time such as "14:00". -->
     <string name="car_day_rest">Suite de la journée, à partir de %1$s</string>
+    <!-- When an appointment is, and how long it lasts: "09:30 – 10:30 · 1 h". -->
+    <string name="car_appointment_times">%1$s – %2$s · %3$s</string>
     <string name="car_customers">Clients</string>
     <!-- Opens the route of the whole day, on the phone. -->
     <string name="car_day_route">Journée</string>

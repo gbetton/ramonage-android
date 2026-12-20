@@ -141,6 +141,10 @@ map around it, asked from the back end, still tell roughly where the car is. The
 and the calendar, on the map, comes back to today. When the car cannot list the whole day, the last line opens the rest
 of it.
 
+Tapping an appointment opens its details: the date, the times and the duration, the customer's phone number and address,
+the installation, and the notes of the appointment, which the car may cut. *Itinéraire* and *Appeler* work as in the
+customer's details, which the icon at the top opens.
+
 *Clients* opens the customers, in the order of the phone: name, address, appliances in orange, and a button that opens the
 dialer of the car. The search field above finds the others as on the phone, by voice while driving, with the keyboard
 when parked. The car limits the number of lines: the last one then tells how many other customers there are.
