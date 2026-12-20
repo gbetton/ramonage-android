@@ -1,7 +1,8 @@
 package com.gbetton.ramonage.feature.appointments
 
+import android.content.res.Resources
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalResources
 import com.gbetton.ramonage.R
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -27,29 +28,37 @@ fun monthText(month: YearMonth): String =
 
 /** "45 min", "1 h", "1 h 05": how long an appointment lasts, or a driving time. */
 @Composable
-fun durationText(totalMinutes: Int): String {
+fun durationText(totalMinutes: Int): String = LocalResources.current.durationText(totalMinutes)
+
+/** The same out of Compose, for the car. */
+fun Resources.durationText(totalMinutes: Int): String {
     val hours = totalMinutes / MINUTES_PER_HOUR
     val minutes = totalMinutes % MINUTES_PER_HOUR
     return when {
-        hours == 0 -> stringResource(R.string.duration_minutes, minutes)
-        minutes == 0 -> stringResource(R.string.duration_hours, hours)
-        else -> stringResource(R.string.duration_hours_minutes, hours, minutes)
+        hours == 0 -> getString(R.string.duration_minutes, minutes)
+        minutes == 0 -> getString(R.string.duration_hours, hours)
+        else -> getString(R.string.duration_hours_minutes, hours, minutes)
     }
 }
 
 /** The road to a customer, as the planning settings show it: "4,2 km", or "12 min" as a driving time. */
 @Composable
-fun roadText(road: Road, travel: Travel): String = when (travel) {
+fun roadText(road: Road, travel: Travel): String = LocalResources.current.roadText(road, travel)
+
+/** The same out of Compose, for the car. */
+fun Resources.roadText(road: Road, travel: Travel): String = when (travel) {
     Travel.TIME -> durationText(maxOf(1, (road.seconds / SECONDS_PER_MINUTE.toFloat()).roundToInt()))
     Travel.DISTANCE -> distanceText(road.meters)
 }
 
 /** "800 m" under a kilometer, by hundreds of meters; "9,4 km" under 10 km; "12 km" beyond. */
 @Composable
-fun distanceText(meters: Int): String {
+fun distanceText(meters: Int): String = LocalResources.current.distanceText(meters)
+
+private fun Resources.distanceText(meters: Int): String {
     if (meters < ROUNDED_TO_KILOMETER) {
         val hundreds = (meters / HUNDRED.toFloat()).roundToInt() * HUNDRED
-        return stringResource(R.string.distance_meters, maxOf(HUNDRED, hundreds))
+        return getString(R.string.distance_meters, maxOf(HUNDRED, hundreds))
     }
     val kilometers = meters / METERS_PER_KILOMETER.toDouble()
     val text =
@@ -58,7 +67,7 @@ fun distanceText(meters: Int): String {
         } else {
             kilometers.roundToInt().toString()
         }
-    return stringResource(R.string.distance_kilometers, text)
+    return getString(R.string.distance_kilometers, text)
 }
 
 private const val SECONDS_PER_MINUTE = 60
