@@ -294,6 +294,7 @@ app/                         the Android app (Gradle module :app), package com.g
   src/test/kotlin/           unit and UI tests (Robolectric), mirroring src/main
   src/debug/                 settings of debug builds only (plain HTTP for the local back end)
 third_party/                 licenses of the bundled fonts and icons
+config/android-auto/         screens of real cars, for the Desktop Head Unit
 config/detekt/               detekt rules on top of the defaults
 gradle/libs.versions.toml    versions of the dependencies and plugins
 scripts/                     local checks, also run by CI
@@ -438,6 +439,16 @@ does not appear among the apps of the car, force-stop Android Auto and connect a
 ```sh
 ~/Library/Android/sdk/extras/google/auto/desktop-head-unit --usb
 ```
+
+To try the app on the screen of an electric Peugeot Partner (10 inches, 1920 x 720), add its profile, from the root of the
+repository:
+
+```sh
+~/Library/Android/sdk/extras/google/auto/desktop-head-unit --usb -c config/android-auto/peugeot-partner.ini
+```
+
+Peugeot does not publish the size of this screen for the Partner: the profile takes the one of the same 10-inch i-Connect
+in the 408.
 
 The simulated car may count as moving, which locks the keyboard: type `restrict none` in the terminal of the Desktop Head
 Unit to unlock it.
