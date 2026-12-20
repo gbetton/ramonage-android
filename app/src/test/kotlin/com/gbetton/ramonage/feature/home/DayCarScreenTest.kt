@@ -33,6 +33,7 @@ import com.gbetton.ramonage.feature.route.DayRouteRepository
 import com.gbetton.ramonage.feature.route.DayStops
 import com.gbetton.ramonage.feature.route.Place
 import com.gbetton.ramonage.testing.MainDispatcherRule
+import com.gbetton.ramonage.testing.tap
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -105,8 +106,6 @@ class DayCarScreenTest {
     private val DayCarScreen.buttons get() = template.actionStrip!!.actions
     private val DayCarScreen.mapButtons get() = template.mapController!!.mapActionStrip!!.actions
 
-    private fun Action.tap() = onClickDelegate!!.sendClick(mockk(relaxed = true))
-
     private fun DayCarScreen.turn(button: Int) = list.header!!.endHeaderActions[button].tap()
 
     @Test
@@ -153,7 +152,7 @@ class DayCarScreenTest {
         assertEquals(6, screen.lines.size)
         assertEquals("Suite de la journée, à partir de 13:30", screen.lines.last())
 
-        screen.rows.last().onClickDelegate!!.sendClick(mockk(relaxed = true))
+        screen.rows.last().tap()
         assertEquals(listOf("13:30", "14:00", "15:30"), screen.lines.map { it.take(5) })
         assertEquals(Action.BACK, screen.list.header!!.startHeaderAction)
 
@@ -167,7 +166,7 @@ class DayCarScreenTest {
         allowLines(6)
         val screen = open()
         advanceUntilIdle()
-        screen.rows.last().onClickDelegate!!.sendClick(mockk(relaxed = true))
+        screen.rows.last().tap()
 
         val shorter = sampleDay.copy(appointments = sampleDay.appointments.take(1), absences = emptyList())
         answer(ApiResult.Success(shorter))
