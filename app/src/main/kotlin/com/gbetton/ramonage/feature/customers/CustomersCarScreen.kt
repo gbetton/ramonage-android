@@ -51,7 +51,7 @@ class CustomersCarScreen(
 
                 override fun onSearchSubmitted(searchText: String) = viewModel.onSearchChange(searchText)
             },
-        ).setHeaderAction(Action.APP_ICON)
+        ).setHeaderAction(Action.BACK)
         .setSearchHint(text(R.string.customers_search_placeholder))
         // Without it, the car empties the field while the customers stay searched.
         .setInitialSearchText(viewModel.searchText)

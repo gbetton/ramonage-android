@@ -1,6 +1,7 @@
 package com.gbetton.ramonage.feature.route
 
 import com.gbetton.ramonage.api.RouteApi
+import com.gbetton.ramonage.api.model.Location
 import com.gbetton.ramonage.core.network.ApiResult
 import com.gbetton.ramonage.core.network.apiCall
 import com.gbetton.ramonage.core.network.map
@@ -24,4 +25,28 @@ class DayRouteRepository(private val api: RouteApi, private val ioDispatcher: Co
             )
         }
     }
+
+    /**
+     * Where the departure and the customers of the day [date], in France, are, and with [road] the road through them,
+     * which the back end may take longer to give.
+     */
+    suspend fun map(date: LocalDate, road: Boolean): ApiResult<DayMap> = withContext(ioDispatcher) {
+        apiCall { api.getDayRoute(startOfDay(date), startOfDay(date.plusDays(1)), road) }.map { route ->
+            DayMap(
+                departure = route.departure?.location?.toPlace(),
+                customers =
+                route.stops
+                    .mapNotNull { stop -> stop.location?.let { stop.appointment.id to it.toPlace() } }
+                    .toMap(),
+                road = route.road?.line.orEmpty().map { (longitude, latitude) -> Place(latitude, longitude) },
+            )
+        }
+    }
+
+    /** The picture of a square of the map. */
+    suspend fun tile(tile: Tile): ApiResult<ByteArray> = withContext(ioDispatcher) {
+        apiCall { api.getMapTile(tile.zoom, tile.column, tile.row) }.map { it.bytes() }
+    }
+
+    private fun Location.toPlace() = Place(latitude, longitude)
 }

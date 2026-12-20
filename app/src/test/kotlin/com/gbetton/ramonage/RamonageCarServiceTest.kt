@@ -6,7 +6,7 @@ import androidx.car.app.testing.SessionController
 import androidx.car.app.testing.TestCarContext
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.gbetton.ramonage.feature.customers.CustomersCarScreen
+import com.gbetton.ramonage.feature.home.DayCarScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,12 +18,12 @@ class RamonageCarServiceTest {
     private val service = Robolectric.setupService(RamonageCarService::class.java)
 
     @Test
-    fun `opens on the customers`() {
+    fun `opens on the appointments of the day`() {
         val session = service.onCreateSession(SessionInfo.DEFAULT_SESSION_INFO)
         val carContext = TestCarContext.createCarContext(ApplicationProvider.getApplicationContext())
         SessionController(session, carContext, Intent())
 
-        assertTrue(session.onCreateScreen(Intent()) is CustomersCarScreen)
+        assertTrue(session.onCreateScreen(Intent()) is DayCarScreen)
     }
 
     @Test

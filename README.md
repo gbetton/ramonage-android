@@ -129,7 +129,19 @@ time, Android also asks to allow the app to install others. **Se déconnecter** 
 Ramonage also shows on the screen of a car connected with Android Auto, for the administrator signed in on the phone;
 without one, it asks to sign in on the phone.
 
-It opens on the customers, in the order of the phone: name, address, appliances in orange, and a button that opens the
+It opens on today's appointments, beside the map. The list holds the whole day: each appointment with its time, the
+customer, the town and the road to the next one, the free time in green, each run of it on one line with its duration,
+the break, and the absences with their reason. Each number of the list is the number of the same customer on the map,
+where the road of the day, from the departure address and back, is in orange; a customer whose address is not located
+has a gray number and no marker. The arrow of each appointment opens the navigation app of the car with the directions
+to its customer. *Journée* opens the route of the whole day in Google Maps on the phone, only when parked, as Android
+Auto takes one destination at a time. The map can be moved and zoomed; the target shows where the car is, as a blue dot,
+after asking for the permission on the phone the first time, and the position itself is not sent; the pictures of the
+map around it, asked from the back end, still tell roughly where the car is. The arrows show the previous and next days,
+and the calendar, on the map, comes back to today. When the car cannot list the whole day, the last line opens the rest
+of it.
+
+*Clients* opens the customers, in the order of the phone: name, address, appliances in orange, and a button that opens the
 dialer of the car. The search field above finds the others as on the phone, by voice while driving, with the keyboard
 when parked. The car limits the number of lines: the last one then tells how many other customers there are.
 
@@ -270,7 +282,10 @@ Details:
 - **Android Auto:** `RamonageCarService` only accepts Android Auto, by its signature (`car_hosts.xml`). The car draws
   the screens from templates, so they cannot be Compose: each is a `Screen` in the folder of its feature, with a
   `ViewModel` over the repositories of the phone app. They are tested with `app-testing` on Robolectric, and tried on
-  the Desktop Head Unit (see [Android Auto on a computer](#android-auto-on-a-computer)).
+  the Desktop Head Unit (see [Android Auto on a computer](#android-auto-on-a-computer)). The map of the day is drawn by
+  the app itself (`feature/route/CarMap.kt`), as the car's own map cannot show a road: the tiles of the Plan IGN, through
+  the back end as on the web, are kept in memory, and the customers show before the road, which takes longer. The position
+  comes from Android's own `LocationManager`, only while this screen shows.
 - **Icons:** [Lucide](https://lucide.dev) icons redrawn as vector drawables, under the ISC license: see
   [`third_party/icons/`](third_party/icons/).
 - **Fonts:** variable fonts from [google/fonts](https://github.com/google/fonts), reduced to the Latin characters

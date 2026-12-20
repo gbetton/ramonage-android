@@ -141,6 +141,29 @@ fun DaySchedule.segments(): List<DaySegment> {
     return segments
 }
 
+/**
+ * The day in as few lines as possible, for the car: a run of free time makes one segment, and the time outside the
+ * working hours is left out. An absence of the whole day makes one segment, with the appointments there may still be.
+ */
+fun DaySchedule.periods(): List<DaySegment> {
+    val segments = segments()
+    val away = absences.find { it.wholeDay }
+    if (away != null) {
+        val day = DaySegment.Absent(hours.morning.start, hours.afternoon.end, away)
+        return listOf(day) + segments.filterIsInstance<DaySegment.Booked>()
+    }
+    val periods = mutableListOf<DaySegment>()
+    segments.filterNot { it is DaySegment.Outside }.forEach { segment ->
+        val previous = periods.lastOrNull()
+        if (previous is DaySegment.Free && segment is DaySegment.Free && previous.end == segment.start) {
+            periods[periods.lastIndex] = previous.copy(end = segment.end)
+        } else {
+            periods.add(segment)
+        }
+    }
+    return periods
+}
+
 /** The time from [now] to [end], free or taken by an absence. */
 private fun DaySchedule.freeOrAbsent(now: Int, end: Int): DaySegment {
     val absence = absences.find { it.covers(now) }

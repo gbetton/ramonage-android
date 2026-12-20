@@ -6,6 +6,13 @@
     <!-- The app installs its own updates, once the user allows it and confirms each of them. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- In the car, the map of the day, which the app draws itself. -->
+    <uses-permission android:name="androidx.car.app.MAP_TEMPLATES" />
+    <uses-permission android:name="androidx.car.app.ACCESS_SURFACE" />
+    <!-- Where the car is, on this map only: the position is not sent, only the pictures around it are asked. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
     <application
         android:name=".RamonageApplication"
         android:allowBackup="false"

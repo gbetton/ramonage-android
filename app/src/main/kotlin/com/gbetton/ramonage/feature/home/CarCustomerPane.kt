@@ -1,20 +1,16 @@
 package com.gbetton.ramonage.feature.home
 
-import android.content.Intent
-import android.net.Uri
 import androidx.car.app.CarContext
 import androidx.car.app.model.Action
-import androidx.car.app.model.CarColor
 import androidx.car.app.model.CarIcon
 import androidx.car.app.model.Pane
 import androidx.car.app.model.Row
-import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.drawable.IconCompat
-import androidx.core.net.toUri
 import com.gbetton.ramonage.R
+import com.gbetton.ramonage.core.car.CAR_PRIMARY
 import com.gbetton.ramonage.core.car.emberIcon
 import com.gbetton.ramonage.core.car.inEmber
-import com.gbetton.ramonage.core.ui.theme.EmberBright
+import com.gbetton.ramonage.core.car.navigateIntent
 import com.gbetton.ramonage.feature.appointments.AppointmentDates
 import com.gbetton.ramonage.feature.appointments.startText
 import com.gbetton.ramonage.feature.customers.Customer
@@ -82,7 +78,7 @@ internal class CarCustomerPane(private val carContext: CarContext) {
         .setTitle(text(R.string.customer_directions))
         .setIcon(icon(R.drawable.ic_map_pin))
         .setFlags(Action.FLAG_PRIMARY)
-        .setBackgroundColor(PRIMARY)
+        .setBackgroundColor(CAR_PRIMARY)
         .setEnabled(customer.address.isNotBlank())
         .setOnClickListener { carContext.startCarApp(navigateIntent(customer.address)) }
         .build()
@@ -102,12 +98,4 @@ internal class CarCustomerPane(private val carContext: CarContext) {
     private fun labelled(label: Int, value: String) = carContext.getString(R.string.car_labelled, text(label), value)
 
     private fun text(id: Int): String = carContext.getString(id)
-
-    private companion object {
-        val PRIMARY: CarColor = CarColor.createCustom(EmberBright.toArgb(), EmberBright.toArgb())
-    }
 }
-
-/** The navigation app of the car, with directions to [address]. */
-private fun navigateIntent(address: String) =
-    Intent(CarContext.ACTION_NAVIGATE, "geo:0,0?q=${Uri.encode(address)}".toUri())

@@ -60,6 +60,36 @@ class DayRouteRepositoryTest {
         assertEquals(ApiResult.Failure(ApiError.Http(401)), repository.stops(LocalDate.of(2026, 12, 14)))
     }
 
+    @Test
+    fun `gives where the departure and the customers are, and the road`() = runTest {
+        server.enqueue(json(MAP))
+        server.enqueue(json("""{"stops":[]}"""))
+        val repository = repository()
+
+        assertEquals(
+            ApiResult.Success(
+                DayMap(Place(45.9, 6.1), mapOf("1" to Place(45.8, 6.2)), listOf(Place(45.9, 6.1), Place(45.8, 6.2))),
+            ),
+            repository.map(LocalDate.of(2026, 12, 14), road = true),
+        )
+        assertEquals("true", server.takeRequest().url.queryParameter("road"))
+        assertEquals(
+            ApiResult.Success(DayMap(null, emptyMap())),
+            repository.map(LocalDate.of(2026, 12, 14), road = false),
+        )
+        assertEquals("false", server.takeRequest().url.queryParameter("road"))
+    }
+
+    @Test
+    fun `gives the picture of a tile`() = runTest {
+        server.enqueue(MockResponse.Builder().addHeader("Content-Type", "image/png").body("png").build())
+
+        val picture = repository().tile(Tile(14, 8470, 5842)) as ApiResult.Success
+
+        assertEquals("png", picture.value.decodeToString())
+        assertEquals("/api/map-tiles/14/8470/5842", server.takeRequest().url.encodedPath)
+    }
+
     private fun json(body: String, code: Int = 200) = MockResponse
         .Builder()
         .code(code)
@@ -68,12 +98,18 @@ class DayRouteRepositoryTest {
         .build()
 
     private companion object {
-        fun stop(id: String, address: String, time: String) =
-            """{"appointment":{"id":"$id","customer":{"id":"c$id","lastName":"Durand","phone":"06",""" +
+        fun stop(id: String, address: String, time: String, more: String = "") =
+            """{$more"appointment":{"id":"$id","customer":{"id":"c$id","lastName":"Durand","phone":"06",""" +
                 """"address":"$address"},"startsAt":"2026-12-14T$time:00Z","durationMinutes":60}}"""
 
         val ROUTE =
             """{"departure":{"address":"20 Rue de la Paix 74000 Annecy"},"stops":[""" +
                 stop("1", "12 Rue des Lilas", "07") + "," + stop("2", "3 Chemin du Lac", "09") + "]}"
+
+        val MAP =
+            """{"departure":{"address":"20 Rue de la Paix","location":{"latitude":45.9,"longitude":6.1}},"stops":[""" +
+                stop("1", "12 Rue des Lilas", "07", """"location":{"latitude":45.8,"longitude":6.2},""") + "," +
+                stop("2", "Inconnue", "09") +
+                """],"road":{"meters":10.5,"seconds":60.5,"line":[[6.1,45.9],[6.2,45.8]]}}"""
     }
 }
