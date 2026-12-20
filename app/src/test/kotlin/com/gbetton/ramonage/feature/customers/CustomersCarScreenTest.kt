@@ -43,11 +43,13 @@ class CustomersCarScreenTest {
     private val signIn =
         mockk<SignInRepository> { coEvery { lastAdmin() } returns SignedInAdmin("admin@example.com", "Admin") }
 
+    private val opened = mutableListOf<Customer>()
+
     private fun found(vararg customers: Customer, total: Int = customers.size) =
         ApiResult.Success(CustomerPage(customers.toList(), total, 10))
 
     private fun open(): CustomersCarScreen {
-        val screen = CustomersCarScreen(carContext) { CarCustomersViewModel(repository, signIn) }
+        val screen = CustomersCarScreen(carContext, { opened += it }) { CarCustomersViewModel(repository, signIn) }
         ScreenController(screen).moveToState(Lifecycle.State.RESUMED)
         return screen
     }
@@ -73,6 +75,9 @@ class CustomersCarScreenTest {
         val call = carContext.startCarAppIntents.single()
         assertEquals(Intent.ACTION_DIAL, call.action)
         assertEquals("tel:0612345678", call.dataString)
+
+        row.onClickDelegate!!.sendClick(mockk(relaxed = true))
+        assertEquals(listOf(customer()), opened)
     }
 
     private fun android.text.Spanned.hasColor() = getSpans(0, length, ForegroundCarColorSpan::class.java).isNotEmpty()
