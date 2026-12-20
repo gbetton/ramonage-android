@@ -32,6 +32,7 @@ import com.gbetton.ramonage.feature.route.MapPainter
  * The lines of a day in the car: its appointments, free time, break and absences.
  *
  * @param map null until it is known: every customer then looks located.
+ * @param onOpen opens the details of an appointment.
  */
 internal class CarDayRows(
     private val carContext: CarContext,
@@ -39,6 +40,7 @@ internal class CarDayRows(
     private val schedule: DaySchedule,
     private val travels: TravelsToNext?,
     private val map: DayMap?,
+    private val onOpen: (Appointment) -> Unit,
 ) {
     private val periods = schedule.periods()
 
@@ -108,6 +110,7 @@ internal class CarDayRows(
                 .setImage(marker)
                 .addText(town)
                 .addAction(directions(customer.address))
+                .setOnClickListener { onOpen(appointment) }
         travels?.roads?.get(appointment.id)?.let { road ->
             val text = carContext.resources.roadText(road, travels.travel)
             row.addText(inEmber(carContext.getString(R.string.car_travel_to_next, text)))

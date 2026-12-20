@@ -14,6 +14,7 @@ import com.gbetton.ramonage.core.car.messageTemplate
 import com.gbetton.ramonage.core.car.signInTemplate
 import com.gbetton.ramonage.core.car.waitingTemplate
 import com.gbetton.ramonage.feature.appointments.AppointmentsViewModel
+import com.gbetton.ramonage.feature.appointments.DatedAppointment
 import com.gbetton.ramonage.feature.appointments.DayUiState
 import com.gbetton.ramonage.feature.appointments.FRANCE
 import com.gbetton.ramonage.feature.appointments.appointmentsErrorText
@@ -36,11 +37,13 @@ import java.time.LocalDate
  * of its customers. A day already shown stays when it cannot be loaded again: the network is often lost on the road.
  *
  * @param onCustomers opens the customers.
+ * @param onAppointment opens the details of an appointment.
  * @param today the day in France.
  */
 class DayCarScreen(
     carContext: CarContext,
     private val onCustomers: () -> Unit,
+    private val onAppointment: (DatedAppointment) -> Unit,
     repository: DayRouteRepository,
     private val today: () -> LocalDate = { LocalDate.now(FRANCE) },
     createAppointments: () -> AppointmentsViewModel,
@@ -160,7 +163,11 @@ class DayCarScreen(
                     carContext
                         .getCarService(ConstraintManager::class.java)
                         .getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST)
-                val rows = CarDayRows(carContext, map.painter, schedule, day.travels, maps.uiState.value[date])
+                val shown = date
+                val rows =
+                    CarDayRows(carContext, map.painter, schedule, day.travels, maps.uiState.value[shown]) {
+                        onAppointment(DatedAppointment(shown, it))
+                    }
                 ListTemplate.Builder().setHeader(header()).setSingleList(rows.list(first, limit, ::startAt)).build()
             }
 

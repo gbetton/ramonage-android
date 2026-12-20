@@ -23,6 +23,7 @@ import com.gbetton.ramonage.core.network.ApiResult
 import com.gbetton.ramonage.feature.appointments.Absence
 import com.gbetton.ramonage.feature.appointments.AppointmentsRepository
 import com.gbetton.ramonage.feature.appointments.AppointmentsViewModel
+import com.gbetton.ramonage.feature.appointments.DatedAppointment
 import com.gbetton.ramonage.feature.appointments.DaySchedule
 import com.gbetton.ramonage.feature.appointments.TravelsRepository
 import com.gbetton.ramonage.feature.appointments.sampleDay
@@ -67,6 +68,7 @@ class DayCarScreenTest {
     private val routes = mockk<DayRouteRepository>()
     private val today = LocalDate.of(2026, 12, 20)
     private var customersOpened = 0
+    private val opened = mutableListOf<DatedAppointment>()
 
     @Before
     fun setUp() {
@@ -89,7 +91,7 @@ class DayCarScreenTest {
 
     private fun open(): DayCarScreen {
         val screen =
-            DayCarScreen(carContext, { customersOpened++ }, routes, { today }) {
+            DayCarScreen(carContext, { customersOpened++ }, opened::add, routes, { today }) {
                 AppointmentsViewModel(repository, travels)
             }
         ScreenController(screen).moveToState(Lifecycle.State.RESUMED)
@@ -211,6 +213,16 @@ class DayCarScreenTest {
 
         screen.buttons.last().tap()
         assertEquals(1, customersOpened)
+    }
+
+    @Test
+    fun `opens an appointment of the day shown, and nothing else`() = runTest(dispatcher) {
+        val screen = open()
+        screen.turn(1)
+        advanceUntilIdle()
+
+        screen.rows.filter { it.onClickDelegate != null }.forEach { it.tap() }
+        assertEquals(sampleDay.appointments.map { DatedAppointment(today.plusDays(1), it) }, opened)
     }
 
     @Test

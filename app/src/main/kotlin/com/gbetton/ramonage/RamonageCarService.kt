@@ -11,10 +11,12 @@ import com.gbetton.ramonage.feature.appointments.AppointmentDatesViewModel
 import com.gbetton.ramonage.feature.appointments.AppointmentsViewModel
 import com.gbetton.ramonage.feature.appointments.CustomerHistoryCarScreen
 import com.gbetton.ramonage.feature.appointments.CustomerHistoryViewModel
+import com.gbetton.ramonage.feature.appointments.DatedAppointment
 import com.gbetton.ramonage.feature.customers.CarCustomersViewModel
 import com.gbetton.ramonage.feature.customers.Customer
 import com.gbetton.ramonage.feature.customers.CustomerViewModel
 import com.gbetton.ramonage.feature.customers.CustomersCarScreen
+import com.gbetton.ramonage.feature.home.AppointmentCarScreen
 import com.gbetton.ramonage.feature.home.CustomerCarScreen
 import com.gbetton.ramonage.feature.home.DayCarScreen
 
@@ -35,9 +37,19 @@ class RamonageCarSession : Session() {
     private val screens get() = carContext.getCarService(ScreenManager::class.java)
 
     override fun onCreateScreen(intent: Intent): Screen =
-        DayCarScreen(carContext, ::openCustomers, container.dayRouteRepository) {
+        DayCarScreen(carContext, ::openCustomers, ::openAppointment, container.dayRouteRepository) {
             AppointmentsViewModel(container.appointmentsRepository, container.travelsRepository)
         }
+
+    private fun openAppointment(appointment: DatedAppointment) = screens.push(
+        AppointmentCarScreen(
+            carContext,
+            appointment,
+            onCustomer = ::openCustomer,
+            createCustomer = { CustomerViewModel(container.customersRepository) },
+            createAppointments = { CustomerHistoryViewModel(container.appointmentsRepository) },
+        ),
+    )
 
     private fun openCustomers() = screens.push(
         CustomersCarScreen(carContext, ::openCustomer) {
