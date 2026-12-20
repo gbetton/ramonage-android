@@ -133,6 +133,11 @@ It opens on the customers, in the order of the phone: name, address, appliances 
 dialer of the car. The search field above finds the others as on the phone, by voice while driving, with the keyboard
 when parked. The car limits the number of lines: the last one then tells how many other customers there are.
 
+Tapping a customer opens their details: contact details, installation, next and last appointments, and notes, which the
+car may cut. *Itinéraire* opens the navigation app of the car and *Appeler* its dialer. The calendar at the top opens the
+appointment history, by year, the most recent first; when the car cannot list them all, the last line tells how many
+older ones there are.
+
 ## Technical decisions
 
 The code is mostly written with an AI assistant and little reviewed by hand, so the stack favors strict typing and

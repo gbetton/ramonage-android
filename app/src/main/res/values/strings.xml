@@ -60,6 +60,14 @@
         <item quantity="many">%1$d autres clients : précisez la recherche.</item>
         <item quantity="other">%1$d autres clients : précisez la recherche.</item>
     </plurals>
+    <!-- A detail of a customer in the car, such as "Dernier : mar. 13 janv. 2026 · 09:30". -->
+    <string name="car_labelled">%1$s : %2$s</string>
+    <!-- The last line of a customer's history in the car, whose number of lines is limited. -->
+    <plurals name="car_history_older">
+        <item quantity="one">%1$d rendez-vous plus ancien, à voir sur le téléphone.</item>
+        <item quantity="many">%1$d rendez-vous plus anciens, à voir sur le téléphone.</item>
+        <item quantity="other">%1$d rendez-vous plus anciens, à voir sur le téléphone.</item>
+    </plurals>
     <string name="car_sign_in">Connectez-vous sur le téléphone. Quand vous pourrez le faire en toute sécurité, ouvrez Ramonage sur le téléphone et connectez-vous.</string>
     <string name="retry">Réessayer</string>
     <string name="customer_no_appliance">Appareils non renseignés</string>

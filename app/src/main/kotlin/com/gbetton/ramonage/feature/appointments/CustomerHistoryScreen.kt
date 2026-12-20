@@ -43,10 +43,7 @@ import com.gbetton.ramonage.core.ui.theme.Stone300
 import com.gbetton.ramonage.core.ui.theme.Stone400
 import com.gbetton.ramonage.core.ui.theme.Stone600
 import com.gbetton.ramonage.feature.customers.CountBadge
-import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /**
  * The appointment history of a customer: a timeline grouped by year, the most recent first, as the back end and the
@@ -140,7 +137,7 @@ private fun LazyListScope.timeline(appointments: List<DatedAppointment>, now: Lo
     appointments.groupBy { it.date.year }.forEach { (year, ofYear) ->
         item(key = "year-$year") { YearTitle(year) }
         items(ofYear, key = { it.appointment.id }) { dated ->
-            TimelineItem(dated, upcoming = !dated.startsAt.isBefore(now), last = dated == ofYear.last())
+            TimelineItem(dated, upcoming = dated.isUpcoming(now), last = dated == ofYear.last())
         }
     }
 }
@@ -180,12 +177,7 @@ private fun TimelineItem(dated: DatedAppointment, upcoming: Boolean, last: Boole
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
-                text =
-                listOfNotNull(
-                    historyDayText(dated.date),
-                    "${timeText(appointment.start)} – ${timeText(appointment.end)}",
-                    stringResource(R.string.customer_history_upcoming).takeIf { upcoming },
-                ).joinToString(" · "),
+                text = historyText(dated, stringResource(R.string.customer_history_upcoming).takeIf { upcoming }),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = if (upcoming) EmberLight else MaterialTheme.colorScheme.onSurface,
@@ -194,12 +186,3 @@ private fun TimelineItem(dated: DatedAppointment, upcoming: Boolean, last: Boole
         }
     }
 }
-
-/** When the appointment starts, in France. */
-private val DatedAppointment.startsAt: LocalDateTime
-    get() = date.atStartOfDay().plusMinutes(appointment.start.toLong())
-
-/** "jeu. 17 déc.": the day of an appointment of the history, its year being above it. */
-internal fun historyDayText(date: LocalDate): String = date.format(HISTORY_DAY)
-
-private val HISTORY_DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.FRENCH)

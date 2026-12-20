@@ -12,10 +12,16 @@ import com.gbetton.ramonage.core.car.retryAction
 import com.gbetton.ramonage.core.car.signInTemplate
 import com.gbetton.ramonage.core.network.ApiError
 
-/** The customers in the car: the search field, by voice while driving, above the first customers found. */
-class CustomersCarScreen(carContext: CarContext, createViewModel: () -> CarCustomersViewModel) :
-    ViewModelCarScreen(carContext) {
-    private val rows = CarCustomerRows(carContext)
+/**
+ * The customers in the car: the search field, by voice while driving, above the first customers found; tapped, a
+ * customer opens its details with [onOpen].
+ */
+class CustomersCarScreen(
+    carContext: CarContext,
+    onOpen: (Customer) -> Unit,
+    createViewModel: () -> CarCustomersViewModel,
+) : ViewModelCarScreen(carContext) {
+    private val rows = CarCustomerRows(carContext, onOpen)
     private val viewModel = viewModel(createViewModel)
     override val changes get() = viewModel.uiState
 

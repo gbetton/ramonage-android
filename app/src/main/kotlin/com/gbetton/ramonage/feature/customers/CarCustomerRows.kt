@@ -10,7 +10,7 @@ import com.gbetton.ramonage.core.car.emberIcon
 import com.gbetton.ramonage.core.car.inEmber
 
 /** The lines of [CustomersCarScreen]: one for each customer, as many as the car allows. */
-internal class CarCustomerRows(private val carContext: CarContext) {
+internal class CarCustomerRows(private val carContext: CarContext, private val onOpen: (Customer) -> Unit) {
     fun list(state: CarCustomersUiState.Shown): ItemList {
         val found = state.page.customers
         val limit =
@@ -44,18 +44,10 @@ internal class CarCustomerRows(private val carContext: CarContext) {
         .Builder()
         .setTitle(customer.sortName)
         .addText(customer.address)
-        .addText(appliances(customer))
+        .addText(carContext.appliancesText(customer))
         .addAction(call(customer))
+        .setOnClickListener { onOpen(customer) }
         .build()
-
-    /** "Bois · Poêle à bois, Insert", in orange. */
-    private fun appliances(customer: Customer): CharSequence {
-        val inserts = customer.inserts.joinToString { text(it.label()) }
-        val heatingSystems = customer.heatingSystems.joinToString { text(it.label()) }
-        val all = listOf(inserts, heatingSystems).filter { it.isNotEmpty() }.joinToString(" · ")
-        if (all.isEmpty()) return text(R.string.customer_no_appliance)
-        return inEmber(all)
-    }
 
     /** Opens the dialer of the car; off without a phone number. */
     private fun call(customer: Customer) = Action
@@ -66,4 +58,12 @@ internal class CarCustomerRows(private val carContext: CarContext) {
         .build()
 
     private fun text(id: Int): String = carContext.getString(id)
+}
+
+/** "Bois · Poêle à bois, Insert", in orange. */
+internal fun CarContext.appliancesText(customer: Customer): CharSequence {
+    val inserts = customer.inserts.joinToString { getString(it.label()) }
+    val heatingSystems = customer.heatingSystems.joinToString { getString(it.label()) }
+    val all = listOf(inserts, heatingSystems).filter { it.isNotEmpty() }.joinToString(" · ")
+    return if (all.isEmpty()) getString(R.string.customer_no_appliance) else inEmber(all)
 }
