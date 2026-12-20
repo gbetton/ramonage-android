@@ -16,6 +16,7 @@ import com.gbetton.ramonage.core.network.ApiResult
 import com.gbetton.ramonage.feature.signin.SignInRepository
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
 import com.gbetton.ramonage.testing.MainDispatcherRule
+import com.gbetton.ramonage.testing.tap
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -71,12 +72,12 @@ class CustomersCarScreenTest {
         assertEquals("Bois · Poêle à bois, Insert", appliances.toString())
         assertTrue((appliances.toCharSequence() as android.text.Spanned).hasColor())
 
-        row.actions.single().onClickDelegate!!.sendClick(mockk(relaxed = true))
+        row.actions.single().tap()
         val call = carContext.startCarAppIntents.single()
         assertEquals(Intent.ACTION_DIAL, call.action)
         assertEquals("tel:0612345678", call.dataString)
 
-        row.onClickDelegate!!.sendClick(mockk(relaxed = true))
+        row.tap()
         assertEquals(listOf(customer()), opened)
     }
 
@@ -181,6 +182,6 @@ class CustomersCarScreenTest {
 
     private fun retry(action: Action) {
         assertEquals("Réessayer", action.title.toString())
-        action.onClickDelegate!!.sendClick(mockk(relaxed = true))
+        action.tap()
     }
 }

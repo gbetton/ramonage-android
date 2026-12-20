@@ -13,6 +13,7 @@ import com.gbetton.ramonage.core.network.ApiResult
 import com.gbetton.ramonage.feature.customers.LONG_WAIT_MS
 import com.gbetton.ramonage.feature.customers.customer
 import com.gbetton.ramonage.testing.MainDispatcherRule
+import com.gbetton.ramonage.testing.tap
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -122,8 +123,7 @@ class CustomerHistoryCarScreenTest {
         assertEquals(1, screen.years.size)
     }
 
-    private fun retry(screen: CustomerHistoryCarScreen) =
-        screen.message.actions.single().onClickDelegate!!.sendClick(mockk(relaxed = true))
+    private fun retry(screen: CustomerHistoryCarScreen) = screen.message.actions.single().tap()
 
     @Test
     fun `tells an ended session and a deleted customer`() = runTest(dispatcher) {

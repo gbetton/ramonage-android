@@ -2,7 +2,6 @@ package com.gbetton.ramonage.feature.home
 
 import android.content.Intent
 import androidx.car.app.CarContext
-import androidx.car.app.model.Action
 import androidx.car.app.model.MessageTemplate
 import androidx.car.app.model.PaneTemplate
 import androidx.car.app.testing.ScreenController
@@ -23,6 +22,7 @@ import com.gbetton.ramonage.feature.customers.CustomersRepository
 import com.gbetton.ramonage.feature.customers.LONG_WAIT_MS
 import com.gbetton.ramonage.feature.customers.customer
 import com.gbetton.ramonage.testing.MainDispatcherRule
+import com.gbetton.ramonage.testing.tap
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -75,8 +75,6 @@ class CustomerCarScreenTest {
     private val CustomerCarScreen.lines
         get() = details.pane.rows.associate { row -> row.title.toString() to row.texts.map { it.toString() } }
 
-    private fun click(action: Action) = action.onClickDelegate!!.sendClick(mockk(relaxed = true))
-
     @Test
     fun `shows the customer as the phone does`() = runTest(dispatcher) {
         answer(ApiResult.Success(customer()), ApiResult.Success(AppointmentDates(next, last)))
@@ -106,15 +104,15 @@ class CustomerCarScreenTest {
         val (directions, call) = screen.details.pane.actions
         assertEquals("Itinéraire", directions.title.toString())
         assertEquals("Appeler", call.title.toString())
-        click(directions)
-        click(call)
+        directions.tap()
+        call.tap()
         val (navigation, dialer) = carContext.startCarAppIntents
         assertEquals(CarContext.ACTION_NAVIGATE, navigation.action)
         assertEquals("geo:0,0?q=12%20Rue%20des%20Lilas%2074000%20Annecy", navigation.dataString)
         assertEquals(Intent.ACTION_DIAL, dialer.action)
         assertEquals("tel:0612345678", dialer.dataString)
 
-        click(screen.details.header!!.endHeaderActions.single())
+        screen.details.header!!.endHeaderActions.single().tap()
         assertEquals(1, historyOpened)
     }
 
@@ -163,7 +161,7 @@ class CustomerCarScreenTest {
         assertTrue(screen.message.message.toString().endsWith("Le serveur ne répond pas."))
 
         answer(ApiResult.Success(customer()), ApiResult.Success(AppointmentDates(next, last)))
-        click(screen.message.actions.single())
+        screen.message.actions.single().tap()
         advanceUntilIdle()
         assertEquals(4, screen.lines.size)
     }
