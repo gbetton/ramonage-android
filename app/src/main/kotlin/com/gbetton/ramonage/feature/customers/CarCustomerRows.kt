@@ -1,20 +1,13 @@
 package com.gbetton.ramonage.feature.customers
 
-import android.text.SpannableString
-import android.text.Spanned
 import androidx.car.app.CarContext
 import androidx.car.app.constraints.ConstraintManager
 import androidx.car.app.model.Action
-import androidx.car.app.model.CarColor
-import androidx.car.app.model.CarIcon
-import androidx.car.app.model.ForegroundCarColorSpan
 import androidx.car.app.model.ItemList
 import androidx.car.app.model.Row
-import androidx.compose.ui.graphics.toArgb
-import androidx.core.graphics.drawable.IconCompat
 import com.gbetton.ramonage.R
-import com.gbetton.ramonage.core.ui.theme.Ember
-import com.gbetton.ramonage.core.ui.theme.EmberLight
+import com.gbetton.ramonage.core.car.emberIcon
+import com.gbetton.ramonage.core.car.inEmber
 
 /** The lines of [CustomersCarScreen]: one for each customer, as many as the car allows. */
 internal class CarCustomerRows(private val carContext: CarContext) {
@@ -61,24 +54,16 @@ internal class CarCustomerRows(private val carContext: CarContext) {
         val heatingSystems = customer.heatingSystems.joinToString { text(it.label()) }
         val all = listOf(inserts, heatingSystems).filter { it.isNotEmpty() }.joinToString(" · ")
         if (all.isEmpty()) return text(R.string.customer_no_appliance)
-        return SpannableString(all).apply {
-            setSpan(ForegroundCarColorSpan.create(EMBER), 0, length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
-        }
+        return inEmber(all)
     }
 
     /** Opens the dialer of the car; off without a phone number. */
     private fun call(customer: Customer) = Action
         .Builder()
-        .setIcon(
-            CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_phone)).setTint(EMBER).build(),
-        ).setEnabled(customer.phone.isNotBlank())
+        .setIcon(carContext.emberIcon(R.drawable.ic_phone))
+        .setEnabled(customer.phone.isNotBlank())
         .setOnClickListener { carContext.startCarApp(dialIntent(customer.phone)) }
         .build()
 
     private fun text(id: Int): String = carContext.getString(id)
-
-    private companion object {
-        /** The orange of the app, darker on a light screen; the car replaces one too close to its background. */
-        val EMBER: CarColor = CarColor.createCustom(Ember.toArgb(), EmberLight.toArgb())
-    }
 }
