@@ -124,6 +124,15 @@ time, Android also asks to allow the app to install others. **Se déconnecter** 
 
 <img src="docs/images/settings.png" alt="Configuration tab with the account and the version" width="270">
 
+### In the car, with Android Auto
+
+Ramonage also shows on the screen of a car connected with Android Auto, for the administrator signed in on the phone;
+without one, it asks to sign in on the phone.
+
+It opens on the customers, in the order of the phone: name, address, appliances in orange, and a button that opens the
+dialer of the car. The search field above finds the others as on the phone, by voice while driving, with the keyboard
+when parked. The car limits the number of lines: the last one then tells how many other customers there are.
+
 ## Technical decisions
 
 The code is mostly written with an AI assistant and little reviewed by hand, so the stack favors strict typing and
@@ -149,6 +158,7 @@ introduces it. For any decision not recorded here, propose options with their tr
 | Test app version | The version of the app, then the number of commits of `main`: `0.1.0.57`; the same number as version code | Grows with each commit, without a file to change; the version of the production releases is left alone |
 | App updates | The APKs of the GitHub releases, read from the GitHub API without an account: the latest release for production, the single pre-release `test`, replaced by CI after each merge into `main`, for "Ramonage test"; installed by Android's `PackageInstaller` | No store and no server to run; the release of the test app keeps one APK only |
 | Test app signature | A key of its own, in the secrets of GitHub Actions | Android only updates an app with the same key; the debug key of a computer stays there |
+| Android Auto | Google's Car App Library (`androidx.car.app`), in the same app, in the point of interest category; Car API level 7 at least | The only library for such screens; one app shares its session and its repositories between the phone and the car; the category closest to the app |
 | Formatting | ktlint through Spotless | Same as ramonage-web |
 | Static analysis | detekt and Android Lint, warnings as errors | Catches code smells and Android mistakes early |
 | Tests | JUnit 4, MockK, kotlinx-coroutines-test, OkHttp MockWebServer, `paging-testing`; Compose UI tests run on the JVM with Robolectric, each class with `MainLooperFlush` around its compose rule (`testing/MainLooperFlush.kt`) | Robolectric needs no emulator: the UI tests run with `./gradlew test`, locally and in CI |
@@ -252,6 +262,10 @@ Details:
   version is offered; a failure offers nothing. The APK is written straight into a `PackageInstaller` session, whose
   confirmation, and the permission to install apps, are Android's own. `PackageAppInstaller` is left out of the
   coverage, as it only calls the system.
+- **Android Auto:** `RamonageCarService` only accepts Android Auto, by its signature (`car_hosts.xml`). The car draws
+  the screens from templates, so they cannot be Compose: each is a `Screen` in the folder of its feature, with a
+  `ViewModel` over the repositories of the phone app. They are tested with `app-testing` on Robolectric, and tried on
+  the Desktop Head Unit (see [Android Auto on a computer](#android-auto-on-a-computer)).
 - **Icons:** [Lucide](https://lucide.dev) icons redrawn as vector drawables, under the ISC license: see
   [`third_party/icons/`](third_party/icons/).
 - **Fonts:** variable fonts from [google/fonts](https://github.com/google/fonts), reduced to the Latin characters
@@ -408,6 +422,22 @@ if the account picker had been closed, and the app shows no error. The log tells
 Or open the folder in Android Studio and run the `app` configuration. The debug app is named "Ramonage local" and has
 the application id `com.gbetton.ramonage.debug`, so it can live next to the test app ("Ramonage test",
 `./gradlew :app:installStaging`) and a release build.
+
+### Android Auto on a computer
+
+The Desktop Head Unit shows on the computer what the car would. Install *Android Auto Desktop Head Unit Emulator* in
+Android Studio (*SDK Manager* > *SDK Tools*), and the app on a phone connected by USB. In the settings of Android Auto on
+the phone, tap *Version* several times to show the developer settings, and turn on *Unknown sources* there; if Ramonage
+does not appear among the apps of the car, force-stop Android Auto and connect again. Then:
+
+```sh
+~/Library/Android/sdk/extras/google/auto/desktop-head-unit --usb
+```
+
+The simulated car may count as moving, which locks the keyboard: type `restrict none` in the terminal of the Desktop Head
+Unit to unlock it.
+
+In a real car, Android Auto only shows such an app when it comes from a trusted source, such as Google Play.
 
 ### Tests and checks
 
