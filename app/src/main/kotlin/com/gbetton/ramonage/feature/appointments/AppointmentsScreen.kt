@@ -77,6 +77,7 @@ fun AppointmentsContent(
                 day = state.day(date),
                 onRetry = { onLoad(date) },
                 onEdit = { actions.onEdit(it, date) },
+                onAdd = { actions.onNew(date, it) },
             ) { appointment ->
                 AppointmentButtons(appointment, messages, actions.onOpenCustomer)
             }
@@ -87,13 +88,14 @@ fun AppointmentsContent(
 
 /**
  * What the agenda asks of the app: load a day again, open the details of the customer of this id, open the form of
- * an appointment of a day, open the form of a new appointment on a day; the button of the route of a day.
+ * an appointment of a day, open the form of a new appointment on a day, over a free half hour if one was tapped; the
+ * button of the route of a day.
  */
 class AppointmentsActions(
     val onLoad: (LocalDate) -> Unit,
     val onOpenCustomer: (String) -> Unit,
     val onEdit: (Appointment, LocalDate) -> Unit,
-    val onNew: (LocalDate) -> Unit = {},
+    val onNew: (LocalDate, DaySegment.Free?) -> Unit = { _, _ -> },
     val routeButton: @Composable (LocalDate) -> Unit = {},
 )
 
@@ -131,7 +133,7 @@ private fun DayHeader(date: LocalDate, today: LocalDate, onShow: (Int) -> Unit, 
         }
         actions.routeButton(date)
         FilledIconButton(
-            onClick = { actions.onNew(date) },
+            onClick = { actions.onNew(date, null) },
             modifier = Modifier.size(40.dp),
             colors = IconButtonDefaults.filledIconButtonColors(
                 containerColor = RamonageTheme.colors.accent,
@@ -152,6 +154,7 @@ private fun DayPage(
     day: DayUiState,
     onRetry: () -> Unit,
     onEdit: (Appointment) -> Unit,
+    onAdd: (DaySegment.Free) -> Unit,
     actions: @Composable (Appointment) -> Unit,
 ) {
     val schedule = day.schedule
@@ -174,6 +177,7 @@ private fun DayPage(
                     DayGridActions(
                         actions,
                         onEdit,
+                        onAdd,
                         travelToNext = { appointment ->
                             day.travels?.let { travels ->
                                 travels.roads[appointment.id]?.let { roadText(it, travels.travel) }

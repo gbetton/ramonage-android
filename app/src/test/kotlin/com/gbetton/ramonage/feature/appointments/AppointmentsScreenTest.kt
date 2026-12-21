@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
@@ -46,6 +47,7 @@ class AppointmentsScreenTest {
     private val loads = mutableListOf<LocalDate>()
     private val opened = mutableListOf<String>()
     private val edited = mutableListOf<Pair<String, LocalDate>>()
+    private val added = mutableListOf<Pair<LocalDate, DaySegment.Free?>>()
 
     private fun show(days: Map<LocalDate, DayUiState>) = compose.setContent {
         RamonageTheme {
@@ -57,6 +59,7 @@ class AppointmentsScreenTest {
                     onLoad = { loads += it },
                     onOpenCustomer = { opened += it },
                     onEdit = { appointment, date -> edited += appointment.id to date },
+                    onNew = { date, slot -> added += date to slot },
                     routeButton = { date -> Text("Itinéraire du $date") },
                 ),
                 messages = remember { SnackbarHostState() },
@@ -220,6 +223,29 @@ class AppointmentsScreenTest {
 
         assertEquals(listOf("Durand-09:00" to monday), edited)
         assertEquals(emptyList<String>(), opened)
+    }
+
+    @Test
+    fun `adds an appointment on the free half hour tapped, or on the day alone`() {
+        show(mapOf(monday to DayUiState(schedule = sampleDay)))
+
+        compose.onNodeWithText("Libre · 09:00").performClick()
+        compose.onNodeWithContentDescription("Nouveau rendez-vous le", substring = true).performClick()
+
+        val slot = DaySegment.Free(minutesOf("09:00"), minutesOf("09:30"))
+        assertEquals(listOf(monday to slot, monday to null), added)
+        assertEquals(emptyList<Pair<String, LocalDate>>(), edited)
+    }
+
+    @Test
+    fun `adds nothing when an appointment, the break or an absence is tapped`() {
+        show(mapOf(monday to DayUiState(schedule = sampleDay)))
+
+        compose.onNodeWithTag("appointment-Durand-08:00").performClick()
+        compose.onNodeWithText("Pause").performScrollTo().performClick()
+        compose.onNodeWithText("Formation").performScrollTo().performClick()
+
+        assertEquals(emptyList<Pair<LocalDate, DaySegment.Free?>>(), added)
     }
 
     @Test

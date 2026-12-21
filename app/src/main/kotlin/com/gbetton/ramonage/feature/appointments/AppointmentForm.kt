@@ -46,9 +46,12 @@ fun formValues(appointment: Appointment, date: LocalDate) = AppointmentFormValue
     notes = appointment.notes.orEmpty(),
 )
 
-/** The form of a new appointment on the day [date], for [customer] if already known. */
-fun newFormValues(date: LocalDate, customer: AppointmentCustomer?) =
-    AppointmentFormValues(customer = customer, date = date, start = null, end = null, notes = "")
+/**
+ * The form of a new appointment on the day [date], for [customer] if already known, over the free half hour [slot] if
+ * it was tapped in the agenda, as on the web.
+ */
+fun newFormValues(date: LocalDate, customer: AppointmentCustomer?, slot: DaySegment.Free? = null) =
+    AppointmentFormValues(customer = customer, date = date, start = slot?.start, end = slot?.end, notes = "")
 
 /**
  * The times a start can be: every half hour of the morning and of the afternoon but their ends, and [current] if any,

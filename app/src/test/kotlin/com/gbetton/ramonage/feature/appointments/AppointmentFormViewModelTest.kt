@@ -229,6 +229,38 @@ class AppointmentFormViewModelTest {
     }
 
     @Test
+    fun `opens a new appointment over a free half hour, whose end follows another start`() = runTest(dispatcher) {
+        val viewModel = AppointmentFormViewModel(repository, travels) { monday.atTime(7, 0) }
+        viewModel.open(monday, slot = DaySegment.Free(minutesOf("10:00"), minutesOf("10:30")))
+        advanceUntilIdle()
+
+        val values = viewModel.uiState.value.values!!
+        assertEquals(monday, values.date)
+        assertEquals(minutesOf("10:00") to minutesOf("10:30"), values.start to values.end)
+        assertNull(values.customer)
+        assertFalse(viewModel.uiState.value.changed)
+        viewModel.save()
+        advanceUntilIdle()
+        coVerify(exactly = 0) { repository.create(any()) }
+
+        viewModel.chooseStart(minutesOf("14:00"))
+        assertEquals(minutesOf("15:00"), viewModel.uiState.value.values?.end)
+    }
+
+    @Test
+    fun `tells when the free half hour was taken meanwhile, and keeps the form`() = runTest(dispatcher) {
+        coEvery { repository.create(any()) } returns ApiResult.Failure(ApiError.Http(409))
+        val viewModel = AppointmentFormViewModel(repository, travels) { monday.atTime(7, 0) }
+        viewModel.open(monday, slot = DaySegment.Free(minutesOf("10:00"), minutesOf("10:30")))
+        viewModel.change(viewModel.uiState.value.values!!.copy(customer = favre.customer))
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertEquals(SaveError.CONFLICT, viewModel.uiState.value.saveError)
+        assertFalse(viewModel.uiState.value.done)
+    }
+
+    @Test
     fun `asks the roads from the customer chosen, and forgets those of the one before`() = runTest(dispatcher) {
         val viewModel = AppointmentFormViewModel(repository, travels) { monday.atTime(7, 0) }
         viewModel.open(monday)
