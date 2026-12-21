@@ -3,6 +3,7 @@ package com.gbetton.ramonage.feature.home
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.app.Application
+import android.view.Display
 import androidx.car.app.AppManager
 import androidx.car.app.CarContext
 import androidx.car.app.constraints.ConstraintManager
@@ -269,6 +270,9 @@ class DayCarScreenTest {
         button.tap()
         advanceUntilIdle()
         assertTrue(application.nextStartedActivity.dataString!!.startsWith("https://www.google.com/maps/dir/"))
+        // The phone, not the display of the car: Robolectric keeps the options in a list of their own.
+        val options = application.nextStartedActivityForResult.options!!
+        assertEquals(Display.DEFAULT_DISPLAY, options.getInt("android.activity.launchDisplayId", -1))
 
         coEvery { routes.stops(today) } returns ApiResult.Success(stops.copy(departure = null))
         button.tap()

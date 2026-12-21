@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
@@ -170,9 +171,9 @@ fun dialIntent(phone: String) = Intent(Intent.ACTION_DIAL, "tel:${phone.filter {
 fun mapsIntent(address: String) =
     Intent(Intent.ACTION_VIEW, "https://www.google.com/maps/dir/?api=1&destination=${Uri.encode(address)}".toUri())
 
-/** Opens [intent]; false when no app on the device can. */
-fun Context.tryStart(intent: Intent): Boolean = try {
-    startActivity(intent)
+/** Opens [intent], with the [options] of `ActivityOptions`; false when no app on the device can. */
+fun Context.tryStart(intent: Intent, options: Bundle? = null): Boolean = try {
+    startActivity(intent, options)
     true
 } catch (_: ActivityNotFoundException) {
     false

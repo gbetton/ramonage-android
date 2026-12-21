@@ -1,6 +1,8 @@
 package com.gbetton.ramonage.feature.route
 
+import android.app.ActivityOptions
 import android.content.Intent
+import android.view.Display
 import androidx.car.app.CarContext
 import androidx.car.app.CarToast
 import androidx.core.net.toUri
@@ -17,8 +19,10 @@ class CarDayRoute(private val carContext: CarContext, private val viewModel: Day
             viewModel.dismiss()
         }
         state.link?.let { link ->
-            val started =
-                carContext.tryStart(Intent(Intent.ACTION_VIEW, link.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            val intent = Intent(Intent.ACTION_VIEW, link.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            // Otherwise opened on the display of the car, where Android refuses the other apps.
+            val onPhone = ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY).toBundle()
+            val started = carContext.tryStart(intent, onPhone)
             if (started) tell(carContext.getString(R.string.car_day_route_opened))
             viewModel.opened(started)
         }
