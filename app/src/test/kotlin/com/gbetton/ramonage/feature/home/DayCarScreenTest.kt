@@ -17,6 +17,7 @@ import androidx.car.app.testing.TestCarContext
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.gbetton.ramonage.R
 import com.gbetton.ramonage.core.car.CAR_PRIMARY
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.network.ApiResult
@@ -117,6 +118,7 @@ class DayCarScreenTest {
         get() = rows.map { row -> (listOf(row.title) + row.texts).joinToString(" | ") { it.toString() } }
     private val DayCarScreen.title get() = list.header!!.title.toString()
     private val DayCarScreen.buttons get() = template.actionStrip!!.actions
+    private val DayCarScreen.buttonIcons get() = buttons.map { it.icon!!.icon!!.resId }
     private val DayCarScreen.mapButtons get() = template.mapController!!.mapActionStrip!!.actions
 
     private fun DayCarScreen.turn(button: Int) = list.header!!.endHeaderActions[button].tap()
@@ -197,7 +199,7 @@ class DayCarScreenTest {
     fun `turns the days, and comes back to today`() = runTest(dispatcher) {
         val screen = open()
         advanceUntilIdle()
-        assertEquals(listOf("Journée", "Clients"), screen.buttons.map { it.title.toString() })
+        assertEquals(listOf(R.drawable.ic_navigation, R.drawable.ic_customers), screen.buttonIcons)
 
         screen.turn(1)
         advanceUntilIdle()
@@ -205,7 +207,7 @@ class DayCarScreenTest {
         screen.turn(1)
         advanceUntilIdle()
         assertEquals("Mar. 22 déc.", screen.title)
-        assertEquals(listOf("Journée", "Clients"), screen.buttons.map { it.title.toString() })
+        assertEquals(listOf(R.drawable.ic_navigation, R.drawable.ic_customers), screen.buttonIcons)
         assertEquals(CAR_PRIMARY, screen.buttons.first().backgroundColor)
         assertEquals(3, screen.mapButtons.size)
         assertTrue((screen.buttons + screen.mapButtons.dropLast(1)).all { it.flags and Action.FLAG_IS_PERSISTENT != 0 })
@@ -284,12 +286,12 @@ class DayCarScreenTest {
 
         screen.list.header!!.endHeaderActions.last().tap()
         assertTrue(screen.list.isLoading)
-        assertEquals(listOf("Journée", "Clients"), screen.buttons.map { it.title.toString() })
+        assertEquals(listOf(R.drawable.ic_navigation, R.drawable.ic_customers), screen.buttonIcons)
         assertEquals(3, screen.mapButtons.size)
 
         advanceUntilIdle()
         assertFalse(screen.list.isLoading)
-        assertEquals(listOf("Journée", "Clients"), screen.buttons.map { it.title.toString() })
+        assertEquals(listOf(R.drawable.ic_navigation, R.drawable.ic_customers), screen.buttonIcons)
         assertEquals(3, screen.mapButtons.size)
     }
 
@@ -299,11 +301,11 @@ class DayCarScreenTest {
         val screen = open()
         advanceUntilIdle()
 
-        assertEquals(listOf("Clients"), screen.buttons.map { it.title.toString() })
+        assertEquals(listOf(R.drawable.ic_customers), screen.buttonIcons)
 
         screen.list.header!!.endHeaderActions.last().tap()
         advanceUntilIdle()
-        assertEquals(listOf("Clients"), screen.buttons.map { it.title.toString() })
+        assertEquals(listOf(R.drawable.ic_customers), screen.buttonIcons)
         assertEquals(3, screen.mapButtons.size)
     }
 

@@ -28,8 +28,8 @@ internal class CarDayButtons(private val carContext: CarContext, private val onS
         Action.Builder().setIcon(carContext.icon(icon)).setOnClickListener(onClick).build()
 
     /**
-     * *Journée*, which opens the route of the day on the phone, so only when parked, when [onRoute] is given, and
-     * *Clients*. A narrow car has no room for a third one.
+     * The route of the day, opened on the phone, so only when parked, when [onRoute] is given, and the customers: icons
+     * only. A narrow car has no room for a third one.
      */
     fun strip(onRoute: (() -> Unit)?, onCustomers: () -> Unit): ActionStrip {
         val route =
@@ -37,13 +37,11 @@ internal class CarDayButtons(private val carContext: CarContext, private val onS
                 lasting()
                     .setFlags(Action.FLAG_PRIMARY)
                     .setBackgroundColor(CAR_PRIMARY)
-                    .setTitle(text(R.string.car_day_route))
                     .setIcon(carContext.icon(R.drawable.ic_navigation))
                     .setOnClickListener(ParkedOnlyOnClickListener.create(it))
             }
         val customers =
             lasting()
-                .setTitle(text(R.string.car_customers))
                 .setIcon(carContext.icon(R.drawable.ic_customers))
                 .setOnClickListener(onCustomers)
         val strip = ActionStrip.Builder()
