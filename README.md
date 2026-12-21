@@ -122,7 +122,11 @@ The **Configuration** tab shows the account signed in and the version of the app
 it is written below, and **Mettre à jour** downloads it, then Android asks to confirm its installation; the first
 time, Android also asks to allow the app to install others. **Se déconnecter** ends the session.
 
-<img src="docs/images/settings.png" alt="Configuration tab with the account and the version" width="270">
+**Thème sombre** switches between the dark theme, the one at first, and a light one. Each account keeps its own choice on
+the phone, even after signing out. The sign-in screen is always dark, and the screens of the car follow the car.
+
+<img src="docs/images/settings.png" alt="Configuration tab with the account, the version and the dark theme switch" width="270">
+<img src="docs/images/appointments-light.png" alt="Rendez-vous tab in the light theme" width="270">
 
 ### In the car, with Android Auto
 
@@ -190,7 +194,8 @@ introduces it. For any decision not recorded here, propose options with their tr
 | Sign-in | Credential Manager's "Sign in with Google" (`androidx.credentials`, `googleid`) gives a Google ID token, addressed to the back end's OAuth client (`ramonage.googleClientId.local` for "Ramonage local", `ramonage.googleClientId.staging` for "Ramonage test", as `serverClientId`); `POST /api/sign-in/google` checks it and opens the same session as the web sign-in | The account picker of the device; the back end applies the rules of the web sign-in; no password or token kept by the app |
 | Signing in again | Google's `AuthorizationClient` (`play-services-auth`) gives a one-time server code of the administrator last signed in; `POST /api/sign-in/google/code` exchanges it and opens a new session | Nothing to show or tap, unlike Credential Manager, which cannot be given an account; no long-lived token kept by the app |
 | Session | The back end's cookies (session and `XSRF-TOKEN`), kept by an OkHttp `CookieJar`, and the administrator last signed in, each encrypted with AES-GCM under a key of the Android Keystore, in a file of `noBackupFilesDir`; the `XSRF-TOKEN` sent back in `X-XSRF-TOKEN` | The administrator stays signed in across launches; the key never leaves the device; no library, as the back end encrypts with the JDK's AES/GCM |
-| Theme | The "Suie et braise" style of ramonage-web (its design tokens in `core/ui/theme/Color.kt`), dark like its sign-in screen; its fonts, Space Grotesk and Inter, bundled in `res/font` | The same look as the web app, without any request to Google Fonts |
+| Theme | The "Suie et braise" style of ramonage-web (its design tokens in `core/ui/theme/Color.kt`), dark like its sign-in screen or light like its pages; the screens use colors named by role (`RamonageTheme.colors`), never a token of one theme; its fonts, Space Grotesk and Inter, bundled in `res/font` | The same look as the web app, without any request to Google Fonts |
+| Theme choice | On the phone, by administrator, in an encrypted file of `noBackupFilesDir` like the session (`feature/settings/ThemeRepository.kt`) | Known at launch, even offline, without a change of the API; the file names the accounts, hence the encryption; the choice does not follow the account to another phone |
 | Test app version | The version of the app, then the number of commits of `main`: `0.1.0.57`; the same number as version code | Grows with each commit, without a file to change; the version of the production releases is left alone |
 | App updates | The APKs of the GitHub releases, read from the GitHub API without an account: the latest release for production, the single pre-release `test`, replaced by CI after each merge into `main`, for "Ramonage test"; installed by Android's `PackageInstaller` | No store and no server to run; the release of the test app keeps one APK only |
 | Test app signature | A key of its own, in the secrets of GitHub Actions | Android only updates an app with the same key; the debug key of a computer stays there |

@@ -4,6 +4,7 @@ import android.app.Application
 import com.gbetton.ramonage.core.session.EncryptedFile
 import com.gbetton.ramonage.core.session.KeystoreCookieCipher
 import com.gbetton.ramonage.core.session.SessionCookieJar
+import com.gbetton.ramonage.feature.settings.ThemeRepository
 import com.gbetton.ramonage.feature.signin.AuthorizationServerCodes
 import com.gbetton.ramonage.feature.signin.LastAdmin
 import com.gbetton.ramonage.feature.update.PackageAppInstaller
@@ -17,6 +18,12 @@ class RamonageApplication : Application() {
         val cookies = SessionCookieJar(File(noBackupFilesDir, "session-cookies"), cipher)
         val lastAdmin = LastAdmin(EncryptedFile(File(noBackupFilesDir, "last-admin"), cipher))
         val serverCodes = AuthorizationServerCodes(this, BuildConfig.GOOGLE_CLIENT_ID)
-        AppContainer(BuildConfig.BACKEND_URL, cookies, lastAdmin, serverCodes, PackageAppInstaller(this))
+        val themes = ThemeRepository(EncryptedFile(File(noBackupFilesDir, "themes"), cipher))
+        AppContainer(
+            BuildConfig.BACKEND_URL,
+            KeptOnDevice(cookies, lastAdmin, themes),
+            serverCodes,
+            PackageAppInstaller(this),
+        )
     }
 }

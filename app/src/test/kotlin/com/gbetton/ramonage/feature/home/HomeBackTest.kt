@@ -13,12 +13,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.gbetton.ramonage.core.ui.theme.AppTheme
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.feature.customers.customer
 import com.gbetton.ramonage.feature.customers.customerCallbacks
 import com.gbetton.ramonage.feature.customers.customerList
 import com.gbetton.ramonage.feature.customers.shown
 import com.gbetton.ramonage.feature.settings.SettingsContent
+import com.gbetton.ramonage.feature.settings.ThemeChoice
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
 import com.gbetton.ramonage.feature.update.updateState
 import com.gbetton.ramonage.testing.MainLooperFlush
@@ -51,6 +53,7 @@ class HomeBackTest {
                         SettingsContent(
                             admin = SignedInAdmin("admin@example.com", "Alex Bernard"),
                             update = updateState(),
+                            theme = ThemeChoice(AppTheme.DARK) {},
                             onUpdate = {},
                             onSignOut = {},
                         )

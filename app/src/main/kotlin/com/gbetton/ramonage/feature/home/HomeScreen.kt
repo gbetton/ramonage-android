@@ -54,6 +54,7 @@ import com.gbetton.ramonage.feature.customers.CustomerUiState
 import com.gbetton.ramonage.feature.customers.CustomerViewModel
 import com.gbetton.ramonage.feature.customers.CustomersViewModel
 import com.gbetton.ramonage.feature.settings.SettingsContent
+import com.gbetton.ramonage.feature.settings.ThemeChoice
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
 import com.gbetton.ramonage.feature.update.UpdateViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -135,6 +136,7 @@ class AgendaNavigation(
 fun HomeScreen(
     admin: SignedInAdmin,
     customers: CustomersViewModel,
+    theme: ThemeChoice,
     onSignOut: () -> Unit,
     onSessionExpired: () -> Unit,
 ) {
@@ -168,7 +170,7 @@ fun HomeScreen(
         customer = customerState,
         callbacks = customer,
         settings = {
-            SettingsEntry(admin) {
+            SettingsEntry(admin, theme) {
                 forget()
                 onSignOut()
             }
@@ -234,14 +236,20 @@ private fun CustomerForm(
 
 /** The settings, which look for a newer version of the app each time they show. */
 @Composable
-private fun SettingsEntry(admin: SignedInAdmin, onSignOut: () -> Unit) {
+private fun SettingsEntry(admin: SignedInAdmin, theme: ThemeChoice, onSignOut: () -> Unit) {
     val updates: UpdateViewModel = viewModel(factory = UpdateViewModel.Factory)
     val update by updates.uiState.collectAsStateWithLifecycle()
     LifecycleStartEffect(updates) {
         updates.check()
         onStopOrDispose {}
     }
-    SettingsContent(admin = admin, update = update, onUpdate = updates::update, onSignOut = onSignOut)
+    SettingsContent(
+        admin = admin,
+        update = update,
+        theme = theme,
+        onUpdate = updates::update,
+        onSignOut = onSignOut,
+    )
 }
 
 /** The screens of the bottom bar's tabs, and the screens they open. */
