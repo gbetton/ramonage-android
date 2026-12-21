@@ -72,6 +72,13 @@ fun nearSlots(segments: List<DaySegment>, hours: WorkingHours, isNear: (String) 
     return near
 }
 
+/** The appointments just before and just after [start] in its morning or afternoon: those that make its slot near. */
+fun neighbors(segments: List<DaySegment>, hours: WorkingHours, start: Int): Pair<Appointment?, Appointment?> {
+    val period = hours.periods.find { start in it } ?: return null to null
+    val booked = segments.inPeriod(period).filterIsInstance<DaySegment.Booked>().map { it.appointment }
+    return booked.lastOrNull { it.start < start } to booked.firstOrNull { it.start >= start }
+}
+
 /**
  * The appointments with a free slot just before or after them, during an absence or not: the form shows the road from
  * them to the customer chosen. The break is not free.

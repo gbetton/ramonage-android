@@ -26,6 +26,7 @@ import com.gbetton.ramonage.feature.appointments.AppointmentsViewModel
 import com.gbetton.ramonage.feature.appointments.DatedAppointment
 import com.gbetton.ramonage.feature.appointments.DaySchedule
 import com.gbetton.ramonage.feature.appointments.TravelsRepository
+import com.gbetton.ramonage.feature.appointments.minutesOf
 import com.gbetton.ramonage.feature.appointments.sampleDay
 import com.gbetton.ramonage.feature.appointments.sampleTravels
 import com.gbetton.ramonage.feature.customers.LONG_WAIT_MS
@@ -69,6 +70,7 @@ class DayCarScreenTest {
     private val today = LocalDate.of(2026, 12, 20)
     private var customersOpened = 0
     private val opened = mutableListOf<DatedAppointment>()
+    private val freeOpened = mutableListOf<Pair<LocalDate, Int>>()
 
     @Before
     fun setUp() {
@@ -91,7 +93,16 @@ class DayCarScreenTest {
 
     private fun open(): DayCarScreen {
         val screen =
-            DayCarScreen(carContext, { customersOpened++ }, opened::add, routes, { today }) {
+            DayCarScreen(
+                carContext,
+                DayCarOpenings(
+                    customers = { customersOpened++ },
+                    appointment = opened::add,
+                    free = { date, start -> freeOpened.add(date to start) },
+                ),
+                repository = routes,
+                today = { today },
+            ) {
                 AppointmentsViewModel(repository, travels)
             }
         ScreenController(screen).moveToState(Lifecycle.State.RESUMED)
@@ -216,13 +227,18 @@ class DayCarScreenTest {
     }
 
     @Test
-    fun `opens an appointment of the day shown, and nothing else`() = runTest(dispatcher) {
+    fun `opens an appointment of the day shown, and a new one at a free time`() = runTest(dispatcher) {
         val screen = open()
         screen.turn(1)
         advanceUntilIdle()
 
         screen.rows.filter { it.onClickDelegate != null }.forEach { it.tap() }
         assertEquals(sampleDay.appointments.map { DatedAppointment(today.plusDays(1), it) }, opened)
+        val tomorrow = today.plusDays(1)
+        assertEquals(
+            listOf(tomorrow to minutesOf("09:00"), tomorrow to minutesOf("10:30"), tomorrow to minutesOf("13:30")),
+            freeOpened,
+        )
     }
 
     @Test

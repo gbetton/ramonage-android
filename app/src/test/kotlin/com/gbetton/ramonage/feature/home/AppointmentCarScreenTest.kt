@@ -51,6 +51,7 @@ class AppointmentCarScreenTest {
     private val customers = mockk<CustomersRepository>()
     private val appointments = mockk<AppointmentsRepository>()
     private val customersOpened = mutableListOf<Customer>()
+    private val edited = mutableListOf<DatedAppointment>()
     private val opened =
         appointment("09:30", "10:30").let {
             DatedAppointment(
@@ -71,6 +72,7 @@ class AppointmentCarScreenTest {
         carContext,
         opened,
         onCustomer = customersOpened::add,
+        onEdit = edited::add,
         createCustomer = { CustomerViewModel(customers) },
         createAppointments = { CustomerHistoryViewModel(appointments) },
     )
@@ -130,8 +132,11 @@ class AppointmentCarScreenTest {
         assertEquals(Intent.ACTION_DIAL, dialer.action)
         assertEquals("tel:0612345678", dialer.dataString)
 
-        screen.details.header!!.endHeaderActions.single().tap()
+        val (edit, open) = screen.details.header!!.endHeaderActions
+        open.tap()
         assertEquals(listOf(customer()), customersOpened)
+        edit.tap()
+        assertEquals(listOf(opened), edited)
     }
 
     @Test

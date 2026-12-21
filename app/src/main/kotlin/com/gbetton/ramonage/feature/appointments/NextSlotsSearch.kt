@@ -12,6 +12,7 @@ import java.time.YearMonth
  * @param appointment the appointment changed, if any, on the day [date] when the form opened.
  * @param customer the customer chosen, if any.
  * @param settled the customers whose road is settled for the near slot: known, missing or failed.
+ * @param minutes how long the slots must last at least.
  */
 data class SearchInputs(
     val from: LocalDateTime,
@@ -23,12 +24,14 @@ data class SearchInputs(
     val nearness: Int,
     val roads: Map<String, Road>,
     val settled: Set<String>,
+    val minutes: Int = SLOT_MINUTES,
 ) {
     /** The search over the months loaded, without the appointment changed, which may move. */
     fun search(): SlotSearch = SlotSearch(
         now = from,
         day = { months[YearMonth.from(it)]?.day(it, appointment?.id) },
         changed = appointment?.let { appointment -> date?.let { ChangedSlot(it, appointment.start, appointment.end) } },
+        minutes = minutes,
     )
 
     /**

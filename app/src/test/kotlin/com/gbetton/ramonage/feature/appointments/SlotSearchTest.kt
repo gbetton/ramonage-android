@@ -20,10 +20,12 @@ class SlotSearchTest {
         at: String = "07:00",
         changed: ChangedSlot? = null,
         loaded: Boolean = true,
+        minutes: Int = SLOT_MINUTES,
     ) = SlotSearch(
         now = monday.atTime(minutesOf(at) / 60, minutesOf(at) % 60),
         day = { date -> if (!loaded) null else days[date] ?: full(date) },
         changed = changed,
+        minutes = minutes,
     )
 
     private fun full(date: LocalDate) = DaySchedule(
@@ -44,6 +46,17 @@ class SlotSearchTest {
         assertTrue(search.days.none { it.dayOfWeek == java.time.DayOfWeek.SUNDAY })
         assertEquals((0L..3L).map { YearMonth.of(2026, 12).plusMonths(it) }, search.months)
         assertFalse(search(emptyMap(), loaded = false).ready)
+    }
+
+    @Test
+    fun `suggests a slot free for the whole duration, without an appointment, an absence or the break`() {
+        val absent = Absence(minutesOf("14:30"), minutesOf("15:30"), "Formation")
+        val days = mapOf(monday to day(favre, absences = listOf(absent)))
+
+        assertEquals(SuggestedSlot(monday, minutesOf("08:00")), search(days, minutes = 150).nextFreeSlot())
+        assertEquals(SuggestedSlot(monday, minutesOf("13:30")), search(days, "10:00", minutes = 60).nextFreeSlot())
+        assertEquals(SuggestedSlot(monday, minutesOf("15:30")), search(days, "10:00", minutes = 90).nextFreeSlot())
+        assertNull(search(days, minutes = 180).nextFreeSlot())
     }
 
     @Test

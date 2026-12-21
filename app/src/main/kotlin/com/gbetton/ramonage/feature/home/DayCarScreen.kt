@@ -32,18 +32,23 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onEach
 import java.time.LocalDate
 
+/** Opens the customers, the details of an appointment, or a new one on a day, at the start of a free time. */
+class DayCarOpenings(
+    val customers: () -> Unit,
+    val appointment: (DatedAppointment) -> Unit,
+    val free: (LocalDate, Int) -> Unit,
+)
+
 /**
  * The first screen of the car: a day, today first, with its appointments, free time, break and absences beside the map
  * of its customers. A day already shown stays when it cannot be loaded again: the network is often lost on the road.
  *
- * @param onCustomers opens the customers.
- * @param onAppointment opens the details of an appointment.
+ * @param openings the screens opened from this one.
  * @param today the day in France.
  */
 class DayCarScreen(
     carContext: CarContext,
-    private val onCustomers: () -> Unit,
-    private val onAppointment: (DatedAppointment) -> Unit,
+    private val openings: DayCarOpenings,
     repository: DayRouteRepository,
     private val today: () -> LocalDate = { LocalDate.now(FRANCE) },
     createAppointments: () -> AppointmentsViewModel,
@@ -147,7 +152,7 @@ class DayCarScreen(
         return MapWithContentTemplate
             .Builder()
             .setContentTemplate(content())
-            .setActionStrip(buttons.strip(onRoute, onCustomers))
+            .setActionStrip(buttons.strip(onRoute, openings.customers))
             .setMapController(MapController.Builder().setMapActionStrip(mapStrip).build())
             .build()
     }
@@ -165,9 +170,17 @@ class DayCarScreen(
                         .getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST)
                 val shown = date
                 val rows =
-                    CarDayRows(carContext, map.painter, schedule, day.travels, maps.uiState.value[shown]) {
-                        onAppointment(DatedAppointment(shown, it))
-                    }
+                    CarDayRows(
+                        carContext,
+                        map.painter,
+                        schedule,
+                        day.travels,
+                        maps.uiState.value[shown],
+                        CarDayTaps(
+                            onOpen = { openings.appointment(DatedAppointment(shown, it)) },
+                            onFree = { openings.free(shown, it) },
+                        ),
+                    )
                 ListTemplate.Builder().setHeader(header()).setSingleList(rows.list(first, limit, ::startAt)).build()
             }
 
