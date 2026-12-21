@@ -36,11 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.gbetton.ramonage.R
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.ui.AlertCard
-import com.gbetton.ramonage.core.ui.theme.EmberBright
-import com.gbetton.ramonage.core.ui.theme.EmberLight
-import com.gbetton.ramonage.core.ui.theme.Soot
-import com.gbetton.ramonage.core.ui.theme.Stone300
-import com.gbetton.ramonage.core.ui.theme.Stone400
+import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -118,13 +114,17 @@ private fun DayHeader(date: LocalDate, today: LocalDate, onShow: (Int) -> Unit, 
                 modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.headlineMedium,
             )
-            Text(text = dayDate(date, today), style = MaterialTheme.typography.bodyMedium, color = Stone300)
+            Text(
+                text = dayDate(date, today),
+                style = MaterialTheme.typography.bodyMedium,
+                color = RamonageTheme.colors.secondary,
+            )
         }
         if (date != today) {
-            OutlinedButton(onClick = { onShow(TODAY_PAGE) }, border = BorderStroke(1.dp, EmberBright)) {
+            OutlinedButton(onClick = { onShow(TODAY_PAGE) }, border = BorderStroke(1.dp, RamonageTheme.colors.accent)) {
                 Text(
                     text = stringResource(R.string.appointments_back_to_today),
-                    color = EmberLight,
+                    color = RamonageTheme.colors.accentText,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -133,7 +133,10 @@ private fun DayHeader(date: LocalDate, today: LocalDate, onShow: (Int) -> Unit, 
         FilledIconButton(
             onClick = { actions.onNew(date) },
             modifier = Modifier.size(40.dp),
-            colors = IconButtonDefaults.filledIconButtonColors(containerColor = EmberBright, contentColor = Soot),
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = RamonageTheme.colors.accent,
+                contentColor = RamonageTheme.colors.onAccent,
+            ),
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_add),
@@ -163,7 +166,7 @@ private fun DayPage(
                     Text(
                         text = stringResource(R.string.appointments_empty),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Stone400,
+                        color = RamonageTheme.colors.muted,
                     )
                 }
                 DayGrid(

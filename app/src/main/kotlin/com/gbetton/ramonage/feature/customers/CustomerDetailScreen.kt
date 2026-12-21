@@ -33,12 +33,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.gbetton.ramonage.R
 import com.gbetton.ramonage.core.ui.ScreenTopBar
-import com.gbetton.ramonage.core.ui.theme.EmberBright
-import com.gbetton.ramonage.core.ui.theme.EmberLight
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
-import com.gbetton.ramonage.core.ui.theme.Soot
-import com.gbetton.ramonage.core.ui.theme.Stone300
-import com.gbetton.ramonage.core.ui.theme.Stone400
 
 /**
  * The details of a customer: buttons to call it, to open its address in Google Maps and to add an appointment for
@@ -94,7 +89,10 @@ private fun EditButton(onEdit: () -> Unit) {
             onClick = onEdit,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).heightIn(min = 52.dp),
             shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = EmberBright, contentColor = Soot),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = RamonageTheme.colors.accent,
+                contentColor = RamonageTheme.colors.onAccent,
+            ),
         ) {
             Icon(painterResource(R.drawable.ic_edit), contentDescription = null, modifier = Modifier.size(18.dp))
             Text(
@@ -143,7 +141,7 @@ private fun InstallationCard(customer: Customer) {
 @Composable
 private fun NotesCard(notes: String) {
     DetailSection(stringResource(R.string.customer_notes)) {
-        Text(text = notes, style = MaterialTheme.typography.bodyMedium, color = Stone300)
+        Text(text = notes, style = MaterialTheme.typography.bodyMedium, color = RamonageTheme.colors.secondary)
     }
 }
 
@@ -159,7 +157,7 @@ internal fun DetailSection(title: String, content: @Composable ColumnScope.() ->
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
-                color = EmberLight,
+                color = RamonageTheme.colors.accentText,
                 modifier = Modifier.semantics { heading() },
             )
             content()
@@ -173,7 +171,7 @@ internal fun DetailField(label: String, value: @Composable () -> Unit) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
-            color = Stone400,
+            color = RamonageTheme.colors.muted,
             // On the first line of its value, even when the value is taller, such as a button.
             modifier = Modifier.width(118.dp).alignByBaseline(),
         )

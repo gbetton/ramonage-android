@@ -36,8 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.gbetton.ramonage.R
 import com.gbetton.ramonage.core.ui.AlertCard
-import com.gbetton.ramonage.core.ui.theme.SootBorder
-import com.gbetton.ramonage.core.ui.theme.Stone600
+import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import kotlinx.coroutines.delay
 
 /**
@@ -72,8 +71,8 @@ internal fun LazyListScope.greyCards() = items(GREY_CARDS) {
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            GreyLine(NAME_WIDTH, SootBorder)
-            GreyLine(ADDRESS_WIDTH, SootBorder.copy(alpha = ADDRESS_ALPHA))
+            GreyLine(NAME_WIDTH, MaterialTheme.colorScheme.outline)
+            GreyLine(ADDRESS_WIDTH, MaterialTheme.colorScheme.outline.copy(alpha = ADDRESS_ALPHA))
         }
     }
 }
@@ -89,7 +88,7 @@ private fun WakingServer() {
         modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, Stone600),
+        border = BorderStroke(1.dp, RamonageTheme.colors.strongOutline),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),

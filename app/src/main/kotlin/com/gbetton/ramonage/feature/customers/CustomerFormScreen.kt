@@ -57,11 +57,7 @@ import com.gbetton.ramonage.R
 import com.gbetton.ramonage.api.model.HeatingSystemType
 import com.gbetton.ramonage.api.model.InsertType
 import com.gbetton.ramonage.core.ui.AlertCard
-import com.gbetton.ramonage.core.ui.theme.AlertOnDark
-import com.gbetton.ramonage.core.ui.theme.EmberBright
-import com.gbetton.ramonage.core.ui.theme.EmberLight
-import com.gbetton.ramonage.core.ui.theme.Soot
-import com.gbetton.ramonage.core.ui.theme.Stone400
+import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 
 /**
  * The form to add a customer, or to change one, on a screen of its own: contact details, installation, then notes,
@@ -155,10 +151,17 @@ private fun ColumnScope.CustomerFormContent(state: CustomerFormUiState, viewMode
             .padding(horizontal = 20.dp, vertical = 12.dp)
             .heightIn(min = 52.dp),
         shape = RoundedCornerShape(12.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = EmberBright, contentColor = Soot),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = RamonageTheme.colors.accent,
+            contentColor = RamonageTheme.colors.onAccent,
+        ),
     ) {
         if (state.saving) {
-            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = Soot)
+            CircularProgressIndicator(
+                modifier = Modifier.size(20.dp),
+                strokeWidth = 2.dp,
+                color = RamonageTheme.colors.onAccent,
+            )
         } else {
             Text(text = stringResource(R.string.customer_form_save), style = MaterialTheme.typography.labelLarge)
         }
@@ -260,7 +263,7 @@ private fun SectionTitle(@StringRes text: Int) {
     Text(
         text = stringResource(text),
         style = MaterialTheme.typography.titleSmall,
-        color = EmberLight,
+        color = RamonageTheme.colors.accentText,
         modifier = Modifier.padding(top = 6.dp).semantics { heading() },
     )
 }
@@ -335,7 +338,7 @@ private fun AddressSuggestions(suggestions: List<String>, onPick: (String) -> Un
             Text(
                 text = stringResource(R.string.customer_form_address_suggestions),
                 style = MaterialTheme.typography.labelSmall,
-                color = Stone400,
+                color = RamonageTheme.colors.muted,
                 modifier = Modifier.padding(start = 14.dp, top = 8.dp, end = 14.dp),
             )
             suggestions.forEach { suggestion ->
@@ -369,13 +372,13 @@ internal fun DiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
 
 @Composable
 internal fun fieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = EmberBright,
+    focusedBorderColor = RamonageTheme.colors.accent,
     unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-    focusedLabelColor = EmberLight,
-    cursorColor = EmberBright,
-    errorBorderColor = AlertOnDark,
-    errorLabelColor = AlertOnDark,
-    errorSupportingTextColor = AlertOnDark,
+    focusedLabelColor = RamonageTheme.colors.accentText,
+    cursorColor = RamonageTheme.colors.accent,
+    errorBorderColor = MaterialTheme.colorScheme.error,
+    errorLabelColor = MaterialTheme.colorScheme.error,
+    errorSupportingTextColor = MaterialTheme.colorScheme.error,
 )
 
 private const val NOTES_LINES = 3

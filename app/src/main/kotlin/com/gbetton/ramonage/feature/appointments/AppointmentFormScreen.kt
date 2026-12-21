@@ -49,14 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gbetton.ramonage.R
 import com.gbetton.ramonage.core.ui.AlertCard
-import com.gbetton.ramonage.core.ui.theme.AlertOnDark
-import com.gbetton.ramonage.core.ui.theme.AlertOnDarkBorder
-import com.gbetton.ramonage.core.ui.theme.EmberBright
-import com.gbetton.ramonage.core.ui.theme.EmberLight
-import com.gbetton.ramonage.core.ui.theme.Soot
-import com.gbetton.ramonage.core.ui.theme.SootBorder
-import com.gbetton.ramonage.core.ui.theme.SootRaised
-import com.gbetton.ramonage.core.ui.theme.Stone300
+import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.feature.customers.Customer
 import com.gbetton.ramonage.feature.customers.DiscardDialog
 import java.time.LocalDate
@@ -100,7 +93,7 @@ fun AppointmentFormScreen(
     BackHandler(onBack = close)
     Column(modifier = modifier.fillMaxSize().imePadding()) {
         FormTop(title = stringResource(formTitle(state)), enabled = !busy, onClose = close)
-        HorizontalDivider(color = SootRaised)
+        HorizontalDivider(color = RamonageTheme.colors.gridLine)
         if (state.values == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         } else {
@@ -201,7 +194,12 @@ private fun ColumnScope.FormFields(state: AppointmentFormUiState, inputs: FormIn
 @Composable
 internal fun Field(label: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = Stone300)
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = RamonageTheme.colors.secondary,
+        )
         content()
     }
 }
@@ -227,9 +225,9 @@ private fun NearnessSlider(state: AppointmentFormUiState, onChange: (Int) -> Uni
                 },
                 colors =
                 SliderDefaults.colors(
-                    thumbColor = EmberBright,
-                    activeTrackColor = EmberBright,
-                    inactiveTrackColor = SootBorder,
+                    thumbColor = RamonageTheme.colors.accent,
+                    activeTrackColor = RamonageTheme.colors.accent,
+                    inactiveTrackColor = MaterialTheme.colorScheme.outline,
                 ),
                 modifier = Modifier.weight(1f),
             )
@@ -237,7 +235,7 @@ private fun NearnessSlider(state: AppointmentFormUiState, onChange: (Int) -> Uni
                 text = value,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = EmberLight,
+                color = RamonageTheme.colors.accentText,
                 modifier = Modifier.width(64.dp),
             )
         }
@@ -249,7 +247,7 @@ private const val NEARNESS_STEPS = 4
 
 @Composable
 private fun FormButtons(state: AppointmentFormUiState, viewModel: AppointmentFormViewModel) {
-    HorizontalDivider(color = SootBorder)
+    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -259,11 +257,18 @@ private fun FormButtons(state: AppointmentFormUiState, viewModel: AppointmentFor
             onClick = viewModel::save,
             enabled = !state.saving && !state.deleting,
             shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = EmberBright, contentColor = Soot),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = RamonageTheme.colors.accent,
+                contentColor = RamonageTheme.colors.onAccent,
+            ),
             modifier = Modifier.weight(1f).height(52.dp),
         ) {
             if (state.saving) {
-                CircularProgressIndicator(color = Soot, strokeWidth = 2.dp, modifier = Modifier.height(20.dp))
+                CircularProgressIndicator(
+                    color = RamonageTheme.colors.onAccent,
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.height(20.dp),
+                )
             } else {
                 Text(
                     stringResource(if (state.isNew) R.string.appointment_create else R.string.appointment_form_save),
@@ -280,8 +285,8 @@ private fun DeleteButton(state: AppointmentFormUiState, viewModel: AppointmentFo
         onClick = { viewModel.confirmDelete(true) },
         enabled = !state.saving && !state.deleting,
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, AlertOnDarkBorder),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = AlertOnDark),
+        border = BorderStroke(1.dp, RamonageTheme.colors.alertBorder),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
         modifier = Modifier.height(52.dp),
     ) {
         Text(stringResource(R.string.appointment_form_delete), fontWeight = FontWeight.SemiBold)
@@ -301,7 +306,7 @@ private fun DeleteDialog(state: AppointmentFormUiState, viewModel: AppointmentFo
                     stringResource(R.string.appointment_delete_text, customer.sortName, dayText(date)),
                 )
                 if (state.deleteFailed) {
-                    Text(stringResource(R.string.appointment_delete_error), color = AlertOnDark)
+                    Text(stringResource(R.string.appointment_delete_error), color = MaterialTheme.colorScheme.error)
                 }
             }
         },
@@ -311,7 +316,7 @@ private fun DeleteDialog(state: AppointmentFormUiState, viewModel: AppointmentFo
                 enabled = !state.deleting,
                 modifier = Modifier.testTag("delete-confirm"),
             ) {
-                Text(stringResource(R.string.appointment_form_delete), color = AlertOnDark)
+                Text(stringResource(R.string.appointment_form_delete), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {

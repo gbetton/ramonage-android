@@ -34,13 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.gbetton.ramonage.R
 import com.gbetton.ramonage.core.ui.theme.Ember
 import com.gbetton.ramonage.core.ui.theme.EmberBright
-import com.gbetton.ramonage.core.ui.theme.Lime700
-import com.gbetton.ramonage.core.ui.theme.SootBorder
-import com.gbetton.ramonage.core.ui.theme.SootRaised
-import com.gbetton.ramonage.core.ui.theme.Stone200
-import com.gbetton.ramonage.core.ui.theme.Stone400
-import com.gbetton.ramonage.core.ui.theme.Stone50
-import com.gbetton.ramonage.core.ui.theme.Stone600
+import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -74,8 +68,8 @@ fun AvailabilityCalendar(
     val month = state.month ?: return
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = SootRaised,
-        border = BorderStroke(1.dp, SootBorder),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -104,7 +98,7 @@ fun AvailabilityCalendar(
                     Text(
                         text = it.getDisplayName(TextStyle.NARROW, Locale.FRENCH),
                         style = MaterialTheme.typography.labelSmall,
-                        color = Stone400,
+                        color = RamonageTheme.colors.muted,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.weight(1f),
                     )
@@ -131,18 +125,20 @@ private fun AppointmentFormUiState.stateOf(day: LocalDate, today: LocalDate): Da
 }
 
 /** The color of the number of a day: dim on Sundays and days gone by, bright when chosen. */
+@Composable
 private fun dayColor(day: LocalDate, today: LocalDate, chosen: Boolean): Color = when {
-    day.dayOfWeek == DayOfWeek.SUNDAY -> Stone600
-    day.isBefore(today) -> Stone400
-    chosen -> Stone50
-    else -> Stone200
+    day.dayOfWeek == DayOfWeek.SUNDAY -> RamonageTheme.colors.disabled
+    day.isBefore(today) -> RamonageTheme.colors.muted
+    chosen -> MaterialTheme.colorScheme.onSurface
+    else -> RamonageTheme.colors.strong
 }
 
 /** The ring of a day: orange when chosen, gray when full, green with a near slot. */
+@Composable
 private fun dayBorder(dayState: DayState?, chosen: Boolean): BorderStroke? = when {
-    chosen -> BorderStroke(2.dp, EmberBright)
-    dayState?.full == true -> BorderStroke(1.dp, Stone600)
-    dayState?.near == true -> BorderStroke(1.dp, Lime700)
+    chosen -> BorderStroke(2.dp, RamonageTheme.colors.accent)
+    dayState?.full == true -> BorderStroke(1.dp, RamonageTheme.colors.strongOutline)
+    dayState?.near == true -> BorderStroke(1.dp, RamonageTheme.colors.freeBorder)
     else -> null
 }
 
@@ -196,7 +192,7 @@ private fun Bar(period: PeriodState) {
         when (period) {
             PeriodState.FREE, PeriodState.NEAR -> BAR_GREEN
             PeriodState.BUSY, PeriodState.FAR -> BAR_ORANGE
-            PeriodState.FULL -> Stone600
+            PeriodState.FULL -> RamonageTheme.colors.strongOutline
         }
     Box(Modifier.size(BAR_WIDTH, BAR_HEIGHT).background(color, RoundedCornerShape(2.dp)))
 }

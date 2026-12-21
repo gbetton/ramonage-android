@@ -14,8 +14,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.gbetton.ramonage.R
-import com.gbetton.ramonage.core.ui.theme.EmberLight
-import com.gbetton.ramonage.core.ui.theme.Stone400
+import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.feature.customers.dialIntent
 import com.gbetton.ramonage.feature.customers.fullName
 import com.gbetton.ramonage.feature.customers.mapsIntent
@@ -63,7 +62,12 @@ private fun IconAction(@DrawableRes icon: Int, label: String, enabled: Boolean, 
         Icon(
             painter = painterResource(icon),
             contentDescription = label,
-            tint = if (enabled) EmberLight else Stone400.copy(alpha = DISABLED_ALPHA),
+            tint =
+            if (enabled) {
+                RamonageTheme.colors.accentText
+            } else {
+                RamonageTheme.colors.muted.copy(alpha = DISABLED_ALPHA)
+            },
             modifier = Modifier.size(20.dp),
         )
     }

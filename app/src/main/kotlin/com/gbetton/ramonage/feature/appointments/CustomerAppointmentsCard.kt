@@ -27,7 +27,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gbetton.ramonage.R
-import com.gbetton.ramonage.core.ui.theme.EmberLight
+import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.feature.customers.DetailField
 import com.gbetton.ramonage.feature.customers.DetailSection
 import com.gbetton.ramonage.feature.customers.DetailValue
@@ -86,11 +86,16 @@ private fun NextAppointment(next: AppointmentStart, onEdit: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = EmberLight)
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = RamonageTheme.colors.accentText,
+        )
         Icon(
             painterResource(R.drawable.ic_edit),
             contentDescription = null,
-            tint = EmberLight,
+            tint = RamonageTheme.colors.accentText,
             modifier = Modifier.size(16.dp),
         )
     }
@@ -113,7 +118,7 @@ private fun HistoryButton(onHistory: () -> Unit) {
         Icon(
             painterResource(R.drawable.ic_calendar),
             contentDescription = null,
-            tint = EmberLight,
+            tint = RamonageTheme.colors.accentText,
             modifier = Modifier.size(18.dp),
         )
         Text(

@@ -16,12 +16,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.gbetton.ramonage.R
-import com.gbetton.ramonage.core.ui.theme.AlertOnDark
 import com.gbetton.ramonage.core.ui.theme.EmberBright
-import com.gbetton.ramonage.core.ui.theme.EmberLight
-import com.gbetton.ramonage.core.ui.theme.Stone200
-import com.gbetton.ramonage.core.ui.theme.Stone300
-import com.gbetton.ramonage.core.ui.theme.Stone400
+import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 
 /** A chip of a [ChoiceGroup]: the value it stands for, its text, and whether it is chosen. */
 internal data class Choice<T>(val value: T, val text: String, val chosen: Boolean)
@@ -40,9 +36,12 @@ internal fun <T> ChoiceGroup(
     modifier: Modifier = Modifier,
     onToggle: (T) -> Unit,
 ) {
+    val outline = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(text = choices.label, style = MaterialTheme.typography.labelLarge, color = Stone300)
-        choices.hint?.let { Text(text = it, style = MaterialTheme.typography.bodySmall, color = Stone400) }
+        Text(text = choices.label, style = MaterialTheme.typography.labelLarge, color = RamonageTheme.colors.secondary)
+        choices.hint?.let {
+            Text(text = it, style = MaterialTheme.typography.bodySmall, color = RamonageTheme.colors.muted)
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             choices.items.forEach { (value, text, chosen) ->
                 FilterChip(
@@ -58,23 +57,27 @@ internal fun <T> ChoiceGroup(
                     shape = CircleShape,
                     colors =
                     FilterChipDefaults.filterChipColors(
-                        labelColor = Stone200,
+                        labelColor = RamonageTheme.colors.strong,
                         selectedContainerColor = EmberBright.copy(alpha = SELECTED_ALPHA),
-                        selectedLabelColor = EmberLight,
-                        selectedLeadingIconColor = EmberLight,
+                        selectedLabelColor = RamonageTheme.colors.accentText,
+                        selectedLeadingIconColor = RamonageTheme.colors.accentText,
                     ),
                     border =
                     FilterChipDefaults.filterChipBorder(
                         enabled = true,
                         selected = chosen,
-                        borderColor = if (error != null) AlertOnDark else MaterialTheme.colorScheme.outline,
-                        selectedBorderColor = EmberBright,
+                        borderColor = outline,
+                        selectedBorderColor = RamonageTheme.colors.accent,
                     ),
                 )
             }
         }
         error?.let {
-            Text(text = stringResource(it.message()), style = MaterialTheme.typography.bodySmall, color = AlertOnDark)
+            Text(
+                text = stringResource(it.message()),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
         }
     }
 }

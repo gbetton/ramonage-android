@@ -18,10 +18,7 @@ import androidx.compose.ui.unit.sp
 import com.gbetton.ramonage.R
 import com.gbetton.ramonage.api.model.HeatingSystemType
 import com.gbetton.ramonage.api.model.InsertType
-import com.gbetton.ramonage.core.ui.theme.EmberDeep
-import com.gbetton.ramonage.core.ui.theme.EmberLight
-import com.gbetton.ramonage.core.ui.theme.SootBorder
-import com.gbetton.ramonage.core.ui.theme.Stone200
+import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 
 @StringRes
 fun InsertType.label(): Int = when (this) {
@@ -49,8 +46,12 @@ fun ApplianceTags(inserts: List<InsertType>, heatingSystems: List<HeatingSystemT
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        inserts.forEach { Tag(stringResource(it.label()), EmberDeep, EmberLight) }
-        heatingSystems.forEach { Tag(stringResource(it.label()), SootBorder, Stone200) }
+        inserts.forEach {
+            Tag(stringResource(it.label()), RamonageTheme.colors.accentBackground, RamonageTheme.colors.accentText)
+        }
+        heatingSystems.forEach {
+            Tag(stringResource(it.label()), RamonageTheme.colors.neutralBackground, RamonageTheme.colors.strong)
+        }
     }
 }
 

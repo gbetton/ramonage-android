@@ -35,11 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gbetton.ramonage.R
-import com.gbetton.ramonage.core.ui.theme.EmberDark
-import com.gbetton.ramonage.core.ui.theme.EmberLight
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
-import com.gbetton.ramonage.core.ui.theme.Stone300
-import com.gbetton.ramonage.core.ui.theme.Stone400
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -79,7 +75,7 @@ fun SignInContent(state: SignInUiState, onSignIn: () -> Unit, modifier: Modifier
             Text(
                 text = stringResource(R.string.sign_in_footer),
                 style = MaterialTheme.typography.bodySmall,
-                color = Stone400,
+                color = RamonageTheme.colors.muted,
             )
         }
     }
@@ -104,8 +100,17 @@ private fun InstanceBadge(instance: Instance) {
     // The test instance stands out, so that nobody mistakes it for production.
     val (label, border, color) =
         when (instance) {
-            Instance.TEST -> Triple(R.string.instance_test, EmberDark, EmberLight)
-            Instance.PRODUCTION -> Triple(R.string.instance_production, MaterialTheme.colorScheme.outline, Stone300)
+            Instance.TEST -> Triple(
+                R.string.instance_test,
+                RamonageTheme.colors.accentBorder,
+                RamonageTheme.colors.accentText,
+            )
+
+            Instance.PRODUCTION -> Triple(
+                R.string.instance_production,
+                MaterialTheme.colorScheme.outline,
+                RamonageTheme.colors.secondary,
+            )
         }
     Surface(shape = CircleShape, color = Color.Transparent, border = BorderStroke(1.dp, border)) {
         Text(
@@ -142,13 +147,17 @@ private fun Card(session: SessionState, onSignIn: () -> Unit) {
 private fun Progress(text: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-        Text(text = text, style = MaterialTheme.typography.bodyLarge, color = Stone300)
+        Text(text = text, style = MaterialTheme.typography.bodyLarge, color = RamonageTheme.colors.secondary)
     }
 }
 
 @Composable
 private fun SignedOut(error: SignInError?, onSignIn: () -> Unit) {
-    Text(text = stringResource(R.string.sign_in_intro), style = MaterialTheme.typography.bodyLarge, color = Stone300)
+    Text(
+        text = stringResource(R.string.sign_in_intro),
+        style = MaterialTheme.typography.bodyLarge,
+        color = RamonageTheme.colors.secondary,
+    )
     GoogleSignInButton(onSignIn)
     error?.let { SignInErrorAlert(it) }
 }

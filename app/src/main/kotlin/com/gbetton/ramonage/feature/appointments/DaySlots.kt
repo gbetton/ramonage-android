@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.gbetton.ramonage.core.ui.theme.Stone300
+import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 
 /**
  * The day chosen in the form, drawn as the agenda draws a day: each free half hour sets the start when tapped; it is
@@ -41,7 +41,7 @@ fun DaySlots(state: AppointmentFormUiState, onPick: (Int) -> Unit, modifier: Mod
             text = dayTitleText(values.date),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
-            color = Stone300,
+            color = RamonageTheme.colors.secondary,
         )
         DayGrid(segments, DayGridActions(picking = picking, travelToNext = { text(state.roadToNext(it.id)) }))
     }
