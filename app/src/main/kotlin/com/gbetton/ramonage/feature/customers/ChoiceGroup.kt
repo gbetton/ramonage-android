@@ -36,7 +36,7 @@ internal fun <T> ChoiceGroup(
     modifier: Modifier = Modifier,
     onToggle: (T) -> Unit,
 ) {
-    val outline = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
+    val outline = if (error != null) MaterialTheme.colorScheme.error else RamonageTheme.colors.controlOutline
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(text = choices.label, style = MaterialTheme.typography.labelLarge, color = RamonageTheme.colors.secondary)
         choices.hint?.let {

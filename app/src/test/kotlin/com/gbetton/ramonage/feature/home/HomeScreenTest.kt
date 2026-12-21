@@ -15,8 +15,10 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.gbetton.ramonage.core.ui.theme.AppTheme
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.feature.appointments.AppointmentDates
 import com.gbetton.ramonage.feature.appointments.AppointmentDatesUiState
@@ -30,6 +32,7 @@ import com.gbetton.ramonage.feature.customers.customerCallbacks
 import com.gbetton.ramonage.feature.customers.customerList
 import com.gbetton.ramonage.feature.customers.shown
 import com.gbetton.ramonage.feature.settings.SettingsContent
+import com.gbetton.ramonage.feature.settings.ThemeChoice
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
 import com.gbetton.ramonage.feature.update.updateState
 import com.gbetton.ramonage.testing.MainLooperFlush
@@ -67,6 +70,7 @@ class HomeScreenTest {
     private fun Settings() = SettingsContent(
         admin = SignedInAdmin("admin@example.com", "Alex Bernard"),
         update = updateState(),
+        theme = ThemeChoice(AppTheme.DARK) {},
         onUpdate = {},
         onSignOut = { signOuts++ },
     )
@@ -190,7 +194,7 @@ class HomeScreenTest {
         compose.onNodeWithText("Alex Bernard").assertIsDisplayed()
         compose.onNodeWithText("admin@example.com").assertIsDisplayed()
         compose.onNodeWithText("0.1.0.57").assertIsDisplayed()
-        compose.onNodeWithText("Se déconnecter").performClick()
+        compose.onNodeWithText("Se déconnecter").performScrollTo().performClick()
         assertEquals(1, signOuts)
     }
 

@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
  * @param accentBackground the appointments and the insert tags.
  * @param accentBorder the outline of [accentBackground].
  * @param neutralBackground the heating system tags.
+ * @param controlOutline the outline of the fields and of the chips.
  * @param strongOutline an outline seen on a card, whose own outline is the one of the color scheme.
  * @param gridLine the lines on the background of the screen.
  * @param quiet the break and the absences of the agenda, and a suggestion that cannot be given.
@@ -39,6 +40,7 @@ data class RamonageColors(
     val accentBackground: Color,
     val accentBorder: Color,
     val neutralBackground: Color,
+    val controlOutline: Color,
     val strongOutline: Color,
     val gridLine: Color,
     val quiet: Color,
@@ -62,6 +64,7 @@ internal val DarkColors =
         accentBackground = EmberDeep,
         accentBorder = EmberDark,
         neutralBackground = SootBorder,
+        controlOutline = SootBorder,
         strongOutline = Stone600,
         gridLine = SootRaised,
         quiet = SootDeep,
@@ -71,6 +74,30 @@ internal val DarkColors =
         alertTitle = AlertOnDarkTitle,
         alertBackground = AlertOnDarkBackground,
         alertBorder = AlertOnDarkBorder,
+    )
+
+internal val LightColors =
+    RamonageColors(
+        strong = Stone700,
+        secondary = Stone600,
+        muted = Stone550,
+        disabled = Stone400,
+        accent = Ember,
+        onAccent = Color.White,
+        accentText = EmberDark,
+        accentBackground = Ember100,
+        accentBorder = EmberLight,
+        neutralBackground = Stone100,
+        controlOutline = Stone300,
+        strongOutline = Stone300,
+        gridLine = Stone200,
+        quiet = Stone200,
+        freeBackground = GreenWash,
+        freeBorder = Green400,
+        freeText = Green700,
+        alertTitle = AlertOnLightTitle,
+        alertBackground = AlertOnLightBackground,
+        alertBorder = AlertOnLightBorder,
     )
 
 internal val LocalRamonageColors = staticCompositionLocalOf { DarkColors }

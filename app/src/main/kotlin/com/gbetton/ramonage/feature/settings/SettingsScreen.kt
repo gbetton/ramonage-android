@@ -1,6 +1,7 @@
 package com.gbetton.ramonage.feature.settings
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
@@ -22,6 +24,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -36,13 +40,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.gbetton.ramonage.R
 import com.gbetton.ramonage.core.ui.AlertCard
+import com.gbetton.ramonage.core.ui.theme.AppTheme
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
 import com.gbetton.ramonage.feature.update.UpdateProblem
 import com.gbetton.ramonage.feature.update.UpdateUiState
 
 /**
- * The settings, as Android settings rows: the account and the app version, then the sign-out apart.
+ * The settings, as Android settings rows: the account and the app version, the theme, then the sign-out apart.
  *
  * @param update the version of the app, and the newer one that [onUpdate] installs if any.
  */
@@ -50,13 +55,13 @@ import com.gbetton.ramonage.feature.update.UpdateUiState
 fun SettingsContent(
     admin: SignedInAdmin,
     update: UpdateUiState,
+    theme: ThemeChoice,
     onUpdate: () -> Unit,
     onSignOut: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     Column(
         modifier =
-        modifier
+        Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
@@ -67,12 +72,7 @@ fun SettingsContent(
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.padding(start = 4.dp, top = 28.dp, bottom = 4.dp).semantics { heading() },
         )
-        Text(
-            text = stringResource(R.string.settings_account_and_app).uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = RamonageTheme.colors.muted,
-            modifier = Modifier.padding(start = 4.dp, top = 8.dp).semantics { heading() },
-        )
+        GroupTitle(R.string.settings_account_and_app)
         Group {
             Setting(R.drawable.ic_account, admin.name ?: admin.email, admin.email.takeIf { admin.name != null })
             HorizontalDivider(modifier = Modifier.padding(start = 52.dp), color = MaterialTheme.colorScheme.outline)
@@ -90,7 +90,45 @@ fun SettingsContent(
                 ),
             )
         }
+        GroupTitle(R.string.settings_appearance)
+        Group { DarkThemeSetting(theme) }
         SignOut(onSignOut)
+    }
+}
+
+@Composable
+private fun GroupTitle(@StringRes title: Int) {
+    Text(
+        text = stringResource(title).uppercase(),
+        style = MaterialTheme.typography.labelSmall,
+        color = RamonageTheme.colors.muted,
+        modifier = Modifier.padding(start = 4.dp, top = 8.dp).semantics { heading() },
+    )
+}
+
+/** The dark theme, on or off: the whole row is the switch. */
+@Composable
+private fun DarkThemeSetting(choice: ThemeChoice) {
+    val dark = choice.theme == AppTheme.DARK
+    Row(
+        modifier =
+        Modifier.toggleable(value = dark, role = Role.Switch) { on ->
+            choice.onChoose(if (on) AppTheme.DARK else AppTheme.LIGHT)
+        },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Setting(R.drawable.ic_moon, stringResource(R.string.settings_dark_theme), value = null, Modifier.weight(1f))
+        Switch(
+            checked = dark,
+            onCheckedChange = null,
+            modifier = Modifier.padding(end = 16.dp),
+            colors =
+            SwitchDefaults.colors(
+                uncheckedThumbColor = RamonageTheme.colors.muted,
+                uncheckedTrackColor = RamonageTheme.colors.neutralBackground,
+                uncheckedBorderColor = RamonageTheme.colors.muted,
+            ),
+        )
     }
 }
 
@@ -207,6 +245,7 @@ private fun SettingsPreview() {
             SettingsContent(
                 admin = SignedInAdmin("admin@example.com", "Alex Bernard"),
                 update = UpdateUiState("0.1.0"),
+                theme = ThemeChoice(AppTheme.DARK) {},
                 onUpdate = {},
                 onSignOut = {},
             )

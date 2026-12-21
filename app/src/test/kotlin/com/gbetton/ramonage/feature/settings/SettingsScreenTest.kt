@@ -1,10 +1,13 @@
 package com.gbetton.ramonage.feature.settings
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.gbetton.ramonage.core.ui.theme.AppTheme
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
 import com.gbetton.ramonage.feature.update.UpdateProblem
@@ -27,11 +30,14 @@ class SettingsScreenTest {
 
     private var updates = 0
 
-    private fun show(update: UpdateUiState) = compose.setContent {
+    private val chosen = mutableListOf<AppTheme>()
+
+    private fun show(update: UpdateUiState, theme: AppTheme = AppTheme.DARK) = compose.setContent {
         RamonageTheme {
             SettingsContent(
                 admin = SignedInAdmin("admin@example.com", "Alex Bernard"),
                 update = update,
+                theme = ThemeChoice(theme) { chosen += it },
                 onUpdate = { updates++ },
                 onSignOut = {},
             )
@@ -82,5 +88,23 @@ class SettingsScreenTest {
         show(updateState(available = "0.1.0.60", problem = UpdateProblem.INSTALL))
 
         showsText("L'installation n'a pas abouti. Réessayez.")
+    }
+
+    @Test
+    fun `turns the dark theme off`() {
+        show(updateState())
+
+        compose.onNodeWithText("Thème sombre").assertIsOn().performClick()
+
+        assertEquals(listOf(AppTheme.LIGHT), chosen)
+    }
+
+    @Test
+    fun `turns the dark theme on again`() {
+        show(updateState(), theme = AppTheme.LIGHT)
+
+        compose.onNodeWithText("Thème sombre").assertIsOff().performClick()
+
+        assertEquals(listOf(AppTheme.DARK), chosen)
     }
 }

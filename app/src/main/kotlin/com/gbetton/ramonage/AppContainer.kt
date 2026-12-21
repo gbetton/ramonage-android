@@ -21,6 +21,7 @@ import com.gbetton.ramonage.feature.appointments.AppointmentsRepository
 import com.gbetton.ramonage.feature.appointments.TravelsRepository
 import com.gbetton.ramonage.feature.customers.CustomersRepository
 import com.gbetton.ramonage.feature.route.DayRouteRepository
+import com.gbetton.ramonage.feature.settings.ThemeRepository
 import com.gbetton.ramonage.feature.signin.CredentialManagerGoogleAccounts
 import com.gbetton.ramonage.feature.signin.GoogleAccounts
 import com.gbetton.ramonage.feature.signin.GoogleServerCodes
@@ -33,24 +34,35 @@ import com.gbetton.ramonage.feature.update.UpdatesRepository
 import retrofit2.Retrofit
 
 /**
+ * What the device keeps across launches.
+ *
+ * @param cookies the cookies of the back end.
+ * @param lastAdmin the administrator last signed in.
+ * @param themes the theme chosen by each administrator.
+ */
+class KeptOnDevice(val cookies: SessionCookieJar, val lastAdmin: LastAdmin, val themes: ThemeRepository)
+
+/**
  * Creates the objects shared by the screens, by hand: the app is small enough not to need a dependency injection
  * library.
  *
  * @param backendUrl the root URL of the Ramonage back end, ending with a slash.
- * @param cookies the cookies of the back end, kept across launches.
- * @param lastAdmin the administrator last signed in, kept across launches.
+ * @param kept what the device keeps across launches.
  * @param serverCodes gives the codes that sign the last administrator in again.
  * @param installer installs the updates of the app.
  * @param googleAccounts gives the Google ID tokens to sign in with.
  */
 class AppContainer(
     backendUrl: String,
-    private val cookies: SessionCookieJar,
-    private val lastAdmin: LastAdmin,
+    private val kept: KeptOnDevice,
     private val serverCodes: GoogleServerCodes,
     private val installer: AppInstaller,
     val googleAccounts: GoogleAccounts = CredentialManagerGoogleAccounts(BuildConfig.GOOGLE_CLIENT_ID),
 ) {
+    private val cookies get() = kept.cookies
+    private val lastAdmin get() = kept.lastAdmin
+    val themeRepository: ThemeRepository get() = kept.themes
+
     /** For the sign-in, whose refusals are not a lost session: without the renewal, which uses it. */
     private val signInRetrofit: Retrofit by lazy { ApiClient.create(backendUrl, cookies) }
 

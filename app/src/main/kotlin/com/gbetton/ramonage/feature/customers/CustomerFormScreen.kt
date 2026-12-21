@@ -373,7 +373,7 @@ internal fun DiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
 @Composable
 internal fun fieldColors() = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = RamonageTheme.colors.accent,
-    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+    unfocusedBorderColor = RamonageTheme.colors.controlOutline,
     focusedLabelColor = RamonageTheme.colors.accentText,
     cursorColor = RamonageTheme.colors.accent,
     errorBorderColor = MaterialTheme.colorScheme.error,

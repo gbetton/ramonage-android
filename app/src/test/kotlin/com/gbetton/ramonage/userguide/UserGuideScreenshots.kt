@@ -22,6 +22,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gbetton.ramonage.api.model.HeatingSystemType
 import com.gbetton.ramonage.api.model.InsertType
 import com.gbetton.ramonage.core.network.ApiResult
+import com.gbetton.ramonage.core.ui.theme.AppTheme
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.feature.address.AddressesRepository
 import com.gbetton.ramonage.feature.appointments.AppointmentDates
@@ -62,6 +63,7 @@ import com.gbetton.ramonage.feature.home.HomeScreens
 import com.gbetton.ramonage.feature.route.DayRouteButton
 import com.gbetton.ramonage.feature.route.DayRouteUiState
 import com.gbetton.ramonage.feature.settings.SettingsContent
+import com.gbetton.ramonage.feature.settings.ThemeChoice
 import com.gbetton.ramonage.feature.signin.Instance
 import com.gbetton.ramonage.feature.signin.SessionState
 import com.gbetton.ramonage.feature.signin.SignInContent
@@ -115,14 +117,14 @@ class UserGuideScreenshots {
         )
     }
 
-    private fun showApp(search: String = "") {
+    private fun showApp(search: String = "", theme: AppTheme = AppTheme.DARK) {
         coEvery { addresses.suggest(any()) } returns ApiResult.Success(emptyList())
         coEvery { appointmentsRepository.travel() } returns ApiResult.Success(Travel.DISTANCE)
         coEvery { appointmentsRepository.period(any(), any()) } returns ApiResult.Success(sampleMonth)
         coEvery { appointmentsRepository.roads(any(), any()) } returns ApiResult.Success(sampleRoads)
         coEvery { travelsRepository.roadsToNext(any()) } returns ApiResult.Success(sampleTravels.roads)
         compose.setContent {
-            RamonageTheme {
+            RamonageTheme(theme) {
                 var opened by remember { mutableStateOf<String?>(null) }
                 HomeContent(
                     customer = CustomerUiState(id = opened, customer = sampleCustomers.find { it.id == opened }),
@@ -131,6 +133,7 @@ class UserGuideScreenshots {
                         SettingsContent(
                             admin = SignedInAdmin("alex.bernard@example.com", "Alex Bernard"),
                             update = updateState("0.1.0", available = "0.2.0"),
+                            theme = ThemeChoice(theme) {},
                             onUpdate = {},
                             onSignOut = {},
                         )
@@ -294,6 +297,13 @@ class UserGuideScreenshots {
         showApp()
         compose.onNodeWithText("Configuration", useUnmergedTree = true).performClick()
         capture("settings")
+    }
+
+    @Test
+    fun `appointments-light`() {
+        showApp(theme = AppTheme.LIGHT)
+        compose.onNodeWithText("Rendez-vous", useUnmergedTree = true).performClick()
+        capture("appointments-light")
     }
 
     private companion object {
