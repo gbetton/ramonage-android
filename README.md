@@ -303,8 +303,10 @@ Details:
   `ViewModel` over the repositories of the phone app. They are tested with `app-testing` on Robolectric, and tried on
   the Desktop Head Unit (see [Android Auto on a computer](#android-auto-on-a-computer)). The map of the day is drawn by
   the app itself (`feature/route/CarMap.kt`), as the car's own map cannot show a road: the tiles of the Plan IGN, through
-  the back end as on the web, are kept in memory, and the customers show before the road, which takes longer. The position
-  comes from Android's own `LocationManager`, only while this screen shows.
+  the back end as on the web, are kept in memory, and the customers show before the road, which takes longer. It shows in
+  a window on a virtual display (`CarMapWindow.kt`): drawn straight on the surface of the car, it could not be drawn again
+  after the process of the app has ended. The position comes from Android's own `LocationManager`, only while this screen
+  shows.
 - **Icons:** [Lucide](https://lucide.dev) icons redrawn as vector drawables, under the ISC license: see
   [`third_party/icons/`](third_party/icons/).
 - **Fonts:** variable fonts from [google/fonts](https://github.com/google/fonts), reduced to the Latin characters

@@ -25,14 +25,10 @@ class CarMap(
     val painter = MapPainter(carContext.getString(R.string.car_map_attribution))
     private val tiles = MapTiles(repository, scope, decoding, ::draw)
 
-    /**
-     * Where the map is drawn. The car gives the same surface again as another object, and refuses a drawing on it while
-     * the former one is not released.
-     */
-    private var container: SurfaceContainer? = null
+    /** Where the map is drawn, null without a surface. */
+    private var window: CarMapWindow? = null
         set(value) {
-            val former = field?.surface
-            if (former !== value?.surface) former?.release()
+            field?.release()
             field = value
             if (value == null) tiles.keepOnly(emptyList())
         }
@@ -61,7 +57,7 @@ class CarMap(
 
             override fun onStop(owner: LifecycleOwner) {
                 carContext.getCarService(AppManager::class.java).setSurfaceCallback(null)
-                container = null
+                window = null
             }
         }
 
@@ -84,12 +80,18 @@ class CarMap(
     }
 
     override fun onSurfaceAvailable(surfaceContainer: SurfaceContainer) {
-        container = surfaceContainer
+        // The car may give the same surface again: the former window leaves it before the next one takes it.
+        window = null
+        val surface = surfaceContainer.surface?.takeIf { it.isValid } ?: return
+        window =
+            CarMapWindow.open(carContext, surface, surfaceContainer) { canvas ->
+                camera?.let { painter.draw(canvas, it, content, position, tiles::picture) }
+            }
         fit()
     }
 
     override fun onSurfaceDestroyed(surfaceContainer: SurfaceContainer) {
-        container = null
+        window = null
     }
 
     override fun onVisibleAreaChanged(visibleArea: Rect) {
@@ -118,7 +120,7 @@ class CarMap(
 
     /** Shows the whole day in the part of the surface the car leaves free. */
     private fun fit() {
-        val surface = container ?: return
+        val surface = window?.size ?: return
         val area = visible ?: Area(0f, 0f, surface.width.toFloat(), surface.height.toFloat())
         val density = surface.dpi.coerceAtLeast(NORMAL_DPI) / NORMAL_DPI.toFloat()
         val moved = camera?.takeIf { movedByHand }
@@ -127,15 +129,10 @@ class CarMap(
     }
 
     private fun draw() {
+        val window = window ?: return
         val camera = camera ?: return
-        val surface = container?.surface?.takeIf { it.isValid } ?: return
-        val canvas = surface.lockCanvas(null)
-        try {
-            tiles.keepOnly(camera.tiles(canvas.width, canvas.height))
-            painter.draw(canvas, camera, content, position, tiles::picture)
-        } finally {
-            surface.unlockCanvasAndPost(canvas)
-        }
+        tiles.keepOnly(camera.tiles(window.size.width, window.size.height))
+        window.redraw()
     }
 
     private companion object {
