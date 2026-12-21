@@ -60,6 +60,8 @@ enum class SaveError {
  * @param roadsToNext the roads from the appointments of each day chosen so far to the next one of their day, by the id
  *   of the appointment they start from.
  * @param searchFrom when the form opened: the next free slots are looked for from then on.
+ * @param searchMinutes how long the next free slots must last at least: the duration in the car, where it is chosen
+ *   first; half an hour on the phone.
  * @param searchSettled the customers whose road was asked for the near slot: known, missing or failed.
  * @param roadsLoading whether roads are asked: the calendar then shows the availability without proximity.
  * @param deleted whether the appointment was deleted, rather than saved.
@@ -83,6 +85,7 @@ data class AppointmentFormUiState(
     val roadsToNext: Map<LocalDate, Map<String, Road>> = emptyMap(),
     val roadsLoading: Boolean = false,
     val searchFrom: LocalDateTime? = null,
+    val searchMinutes: Int = SLOT_MINUTES,
     val searchSettled: Set<String> = emptySet(),
     val saving: Boolean = false,
     val saveError: SaveError? = null,
@@ -141,7 +144,18 @@ data class AppointmentFormUiState(
     /** What the next free slots depend on, once the form is open. */
     val searchInputs: SearchInputs?
         get() = searchFrom?.let {
-            SearchInputs(it, appointment, date, months, values?.customer?.id, travel, nearness, roads, searchSettled)
+            SearchInputs(
+                from = it,
+                appointment = appointment,
+                date = date,
+                months = months,
+                customer = values?.customer?.id,
+                travel = travel,
+                nearness = nearness,
+                roads = roads,
+                settled = searchSettled,
+                minutes = searchMinutes,
+            )
         }
 
     companion object {
@@ -197,9 +211,12 @@ class AppointmentFormViewModel(
         loader.loadMonth(month)
     }
 
-    /** Up to how many kilometers or minutes another appointment is near: the near slot may need more roads. */
-    fun changeNearness(nearness: Int) {
-        state.update { it.copy(nearness = nearness) }
+    /**
+     * Up to how many kilometers or minutes another appointment is near, and how long the next free slots must last at
+     * least: the near slot may need more roads.
+     */
+    fun changeSearch(nearness: Int = state.value.nearness, minutes: Int = state.value.searchMinutes) {
+        state.update { it.copy(nearness = nearness, searchMinutes = minutes) }
         loader.askSearchRoads()
     }
 

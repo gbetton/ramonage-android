@@ -52,6 +52,7 @@ class CustomerCarScreenTest {
     private val next = AppointmentStart("a2", LocalDate.of(2027, 1, 14), 14 * 60)
     private val last = AppointmentStart("a1", LocalDate.of(2026, 1, 13), 9 * 60 + 30)
     private var historyOpened = 0
+    private val newFor = mutableListOf<Customer>()
 
     private fun answer(customer: ApiResult<Customer>, dates: ApiResult<AppointmentDates>) {
         coEvery { customers.customer(customer().id) } returns customer
@@ -62,6 +63,7 @@ class CustomerCarScreenTest {
         carContext,
         customer(),
         onHistory = { historyOpened++ },
+        onNewAppointment = newFor::add,
         createCustomer = { CustomerViewModel(customers) },
         createDates = { AppointmentDatesViewModel(appointments) },
     )
@@ -112,8 +114,11 @@ class CustomerCarScreenTest {
         assertEquals(Intent.ACTION_DIAL, dialer.action)
         assertEquals("tel:0612345678", dialer.dataString)
 
-        screen.details.header!!.endHeaderActions.single().tap()
+        val (add, history) = screen.details.header!!.endHeaderActions
+        history.tap()
         assertEquals(1, historyOpened)
+        add.tap()
+        assertEquals(listOf(customer()), newFor)
     }
 
     @Test
@@ -125,7 +130,8 @@ class CustomerCarScreenTest {
             advanceUntilIdle()
 
             assertTrue(screen.details.pane.actions.none { it.isEnabled })
-            assertTrue(screen.details.header!!.endHeaderActions.isEmpty())
+            // Only the button to add an appointment.
+            assertEquals(1, screen.details.header!!.endHeaderActions.size)
             assertEquals(listOf("—", "—"), screen.lines["Coordonnées"])
             assertEquals("Tuyau de raccordement : non", screen.lines.getValue("Installation").last())
             assertEquals(listOf("Aucun rendez-vous pour ce client."), screen.lines["Rendez-vous"])
@@ -139,7 +145,8 @@ class CustomerCarScreenTest {
         advanceUntilIdle()
 
         assertEquals(listOf("Prochain : —", "Dernier : —"), screen.lines["Rendez-vous"])
-        assertEquals(1, screen.details.header!!.endHeaderActions.size)
+        // The button to add an appointment, and the history.
+        assertEquals(2, screen.details.header!!.endHeaderActions.size)
     }
 
     @Test

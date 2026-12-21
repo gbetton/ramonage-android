@@ -56,6 +56,17 @@ class ProximityTest {
     }
 
     @Test
+    fun `finds the appointments around a start, in its half-day only`() {
+        val morning = appointment("09:00", "10:00", "Favre")
+        val late = appointment("11:00", "11:30", "Martin")
+        val slots = day(morning, late, appointment("15:00", "16:00", "Roux")).slots()
+
+        assertEquals(morning to late, neighbors(slots, workingHours, minutesOf("10:00")))
+        assertEquals(late to null, neighbors(slots, workingHours, minutesOf("11:30")))
+        assertEquals(null to null, neighbors(slots, workingHours, minutesOf("12:30")))
+    }
+
+    @Test
     fun `asks the roads to the customers of the half-days with a free slot only`() {
         val schedule =
             day(appointment("08:00", "12:00", "Favre"), appointment("14:00", "15:00", "Martin"))

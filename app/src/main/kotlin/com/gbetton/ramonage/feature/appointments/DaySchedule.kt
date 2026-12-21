@@ -48,6 +48,8 @@ data class Absence(val start: Int?, val end: Int?, val text: String?) {
         get() = start == null || end == null
 
     fun covers(minutes: Int): Boolean = start == null || end == null || minutes in Period(start, end)
+
+    fun overlaps(from: Int, to: Int): Boolean = start == null || end == null || (start < to && end > from)
 }
 
 /** A period of the day, from [start] included to [end] excluded, in minutes of the day. */
@@ -163,6 +165,10 @@ fun DaySchedule.periods(): List<DaySegment> {
     }
     return periods
 }
+
+/** The runs of free time an appointment can be booked in, absences included, as [slots] counts them. */
+fun DaySchedule.freeRuns(): List<Period> =
+    copy(absences = emptyList()).periods().filterIsInstance<DaySegment.Free>().map { Period(it.start, it.end) }
 
 /** The time from [now] to [end], free or taken by an absence. */
 private fun DaySchedule.freeOrAbsent(now: Int, end: Int): DaySegment {

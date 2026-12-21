@@ -35,7 +35,7 @@ const val MAX_NOTES_LENGTH = 2000
 private const val LAST_END_OF_DAY = DAY_MINUTES - SLOT_MINUTES
 
 /** The usual length of a visit, proposed once the start is chosen. */
-private const val USUAL_MINUTES = 60
+internal const val USUAL_MINUTES = 60
 
 /** The form of the appointment [appointment] of the day [date]. */
 fun formValues(appointment: Appointment, date: LocalDate) = AppointmentFormValues(

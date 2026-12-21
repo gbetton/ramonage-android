@@ -43,11 +43,13 @@ data class ChangedSlot(val date: LocalDate, val start: Int, val end: Int)
  * @param now the moment the search starts from: the free slots starting before it are gone by.
  * @param day the agenda of a day, without the appointment changed; null while its month is not loaded.
  * @param changed the slot of the appointment changed, if any.
+ * @param minutes how long the free time from the start must last at least.
  */
 class SlotSearch(
     private val now: LocalDateTime,
     private val day: (LocalDate) -> DaySchedule?,
     private val changed: ChangedSlot?,
+    private val minutes: Int = SLOT_MINUTES,
 ) {
     /** The first day after the search: today and the next 3 months are searched. */
     val end: LocalDate = now.toLocalDate().plusMonths(SEARCH_MONTHS)
@@ -103,18 +105,20 @@ class SlotSearch(
         .distinct()
 
     /**
-     * The starts of the free slots of the day that can be suggested: not gone by, not during an absence, and not the
-     * slot of the appointment changed.
+     * The starts of the free slots of the day that can be suggested: not gone by, free for [minutes] without an
+     * appointment, an absence or the break, and not the slot of the appointment changed.
      */
     private fun openStarts(date: LocalDate, schedule: DaySchedule): List<Int> {
         val nowMinutes = now.hour * MINUTES_PER_HOUR + now.minute
         val changed = changed?.takeIf { it.date == date }
+        val runs = schedule.freeRuns()
         return schedule.slots()
             .filterIsInstance<DaySegment.Free>()
             .map { it.start }
             .filter { start ->
                 (date != now.toLocalDate() || start >= nowMinutes) &&
-                    schedule.absences.none { it.covers(start) } &&
+                    runs.any { start in it && start + minutes <= it.end } &&
+                    schedule.absences.none { it.overlaps(start, start + minutes) } &&
                     (changed == null || start + SLOT_MINUTES <= changed.start || start >= changed.end)
             }
     }

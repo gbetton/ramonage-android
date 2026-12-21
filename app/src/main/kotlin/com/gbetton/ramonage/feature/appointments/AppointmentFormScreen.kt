@@ -180,7 +180,7 @@ private fun ColumnScope.FormFields(state: AppointmentFormUiState, inputs: FormIn
             )
         }
         CustomerField(state, inputs.suggestions, viewModel)
-        NearnessSlider(state, viewModel::changeNearness)
+        NearnessSlider(state, { viewModel.changeSearch(nearness = it) })
         val suggestions by viewModel.nextSlots.collectAsStateWithLifecycle()
         NextSlotsField(suggestions, state) { slot ->
             state.values?.let { viewModel.change(it.copy(date = slot.date)) }

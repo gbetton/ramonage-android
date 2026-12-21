@@ -36,11 +36,13 @@ import kotlinx.coroutines.flow.onEach
  *
  * @param opened the appointment, as the day gave it: shown so until its last version is loaded.
  * @param onCustomer opens the details of the customer.
+ * @param onEdit opens the form of the appointment, as last loaded.
  */
 class AppointmentCarScreen(
     carContext: CarContext,
     private val opened: DatedAppointment,
     private val onCustomer: (Customer) -> Unit,
+    private val onEdit: (DatedAppointment) -> Unit,
     createCustomer: () -> CustomerViewModel,
     createAppointments: () -> CustomerHistoryViewModel,
 ) : ViewModelCarScreen(carContext) {
@@ -107,7 +109,14 @@ class AppointmentCarScreen(
                 .setIcon(carContext.emberIcon(R.drawable.ic_customer))
                 .setOnClickListener { onCustomer(customer) }
                 .build()
-        return PaneTemplate.Builder(pane).setHeader(header(customer.fullName).addEndHeaderAction(open).build()).build()
+        val edit =
+            Action
+                .Builder()
+                .setIcon(carContext.emberIcon(R.drawable.ic_edit))
+                .setOnClickListener { onEdit(dated) }
+                .build()
+        val header = header(customer.fullName).addEndHeaderAction(edit).addEndHeaderAction(open).build()
+        return PaneTemplate.Builder(pane).setHeader(header).build()
     }
 
     /** "09:30 – 10:30 · 1 h", in orange. */

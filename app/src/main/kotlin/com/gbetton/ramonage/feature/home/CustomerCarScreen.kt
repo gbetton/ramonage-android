@@ -30,11 +30,13 @@ import kotlinx.coroutines.flow.onEach
  * when it cannot be loaded again: the network is often lost on the road.
  *
  * @param opened the customer, as the list gave it: its name is the title until it is loaded.
+ * @param onNewAppointment adds an appointment for the customer.
  */
 class CustomerCarScreen(
     carContext: CarContext,
     private val opened: Customer,
     private val onHistory: () -> Unit,
+    private val onNewAppointment: (Customer) -> Unit,
     createCustomer: () -> CustomerViewModel,
     createDates: () -> AppointmentDatesViewModel,
 ) : ViewModelCarScreen(carContext) {
@@ -79,11 +81,17 @@ class CustomerCarScreen(
         Header.Builder().setStartHeaderAction(Action.BACK).setTitle(customer.fullName)
 
     private fun details(customer: Customer, dates: AppointmentDates?): Template {
-        val header = header(customer)
+        val header = header(customer).addEndHeaderAction(newAppointment(customer))
         // Without a past appointment, there is no history, as on the phone.
         if (dates == null || dates.last != null) header.addEndHeaderAction(history())
         return PaneTemplate.Builder(pane.of(customer, dates)).setHeader(header.build()).build()
     }
+
+    private fun newAppointment(customer: Customer) = Action
+        .Builder()
+        .setIcon(carContext.emberIcon(R.drawable.ic_add))
+        .setOnClickListener { onNewAppointment(customer) }
+        .build()
 
     private fun history() = Action
         .Builder()

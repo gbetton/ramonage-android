@@ -78,6 +78,37 @@
     <string name="car_day_rest">Suite de la journée, à partir de %1$s</string>
     <!-- When an appointment is, and how long it lasts: "09:30 – 10:30 · 1 h". -->
     <string name="car_appointment_times">%1$s – %2$s · %3$s</string>
+    <!-- The lines of the form of an appointment in the car, each opening its choices. -->
+    <string name="car_form_day">Jour</string>
+    <string name="car_form_time">Horaire</string>
+    <string name="car_form_duration">Durée</string>
+    <string name="car_form_to_choose">À choisir</string>
+    <!-- The start and the end chosen: "09:30 – 10:30". -->
+    <string name="car_form_times">%1$s – %2$s</string>
+    <!-- The title of the choices of the start: "Horaire · Lun. 21 déc.". -->
+    <string name="car_form_choice_title">%1$s · %2$s</string>
+    <!-- The next slot near another appointment: "Mar. 22 déc. · 14:00 · à moins de 10 km", then its button. -->
+    <string name="car_form_next_within">%1$s · à moins de %2$s</string>
+    <string name="car_form_within">À moins de %1$s</string>
+    <!-- A duration that the start chosen has no room for: it can still be chosen, with another start. -->
+    <string name="car_form_too_long">Trop long pour cet horaire, un autre sera à choisir</string>
+    <!-- The roads from the appointments before and after a start: a distance or a driving time, "6,4 km" or "9 min". -->
+    <string name="car_form_road_before">Avant : %1$s</string>
+    <string name="car_form_road_after">Après : %1$s</string>
+    <!-- The free time of a day: "2 h 30 libres". -->
+    <string name="car_form_day_free">%1$s libres</string>
+    <!-- The same, once it is known whether one of its free times is near another appointment. -->
+    <string name="car_form_day_near">%1$s libres · créneau proche</string>
+    <string name="car_form_day_far">%1$s libres · tous éloignés</string>
+    <string name="car_form_day_full">Complet</string>
+    <string name="car_form_none">Aucun horaire libre ce jour-là</string>
+    <!-- The last line of the choices longer than the car allows, which opens the next ones from "14:00". -->
+    <string name="car_form_later">Plus tard, à partir de %1$s</string>
+    <!-- The same for the durations, from "4 h". -->
+    <string name="car_form_longer">Plus long, à partir de %1$s</string>
+    <!-- The same for the days, from "mardi 12 janvier". -->
+    <string name="car_form_next_days">Jours suivants, à partir du %1$s</string>
+    <string name="car_form_other_time">Choisir un autre horaire</string>
     <string name="car_customers">Clients</string>
     <!-- Opens the route of the whole day, on the phone. -->
     <string name="car_day_route">Journée</string>

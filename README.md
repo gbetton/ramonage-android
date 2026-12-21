@@ -154,6 +154,20 @@ car may cut. *Itinéraire* opens the navigation app of the car and *Appeler* its
 appointment history, by year, the most recent first; when the car cannot list them all, the last line tells how many
 older ones there are.
 
+An appointment is added without typing: tapping a free time of the day opens a new one there, the **+** at the top of a
+customer's details opens one for that customer, today, and the pencil at the top of an appointment's details changes it.
+The form lists the customer, the duration, an hour unless another one is chosen, the two next slots, the earliest in
+orange and the earliest near another appointment in green, then the day and the times, from the start to the end. The
+two slots are free for the whole duration: the button of each, in its color, sets the day and the start at once. Each
+other line opens a list to choose from. The customer is found with the search of the customers, by voice while driving.
+The days are the next ones but Sundays, with their free time, in green when a slot is near another appointment and in
+orange when all are far. The times open the whole day as on the phone, to choose the start: its free half hours, in
+green or orange by the same rule, between the appointments, each with the road to the customer chosen. The form then
+keeps the roads to the appointments before and after the start. A start with less free time shortens the duration;
+choosing a longer one then asks for another start. The check at the top saves the appointment, once a customer and a
+start are chosen, and the bin deletes it, after asking. A short message then tells what was done. The notes are typed on
+the phone and kept as they are.
+
 ## Technical decisions
 
 The code is mostly written with an AI assistant and little reviewed by hand, so the stack favors strict typing and
