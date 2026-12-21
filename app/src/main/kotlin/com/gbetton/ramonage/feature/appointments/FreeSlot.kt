@@ -30,11 +30,13 @@ import com.gbetton.ramonage.core.ui.theme.EmberBright
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 
 /**
- * A free half hour, in a dashed green frame. In the form, tapping it sets the start: it is pale orange when not near
- * another appointment, and orange when chosen.
+ * A free half hour, in a dashed green frame. In the agenda, tapping it adds an appointment there. In the form, tapping
+ * it sets the start: it is pale orange when not near another appointment, and orange when chosen.
  */
 @Composable
-internal fun FreeSlot(start: Int, picking: SlotPicking?) {
+internal fun FreeSlot(slot: DaySegment.Free, actions: DayGridActions) {
+    val start = slot.start
+    val picking = actions.picking
     val chosen = picking?.chosen == start
     val far = picking?.near?.let { start !in it } == true
     val (background, frame, content) = freeSlotColors(chosen, far)
@@ -53,7 +55,7 @@ internal fun FreeSlot(start: Int, picking: SlotPicking?) {
                     ),
                 )
             }
-            .then(if (picking == null) Modifier else Modifier.pickable(start, picking, near = !far))
+            .then(picking?.let { Modifier.pickable(start, it, near = !far) } ?: Modifier.addable(slot, actions.onAdd))
             .padding(horizontal = 10.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
@@ -91,6 +93,13 @@ private fun freeSlotColors(chosen: Boolean, far: Boolean): Triple<Color, Color, 
         RamonageTheme.colors.freeBorder,
         RamonageTheme.colors.freeText,
     )
+}
+
+/** Adds an appointment on [slot] through [onAdd], if given, when tapped. */
+@Composable
+private fun Modifier.addable(slot: DaySegment.Free, onAdd: ((DaySegment.Free) -> Unit)?): Modifier {
+    if (onAdd == null) return this
+    return clickable(onClickLabel = stringResource(R.string.appointment_new)) { onAdd(slot) }
 }
 
 /** Sets the start at [start] when tapped, read out as such, and whether it is near another appointment. */

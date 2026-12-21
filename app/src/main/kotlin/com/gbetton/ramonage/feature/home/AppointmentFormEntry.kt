@@ -64,7 +64,7 @@ internal fun AppointmentFormEntry(
 ) {
     val date = LocalDate.parse(route.date)
     if (route.id == null) {
-        NewAppointmentForm(date, route.customerId, customers, forms, onDone)
+        NewAppointmentForm(route, customers, forms, onDone)
     } else {
         AppointmentForm(route.id, date, forms, onDone)
     }
@@ -115,17 +115,18 @@ private fun AppointmentForm(
 }
 
 /**
- * The form of a new appointment on the day [date], for the customer [customerId] if given, searched otherwise among
- * [customers]. Once added, its day is loaded again.
+ * The form of the new appointment of [route], for its customer if given, searched otherwise among [customers]. Once
+ * added, its day is loaded again.
  */
 @Composable
 private fun NewAppointmentForm(
-    date: LocalDate,
-    customerId: String?,
+    route: AppointmentFormRoute,
     customers: AppointmentCustomers,
     forms: AppointmentForms,
     onDone: (AppointmentFormResult?) -> Unit,
 ) {
+    val date = LocalDate.parse(route.date)
+    val customerId = route.customerId
     val state by customers.customer.uiState.collectAsStateWithLifecycle()
     // After the app was restarted on the form, the customer is loaded again.
     LaunchedEffect(customerId) { customerId?.let(customers.customer::open) }
@@ -134,7 +135,9 @@ private fun NewAppointmentForm(
     val found by customers.suggestions.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(formState.customerSearch) { customers.suggestions.search(formState.customerSearch) }
     LaunchedEffect(customer) {
-        if (customerId == null || customer != null) forms.form.open(date, customer = customer?.toAppointmentCustomer())
+        if (customerId == null || customer != null) {
+            forms.form.open(date, customer = customer?.toAppointmentCustomer(), slot = route.slot)
+        }
     }
     AppointmentFormScreen(
         viewModel = forms.form,

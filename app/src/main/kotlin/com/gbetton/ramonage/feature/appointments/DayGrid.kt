@@ -44,12 +44,14 @@ import com.gbetton.ramonage.feature.customers.sortName
 
 /**
  * What the blocks of the day do. [travelToNext] gives the road from an appointment to the next one, if known. In the
- * agenda: [actions] beside each appointment, which opens its form through [onEdit] when tapped elsewhere. In the form
- * of an appointment: [picking] the start among the free half hours.
+ * agenda: [actions] beside each appointment, which opens its form through [onEdit] when tapped elsewhere, and [onAdd]
+ * opens the form of a new appointment on the free half hour tapped. In the form of an appointment: [picking] the start
+ * among the free half hours.
  */
 class DayGridActions(
     val actions: @Composable (Appointment) -> Unit = {},
     val onEdit: ((Appointment) -> Unit)? = null,
+    val onAdd: ((DaySegment.Free) -> Unit)? = null,
     val picking: SlotPicking? = null,
     val travelToNext: @Composable (Appointment) -> String? = { null },
 )
@@ -129,7 +131,7 @@ private fun Segment(segment: DaySegment, short: Boolean, actions: DayGridActions
         is DaySegment.Free if picking != null && absence != null ->
             AbsenceBlock(DaySegment.Absent(segment.start, segment.end, absence), short = true, picking)
 
-        is DaySegment.Free -> FreeSlot(segment.start, picking)
+        is DaySegment.Free -> FreeSlot(segment, actions)
 
         is DaySegment.Absent -> AbsenceBlock(segment, short)
 

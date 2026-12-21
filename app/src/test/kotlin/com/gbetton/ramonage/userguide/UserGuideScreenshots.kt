@@ -179,7 +179,7 @@ class UserGuideScreenshots {
     private fun SampleAppointmentForm(route: AppointmentFormRoute, onDone: (AppointmentFormResult?) -> Unit) {
         val date = LocalDate.parse(route.date)
         if (route.id == null) {
-            appointmentForm.open(date)
+            appointmentForm.open(date, slot = route.slot)
         } else {
             sampleDay.appointments.find { it.id == route.id }?.let { appointmentForm.open(date, it) }
         }

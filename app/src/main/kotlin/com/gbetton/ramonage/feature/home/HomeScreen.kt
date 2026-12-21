@@ -41,6 +41,7 @@ import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.feature.appointments.Appointment
 import com.gbetton.ramonage.feature.appointments.AppointmentFormResult
 import com.gbetton.ramonage.feature.appointments.CustomerAppointmentsActions
+import com.gbetton.ramonage.feature.appointments.DaySegment
 import com.gbetton.ramonage.feature.appointments.today
 import com.gbetton.ramonage.feature.customers.Customer
 import com.gbetton.ramonage.feature.customers.CustomerCallbacks
@@ -81,10 +82,21 @@ data object AppointmentsRoute : NavKey
 
 /**
  * The form of the appointment [id], on the day [date] ("2026-12-14") where the agenda showed it; of a new appointment
- * on that day when [id] is null, for the customer [customerId] if given.
+ * on that day when [id] is null, for the customer [customerId] if given, from [start] to [end], in minutes of the day,
+ * when a free half hour was tapped.
  */
 @Serializable
-data class AppointmentFormRoute(val id: String?, val date: String, val customerId: String? = null) : NavKey
+data class AppointmentFormRoute(
+    val id: String?,
+    val date: String,
+    val customerId: String? = null,
+    val start: Int? = null,
+    val end: Int? = null,
+) : NavKey {
+    /** The free half hour tapped in the agenda, if any. */
+    val slot: DaySegment.Free?
+        get() = if (start == null || end == null) null else DaySegment.Free(start, end)
+}
 
 @Serializable
 data object SettingsRoute : NavKey
@@ -120,12 +132,12 @@ class HomeScreens(
 
 /**
  * Where the agenda goes: the details of the customer of an id, the form of an appointment of a day, the form of a new
- * appointment on a day.
+ * appointment on a day, over a free half hour if one was tapped.
  */
 class AgendaNavigation(
     val onOpenCustomer: (String) -> Unit,
     val onEdit: (Appointment, LocalDate) -> Unit,
-    val onNew: (LocalDate) -> Unit = {},
+    val onNew: (LocalDate, DaySegment.Free?) -> Unit = { _, _ -> },
 )
 
 /**
@@ -330,7 +342,9 @@ private fun EntryProviderScope<NavKey>.appointmentEntries(
             AgendaNavigation(
                 onOpenCustomer = onOpenCustomer,
                 onEdit = { appointment, date -> backStack.add(AppointmentFormRoute(appointment.id, "$date")) },
-                onNew = { date -> backStack.add(AppointmentFormRoute(null, "$date")) },
+                onNew = { date, slot ->
+                    backStack.add(AppointmentFormRoute(null, "$date", start = slot?.start, end = slot?.end))
+                },
             )
         screens.appointments(navigation, messages.host)
     }

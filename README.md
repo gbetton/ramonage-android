@@ -72,8 +72,9 @@ town, and each free half hour in green. After the town comes the road to the nex
 as **6,4 km ↓**, or **9 min ↓** when the planning settings of the web app show driving times; there is none after the
 last appointment, nor when the road is not known. The break between the morning and the afternoon is gray, and so is an absence, with its
 text: its half hours are not free. Swipe left for the next day and right for the day before;
-**Aujourd'hui** comes back to today. The orange **+** opens the form of a new appointment on the day shown. Each day
-is loaded again each time it is shown.
+**Aujourd'hui** comes back to today. The orange **+** opens the form of a new appointment on the day shown;
+tapping a free half hour opens it with that half hour as its start and end. Each day is loaded again each time it is
+shown.
 
 The three icons of each appointment call its customer (the dialer opens with the number, greyed out without
 one), open the customer's details, in the Rendez-vous tab, and open Google Maps with the directions to the address.
@@ -111,8 +112,9 @@ and confirms what was done. Closing the form after a change asks for a confirmat
 **Nouveau rendez-vous** is the same form, without **Supprimer**. From the agenda, **Client \*** searches the customer
 once the typing pauses, by name, phone, e-mail or address, and suggests the first 10 found just below; ✕ clears the customer chosen
 to search another one. From a customer's details, the customer is already chosen. The near and far slots show once
-the customer is chosen. The start and the end are empty until chosen. **Créer le rendez-vous** tells what is
-missing, adds the appointment, then the agenda shows it and confirms it.
+the customer is chosen. The start and the end are empty until chosen, unless a free half hour of the agenda
+was tapped. **Créer le rendez-vous** tells what is missing, adds the appointment, then the agenda shows it and
+confirms it.
 
 <img src="docs/images/appointment-new.png" alt="Form of a new appointment with the customers found for ann" width="270">
 

@@ -25,6 +25,7 @@ import com.gbetton.ramonage.feature.appointments.AppointmentDatesUiState
 import com.gbetton.ramonage.feature.appointments.AppointmentFormResult
 import com.gbetton.ramonage.feature.appointments.AppointmentStart
 import com.gbetton.ramonage.feature.appointments.CustomerAppointmentsCard
+import com.gbetton.ramonage.feature.appointments.DaySegment
 import com.gbetton.ramonage.feature.appointments.appointment
 import com.gbetton.ramonage.feature.appointments.today
 import com.gbetton.ramonage.feature.customers.customer
@@ -101,7 +102,10 @@ class HomeScreenTest {
                             TextButton(onClick = { navigation.onEdit(appointment("09:00", "10:00"), MONDAY) }) {
                                 Text("Ouvrir le rendez-vous")
                             }
-                            TextButton(onClick = { navigation.onNew(MONDAY) }) { Text("Ajouter") }
+                            TextButton(onClick = { navigation.onNew(MONDAY, null) }) { Text("Ajouter") }
+                            TextButton(onClick = { navigation.onNew(MONDAY, DaySegment.Free(540, 570)) }) {
+                                Text("Libre")
+                            }
                         }
                     },
                     customerHistory = { id, onBack ->
@@ -115,6 +119,7 @@ class HomeScreenTest {
                         val date = LocalDate.parse(form.date)
                         Column {
                             Text("Formulaire ${form.id ?: "nouveau"} du $date pour ${form.customerId ?: "?"}")
+                            form.slot?.let { Text("De ${it.start} à ${it.end}") }
                             TextButton(onClick = { onDone(null) }) { Text("Fermer") }
                             TextButton(onClick = {
                                 onDone(AppointmentFormResult(false, date, date, form.id == null))
@@ -271,6 +276,16 @@ class HomeScreenTest {
 
         compose.onNodeWithText("Agenda").assertIsDisplayed()
         compose.onNodeWithText("Rendez-vous créé").assertIsDisplayed()
+    }
+
+    @Test
+    fun `opens the form of a new appointment over a free half hour of the agenda`() {
+        compose.onNodeWithText("Rendez-vous", useUnmergedTree = true).performClick()
+
+        compose.onNodeWithText("Libre").performClick()
+
+        compose.onNodeWithText("Formulaire nouveau du 2026-12-14 pour ?").assertIsDisplayed()
+        compose.onNodeWithText("De 540 à 570").assertIsDisplayed()
     }
 
     @Test

@@ -182,17 +182,23 @@ class AppointmentFormViewModel(
         state.map { suggestions.of(it.searchInputs)?.slots }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /**
-     * Opens the form of [appointment] of the day [date], or of a new appointment on that day, for [customer] if given.
+     * Opens the form of [appointment] of the day [date], or of a new appointment on that day, for [customer] and over
+     * the free half hour [slot] if given: a start chosen later moves the end with it.
      * The form already open for the same appointment is kept as it is, when the screen is shown again (rotation).
      */
-    fun open(date: LocalDate, appointment: Appointment? = null, customer: AppointmentCustomer? = null) {
+    fun open(
+        date: LocalDate,
+        appointment: Appointment? = null,
+        customer: AppointmentCustomer? = null,
+        slot: DaySegment.Free? = null,
+    ) {
         val current = state.value
         val same =
             current.date != null && current.appointment?.id == appointment?.id &&
                 (appointment != null || current.customerFixed == (customer != null))
         if (same && !current.done) return
         close()
-        val initial = if (appointment == null) newFormValues(date, customer) else formValues(appointment, date)
+        val initial = if (appointment == null) newFormValues(date, customer, slot) else formValues(appointment, date)
         state.value =
             AppointmentFormUiState(
                 appointment = appointment,
