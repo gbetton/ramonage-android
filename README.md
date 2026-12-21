@@ -134,24 +134,25 @@ customer, the town and the road to the next one, the free time in green, each ru
 the break, and the absences with their reason. Each number of the list is the number of the same customer on the map,
 where the road of the day, from the departure address and back, is in orange; a customer whose address is not located
 has a gray number and no marker. The arrow of each appointment opens the navigation app of the car with the directions
-to its customer. *Journée* opens the route of the whole day in Google Maps on the phone, only when parked, as Android
-Auto takes one destination at a time. The map can be moved and zoomed; the target shows where the car is, as a blue dot,
-after asking for the permission on the phone the first time, and the position itself is not sent; the pictures of the
-map around it, asked from the back end, still tell roughly where the car is. The arrows show the previous and next days,
-and the calendar, on the map, comes back to today. When the car cannot list the whole day, the last line opens the rest
-of it.
+to its customer. The orange arrow button opens the route of the whole day in Google Maps on the phone, only when parked,
+as Android Auto takes one destination at a time. The map can be moved and zoomed; the target shows where the car is, as
+a blue dot, after asking for the permission on the phone the first time, and the position itself is not sent; the
+pictures of the map around it, asked from the back end, still tell roughly where the car is. The arrows show the
+previous and next days, and the calendar, on the map, comes back to today. When the car cannot list the whole day, the
+last line opens the rest of it.
 
 Tapping an appointment opens its details: the date, the times and the duration, the customer's phone number and address,
 the installation, and the notes of the appointment, which the car may cut. *Itinéraire* and *Appeler* work as in the
 customer's details, which the icon at the top opens.
 
-*Clients* opens the customers, in the order of the phone: name, address, appliances in orange, and a button that opens the
-dialer of the car. The search field above finds the others as on the phone, by voice while driving, with the keyboard
-when parked. The car limits the number of lines: the last one then tells how many other customers there are.
+The button beside it opens the customers, in the order of the phone: name, address, appliances in orange, and a button
+that opens the dialer of the car. The search field above finds the others as on the phone, by voice while driving, with
+the keyboard when parked. The car limits the number of lines: the last one then tells how many other customers there
+are.
 
 Tapping a customer opens their details: contact details, installation, next and last appointments, and notes, which the
-car may cut. *Itinéraire* opens the navigation app of the car and *Appeler* its dialer. The calendar at the top opens the
-appointment history, by year, the most recent first; when the car cannot list them all, the last line tells how many
+car may cut. *Itinéraire* opens the navigation app of the car and *Appeler* its dialer. The calendar at the top opens
+the appointment history, by year, the most recent first; when the car cannot list them all, the last line tells how many
 older ones there are.
 
 An appointment is added without typing: tapping a free time of the day opens a new one there, the **+** at the top of a

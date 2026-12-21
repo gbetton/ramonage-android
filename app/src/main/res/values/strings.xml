@@ -109,9 +109,7 @@
     <!-- The same for the days, from "mardi 12 janvier". -->
     <string name="car_form_next_days">Jours suivants, à partir du %1$s</string>
     <string name="car_form_other_time">Choisir un autre horaire</string>
-    <string name="car_customers">Clients</string>
-    <!-- Opens the route of the whole day, on the phone. -->
-    <string name="car_day_route">Journée</string>
+    <!-- Once the route of the whole day is opened. -->
     <string name="car_day_route_opened">Itinéraire ouvert sur le téléphone.</string>
     <!-- The source of the map, which the IGN asks to show on it. -->
     <string name="car_map_attribution">Plan IGN © IGN Géoplateforme</string>
