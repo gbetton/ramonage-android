@@ -36,12 +36,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.gbetton.ramonage.R
 import com.gbetton.ramonage.core.ui.AlertCard
-import com.gbetton.ramonage.core.ui.theme.AlertOnDark
-import com.gbetton.ramonage.core.ui.theme.EmberBright
-import com.gbetton.ramonage.core.ui.theme.EmberLight
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
-import com.gbetton.ramonage.core.ui.theme.Stone300
-import com.gbetton.ramonage.core.ui.theme.Stone400
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
 import com.gbetton.ramonage.feature.update.UpdateProblem
 import com.gbetton.ramonage.feature.update.UpdateUiState
@@ -75,7 +70,7 @@ fun SettingsContent(
         Text(
             text = stringResource(R.string.settings_account_and_app).uppercase(),
             style = MaterialTheme.typography.labelSmall,
-            color = Stone400,
+            color = RamonageTheme.colors.muted,
             modifier = Modifier.padding(start = 4.dp, top = 8.dp).semantics { heading() },
         )
         Group {
@@ -95,25 +90,34 @@ fun SettingsContent(
                 ),
             )
         }
-        Group(Modifier.padding(top = 12.dp)) {
-            Row(
-                modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button, onClick = onSignOut)
-                    .heightIn(min = 64.dp)
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Icon(painter = painterResource(R.drawable.ic_sign_out), contentDescription = null, tint = AlertOnDark)
-                Text(
-                    text = stringResource(R.string.sign_out),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = AlertOnDark,
-                )
-            }
+        SignOut(onSignOut)
+    }
+}
+
+@Composable
+private fun SignOut(onSignOut: () -> Unit) {
+    Group(Modifier.padding(top = 12.dp)) {
+        Row(
+            modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onSignOut)
+                .heightIn(min = 64.dp)
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_sign_out),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error,
+            )
+            Text(
+                text = stringResource(R.string.sign_out),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.error,
+            )
         }
     }
 }
@@ -141,8 +145,8 @@ private fun VersionSetting(update: UpdateUiState, onUpdate: () -> Unit) {
                 OutlinedButton(
                     onClick = onUpdate,
                     modifier = Modifier.padding(end = 16.dp),
-                    border = BorderStroke(1.dp, EmberBright),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = EmberLight),
+                    border = BorderStroke(1.dp, RamonageTheme.colors.accent),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = RamonageTheme.colors.accentText),
                     contentPadding = PaddingValues(horizontal = 16.dp),
                 ) {
                     Text(text = stringResource(R.string.update_start), style = MaterialTheme.typography.labelLarge)
@@ -179,7 +183,7 @@ private fun Setting(
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         // Decorative: the title says what the row is.
-        Icon(painter = painterResource(icon), contentDescription = null, tint = Stone300)
+        Icon(painter = painterResource(icon), contentDescription = null, tint = RamonageTheme.colors.secondary)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(text = title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
             value?.let { Value(it) }
@@ -190,7 +194,7 @@ private fun Setting(
 
 @Composable
 private fun Value(text: String) {
-    Text(text = text, style = MaterialTheme.typography.bodySmall, color = Stone300)
+    Text(text = text, style = MaterialTheme.typography.bodySmall, color = RamonageTheme.colors.secondary)
 }
 
 private const val PERCENT = 100f

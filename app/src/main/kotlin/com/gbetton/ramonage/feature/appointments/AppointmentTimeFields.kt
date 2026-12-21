@@ -27,8 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.gbetton.ramonage.R
-import com.gbetton.ramonage.core.ui.theme.AlertOnDark
-import com.gbetton.ramonage.core.ui.theme.Stone400
+import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.feature.customers.fieldColors
 
 /** The start and the end of the appointment, each in a menu of half hours, and how long it lasts. */
@@ -64,7 +63,7 @@ internal fun TimeFields(state: AppointmentFormUiState, viewModel: AppointmentFor
                 Text(
                     text = stringResource(R.string.appointment_form_start_missing),
                     style = MaterialTheme.typography.bodySmall,
-                    color = AlertOnDark,
+                    color = MaterialTheme.colorScheme.error,
                 )
 
             error != null ->
@@ -78,14 +77,14 @@ internal fun TimeFields(state: AppointmentFormUiState, viewModel: AppointmentFor
                         },
                     ),
                     style = MaterialTheme.typography.bodySmall,
-                    color = AlertOnDark,
+                    color = MaterialTheme.colorScheme.error,
                 )
 
             duration != null ->
                 Text(
                     text = stringResource(R.string.appointment_form_duration, durationText(duration)),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Stone400,
+                    color = RamonageTheme.colors.muted,
                 )
         }
     }

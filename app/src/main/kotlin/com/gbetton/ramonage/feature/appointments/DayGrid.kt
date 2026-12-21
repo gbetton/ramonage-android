@@ -45,18 +45,8 @@ import androidx.compose.ui.unit.dp
 import com.gbetton.ramonage.R
 import com.gbetton.ramonage.core.ui.theme.Ember
 import com.gbetton.ramonage.core.ui.theme.EmberBright
-import com.gbetton.ramonage.core.ui.theme.EmberDark
 import com.gbetton.ramonage.core.ui.theme.EmberDeep
-import com.gbetton.ramonage.core.ui.theme.EmberLight
-import com.gbetton.ramonage.core.ui.theme.Lime300
-import com.gbetton.ramonage.core.ui.theme.Lime700
-import com.gbetton.ramonage.core.ui.theme.LimeTint
-import com.gbetton.ramonage.core.ui.theme.SootBorder
-import com.gbetton.ramonage.core.ui.theme.SootDeep
-import com.gbetton.ramonage.core.ui.theme.SootRaised
-import com.gbetton.ramonage.core.ui.theme.Stone200
-import com.gbetton.ramonage.core.ui.theme.Stone300
-import com.gbetton.ramonage.core.ui.theme.Stone400
+import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.core.ui.theme.Stone50
 import com.gbetton.ramonage.feature.customers.sortName
 
@@ -130,10 +120,10 @@ private fun HourLine(minutes: Int, everyHalfHour: Boolean, modifier: Modifier) {
                 text = timeText(minutes),
                 modifier = Modifier.width(HOURS_WIDTH),
                 style = MaterialTheme.typography.labelSmall,
-                color = Stone400,
+                color = RamonageTheme.colors.muted,
             )
         }
-        HorizontalDivider(modifier = Modifier.padding(start = HOURS_WIDTH), color = SootRaised)
+        HorizontalDivider(modifier = Modifier.padding(start = HOURS_WIDTH), color = RamonageTheme.colors.gridLine)
     }
 }
 
@@ -153,13 +143,13 @@ private fun Segment(segment: DaySegment, short: Boolean, actions: DayGridActions
 
         is DaySegment.Break ->
             Box(
-                modifier = Modifier.fillMaxSize().clip(BLOCK_SHAPE).background(SootDeep),
+                modifier = Modifier.fillMaxSize().clip(BLOCK_SHAPE).background(RamonageTheme.colors.quiet),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     stringResource(R.string.appointments_break),
                     style = MaterialTheme.typography.labelMedium,
-                    color = Stone400,
+                    color = RamonageTheme.colors.muted,
                 )
             }
 
@@ -189,8 +179,8 @@ private fun AppointmentBlock(appointment: Appointment, short: Boolean, actions: 
             .then(if (onEdit == null) Modifier else Modifier.clickable(onClickLabel = edit) { onEdit(appointment) })
             .semantics { testTag = "appointment-${appointment.id}" },
         shape = BLOCK_SHAPE,
-        color = EmberDeep,
-        border = BorderStroke(1.dp, EmberDark),
+        color = RamonageTheme.colors.accentBackground,
+        border = BorderStroke(1.dp, RamonageTheme.colors.accentBorder),
     ) {
         Row(modifier = Modifier.padding(start = 10.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(
@@ -200,7 +190,9 @@ private fun AppointmentBlock(appointment: Appointment, short: Boolean, actions: 
             ) {
                 val name = buildAnnotatedString {
                     if (short && timed) {
-                        withStyle(SpanStyle(color = EmberLight)) { append(timeText(appointment.start)) }
+                        withStyle(SpanStyle(color = RamonageTheme.colors.accentText)) {
+                            append(timeText(appointment.start))
+                        }
                         append("  ")
                     }
                     append(customer.sortName)
@@ -209,7 +201,7 @@ private fun AppointmentBlock(appointment: Appointment, short: Boolean, actions: 
                     Text(
                         text = "${timeText(appointment.start)} – ${timeText(appointment.end)}",
                         style = MaterialTheme.typography.labelMedium,
-                        color = EmberLight,
+                        color = RamonageTheme.colors.accentText,
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
@@ -236,7 +228,7 @@ private fun TownLine(town: String, travel: String?) {
             text = town,
             modifier = Modifier.weight(1f, fill = false),
             style = MaterialTheme.typography.bodySmall,
-            color = Stone300,
+            color = RamonageTheme.colors.secondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -246,7 +238,7 @@ private fun TownLine(town: String, travel: String?) {
                 text = " · $travel ↓",
                 modifier = Modifier.semantics { contentDescription = description },
                 style = MaterialTheme.typography.bodySmall,
-                color = EmberLight,
+                color = RamonageTheme.colors.accentText,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
             )
@@ -283,9 +275,23 @@ private fun FreeSlot(start: Int, picking: SlotPicking?) {
     val far = picking?.near?.let { start !in it } == true
     val (background, frame, content) =
         when {
-            chosen -> Triple(Ember.copy(alpha = CHOSEN_ALPHA), EmberBright, Stone50)
-            far -> Triple(EmberBright.copy(alpha = FAR_ALPHA), EmberDark, EmberLight)
-            else -> Triple(LimeTint, Lime700, Lime300)
+            chosen -> Triple(
+                Ember.copy(alpha = CHOSEN_ALPHA),
+                RamonageTheme.colors.accent,
+                MaterialTheme.colorScheme.onSurface,
+            )
+
+            far -> Triple(
+                EmberBright.copy(alpha = FAR_ALPHA),
+                RamonageTheme.colors.accentBorder,
+                RamonageTheme.colors.accentText,
+            )
+
+            else -> Triple(
+                RamonageTheme.colors.freeBackground,
+                RamonageTheme.colors.freeBorder,
+                RamonageTheme.colors.freeText,
+            )
         }
     Box(
         modifier =
@@ -354,24 +360,25 @@ private fun AbsenceBlock(segment: DaySegment.Absent, short: Boolean, picking: Sl
 
             else -> stringResource(R.string.appointments_absent, timeText(segment.start), timeText(segment.end))
         }
+    val hatch = RamonageTheme.colors.quiet
     Column(
         modifier =
         Modifier.fillMaxSize()
             .clip(BLOCK_SHAPE)
-            .background(SootRaised)
+            .background(MaterialTheme.colorScheme.surface)
             .drawBehind {
                 val step = HATCH.toPx()
                 var x = -size.height
                 while (x < size.width) {
-                    drawLine(SootDeep, Offset(x, size.height), Offset(x + size.height, 0f), strokeWidth = step / 2)
+                    drawLine(hatch, Offset(x, size.height), Offset(x + size.height, 0f), strokeWidth = step / 2)
                     x += step
                 }
             }
             .then(
                 if (picking?.chosen == segment.start) {
-                    Modifier.border(2.dp, EmberBright, BLOCK_SHAPE)
+                    Modifier.border(2.dp, RamonageTheme.colors.accent, BLOCK_SHAPE)
                 } else {
-                    Modifier.border(1.dp, SootBorder, BLOCK_SHAPE)
+                    Modifier.border(1.dp, MaterialTheme.colorScheme.outline, BLOCK_SHAPE)
                 },
             )
             .then(
@@ -388,7 +395,7 @@ private fun AbsenceBlock(segment: DaySegment.Absent, short: Boolean, picking: Sl
         Text(
             text = if (short && text != null) "$title · $text" else title,
             style = MaterialTheme.typography.labelMedium,
-            color = Stone200,
+            color = RamonageTheme.colors.strong,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -397,7 +404,7 @@ private fun AbsenceBlock(segment: DaySegment.Absent, short: Boolean, picking: Sl
             Text(
                 text,
                 style = MaterialTheme.typography.bodySmall,
-                color = Stone300,
+                color = RamonageTheme.colors.secondary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )

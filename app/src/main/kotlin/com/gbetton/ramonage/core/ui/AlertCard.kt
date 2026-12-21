@@ -16,10 +16,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.gbetton.ramonage.core.ui.theme.AlertOnDark
-import com.gbetton.ramonage.core.ui.theme.AlertOnDarkBackground
-import com.gbetton.ramonage.core.ui.theme.AlertOnDarkBorder
-import com.gbetton.ramonage.core.ui.theme.AlertOnDarkTitle
+import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 
 /** A failure, in the alert style of ramonage-web's sign-in screen, with a button to try again when given one. */
 @Composable
@@ -27,22 +24,26 @@ fun AlertCard(title: String, text: String, modifier: Modifier = Modifier, action
     Surface(
         modifier = modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
         shape = RoundedCornerShape(10.dp),
-        color = AlertOnDarkBackground,
-        border = BorderStroke(1.dp, AlertOnDarkBorder),
+        color = RamonageTheme.colors.alertBackground,
+        border = BorderStroke(1.dp, RamonageTheme.colors.alertBorder),
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text(text = title, style = MaterialTheme.typography.labelLarge, color = AlertOnDarkTitle)
-            Text(text = text, style = MaterialTheme.typography.bodyMedium, color = AlertOnDark)
+            Text(text = title, style = MaterialTheme.typography.labelLarge, color = RamonageTheme.colors.alertTitle)
+            Text(text = text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
             action?.let { (label, onClick) ->
                 OutlinedButton(
                     onClick = onClick,
                     modifier = Modifier.padding(top = 6.dp),
-                    border = BorderStroke(1.dp, AlertOnDarkBorder),
+                    border = BorderStroke(1.dp, RamonageTheme.colors.alertBorder),
                 ) {
-                    Text(text = label, style = MaterialTheme.typography.labelLarge, color = AlertOnDarkTitle)
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = RamonageTheme.colors.alertTitle,
+                    )
                 }
             }
         }

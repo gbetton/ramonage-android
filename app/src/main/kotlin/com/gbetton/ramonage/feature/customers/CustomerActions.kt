@@ -34,9 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.gbetton.ramonage.R
-import com.gbetton.ramonage.core.ui.theme.EmberLight
-import com.gbetton.ramonage.core.ui.theme.Stone400
-import com.gbetton.ramonage.core.ui.theme.Stone600
+import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import kotlinx.coroutines.launch
 
 /**
@@ -112,7 +110,7 @@ private fun QuickAction(
         Icon(
             painterResource(icon),
             contentDescription = null,
-            tint = if (enabled) EmberLight else Stone400,
+            tint = if (enabled) RamonageTheme.colors.accentText else RamonageTheme.colors.muted,
             modifier = Modifier.size(18.dp),
         )
         Text(
@@ -146,7 +144,10 @@ internal fun CallButton(customer: Customer, messages: SnackbarHostState) {
         onClick = { open(dialIntent(customer.phone)) },
         enabled = enabled,
         modifier = Modifier.size(48.dp),
-        border = BorderStroke(1.dp, if (enabled) Stone600 else MaterialTheme.colorScheme.outline),
+        border = BorderStroke(
+            1.dp,
+            if (enabled) RamonageTheme.colors.strongOutline else MaterialTheme.colorScheme.outline,
+        ),
         colors = IconButtonDefaults.outlinedIconButtonColors(containerColor = MaterialTheme.colorScheme.background),
     ) {
         Icon(
@@ -156,7 +157,12 @@ internal fun CallButton(customer: Customer, messages: SnackbarHostState) {
                 if (enabled) R.string.customer_call_named else R.string.customer_call_no_phone,
                 customer.fullName,
             ),
-            tint = if (enabled) EmberLight else Stone400.copy(alpha = DISABLED_ALPHA),
+            tint =
+            if (enabled) {
+                RamonageTheme.colors.accentText
+            } else {
+                RamonageTheme.colors.muted.copy(alpha = DISABLED_ALPHA)
+            },
             modifier = Modifier.size(20.dp),
         )
     }

@@ -27,11 +27,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.gbetton.ramonage.R
 import com.gbetton.ramonage.core.ui.SearchPlaceholder
-import com.gbetton.ramonage.core.ui.theme.AlertOnDark
-import com.gbetton.ramonage.core.ui.theme.SootBorder
-import com.gbetton.ramonage.core.ui.theme.SootRaised
-import com.gbetton.ramonage.core.ui.theme.Stone300
-import com.gbetton.ramonage.core.ui.theme.Stone400
+import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.feature.customers.Customer
 import com.gbetton.ramonage.feature.customers.fieldColors
 import com.gbetton.ramonage.feature.customers.sortName
@@ -69,8 +65,8 @@ internal fun CustomerField(
 private fun FixedCustomer(customer: AppointmentCustomer) {
     Surface(
         shape = RoundedCornerShape(10.dp),
-        color = SootRaised,
-        border = BorderStroke(1.dp, SootBorder),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(
@@ -94,7 +90,7 @@ private fun ChosenCustomer(customer: AppointmentCustomer, onClear: () -> Unit) {
                 Icon(
                     painterResource(R.drawable.ic_close),
                     contentDescription = stringResource(R.string.appointment_form_customer_change),
-                    tint = Stone300,
+                    tint = RamonageTheme.colors.secondary,
                 )
             }
         },
@@ -115,7 +111,13 @@ private fun CustomerSearch(state: AppointmentFormUiState, found: List<Customer>,
             singleLine = true,
             placeholder = { SearchPlaceholder(stringResource(R.string.appointment_form_customer_placeholder)) },
             // Decorative: the placeholder says what the field is for.
-            leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null, tint = Stone400) },
+            leadingIcon = {
+                Icon(
+                    painterResource(R.drawable.ic_search),
+                    contentDescription = null,
+                    tint = RamonageTheme.colors.muted,
+                )
+            },
             isError = state.customerMissing,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
             shape = RoundedCornerShape(10.dp),
@@ -126,7 +128,7 @@ private fun CustomerSearch(state: AppointmentFormUiState, found: List<Customer>,
             Text(
                 text = stringResource(R.string.appointment_form_customer_missing),
                 style = MaterialTheme.typography.bodySmall,
-                color = AlertOnDark,
+                color = MaterialTheme.colorScheme.error,
             )
         }
         if (suggestions.isNotEmpty()) {
@@ -143,13 +145,13 @@ private fun Suggestions(customers: List<Customer>, onPick: (Customer) -> Unit) {
     val label = stringResource(R.string.appointment_form_customer_suggestions)
     Surface(
         shape = RoundedCornerShape(10.dp),
-        color = SootRaised,
-        border = BorderStroke(1.dp, SootBorder),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
     ) {
         Column {
             customers.forEachIndexed { index, customer ->
-                if (index > 0) HorizontalDivider(color = SootBorder)
+                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 Column(
                     modifier =
                     Modifier.fillMaxWidth().clickable { onPick(customer) }
@@ -160,7 +162,11 @@ private fun Suggestions(customers: List<Customer>, onPick: (Customer) -> Unit) {
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    Text(customer.address, style = MaterialTheme.typography.bodySmall, color = Stone400)
+                    Text(
+                        customer.address,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = RamonageTheme.colors.muted,
+                    )
                 }
             }
         }

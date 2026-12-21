@@ -37,8 +37,7 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.gbetton.ramonage.R
 import com.gbetton.ramonage.core.ui.theme.EmberBright
-import com.gbetton.ramonage.core.ui.theme.Stone400
-import com.gbetton.ramonage.core.ui.theme.Stone50
+import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.feature.appointments.Appointment
 import com.gbetton.ramonage.feature.appointments.AppointmentFormResult
 import com.gbetton.ramonage.feature.appointments.CustomerAppointmentsActions
@@ -404,11 +403,11 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
                     },
                     colors =
                     NavigationBarItemDefaults.colors(
-                        selectedIconColor = EmberBright,
-                        selectedTextColor = Stone50,
+                        selectedIconColor = RamonageTheme.colors.accent,
+                        selectedTextColor = MaterialTheme.colorScheme.onSurface,
                         indicatorColor = EmberBright.copy(alpha = SELECTED_TAB_ALPHA),
-                        unselectedIconColor = Stone400,
-                        unselectedTextColor = Stone400,
+                        unselectedIconColor = RamonageTheme.colors.muted,
+                        unselectedTextColor = RamonageTheme.colors.muted,
                     ),
                 )
             }

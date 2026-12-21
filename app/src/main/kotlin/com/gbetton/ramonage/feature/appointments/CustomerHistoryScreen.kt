@@ -36,12 +36,7 @@ import com.gbetton.ramonage.R
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.ui.AlertCard
 import com.gbetton.ramonage.core.ui.ScreenTopBar
-import com.gbetton.ramonage.core.ui.theme.EmberBright
-import com.gbetton.ramonage.core.ui.theme.EmberLight
-import com.gbetton.ramonage.core.ui.theme.SootBorder
-import com.gbetton.ramonage.core.ui.theme.Stone300
-import com.gbetton.ramonage.core.ui.theme.Stone400
-import com.gbetton.ramonage.core.ui.theme.Stone600
+import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.feature.customers.CountBadge
 import java.time.LocalDateTime
 
@@ -126,7 +121,7 @@ private fun EmptyHistory() {
     Text(
         text = stringResource(R.string.customer_history_empty),
         style = MaterialTheme.typography.bodyLarge,
-        color = Stone400,
+        color = RamonageTheme.colors.muted,
         modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
         textAlign = TextAlign.Center,
     )
@@ -148,7 +143,7 @@ private fun YearTitle(year: Int) {
         text = "$year",
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.SemiBold,
-        color = Stone400,
+        color = RamonageTheme.colors.muted,
         modifier = Modifier.padding(top = 14.dp, bottom = 8.dp).semantics { heading() },
     )
 }
@@ -165,12 +160,9 @@ private fun TimelineItem(dated: DatedAppointment, upcoming: Boolean, last: Boole
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(modifier = Modifier.width(14.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                Modifier.padding(
-                    top = 5.dp,
-                ).size(12.dp).background(if (upcoming) EmberBright else Stone600, CircleShape),
-            )
-            if (!last) Box(Modifier.weight(1f).width(2.dp).background(SootBorder))
+            val dot = if (upcoming) RamonageTheme.colors.accent else RamonageTheme.colors.strongOutline
+            Box(Modifier.padding(top = 5.dp).size(12.dp).background(dot, CircleShape))
+            if (!last) Box(Modifier.weight(1f).width(2.dp).background(MaterialTheme.colorScheme.outline))
         }
         Column(
             modifier = Modifier.weight(1f).padding(bottom = 14.dp),
@@ -180,9 +172,11 @@ private fun TimelineItem(dated: DatedAppointment, upcoming: Boolean, last: Boole
                 text = historyText(dated, stringResource(R.string.customer_history_upcoming).takeIf { upcoming }),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = if (upcoming) EmberLight else MaterialTheme.colorScheme.onSurface,
+                color = if (upcoming) RamonageTheme.colors.accentText else MaterialTheme.colorScheme.onSurface,
             )
-            appointment.notes?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Stone300) }
+            appointment.notes?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = RamonageTheme.colors.secondary)
+            }
         }
     }
 }

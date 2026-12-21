@@ -54,11 +54,7 @@ import com.gbetton.ramonage.api.model.InsertType
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.ui.AlertCard
 import com.gbetton.ramonage.core.ui.SearchPlaceholder
-import com.gbetton.ramonage.core.ui.theme.EmberBright
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
-import com.gbetton.ramonage.core.ui.theme.Soot
-import com.gbetton.ramonage.core.ui.theme.Stone300
-import com.gbetton.ramonage.core.ui.theme.Stone400
 import kotlinx.coroutines.flow.flowOf
 
 /**
@@ -142,7 +138,10 @@ private fun AddButton(onAdd: () -> Unit) {
     FilledIconButton(
         onClick = onAdd,
         modifier = Modifier.size(48.dp),
-        colors = IconButtonDefaults.filledIconButtonColors(containerColor = EmberBright, contentColor = Soot),
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = RamonageTheme.colors.accent,
+            contentColor = RamonageTheme.colors.onAccent,
+        ),
     ) {
         Icon(painter = painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.customer_new))
     }
@@ -159,7 +158,9 @@ private fun SearchField(search: String, onSearchChange: (String) -> Unit, modifi
         textStyle = MaterialTheme.typography.bodyLarge,
         placeholder = { SearchPlaceholder(stringResource(R.string.customers_search_placeholder)) },
         // Decorative: the placeholder says what the field is for.
-        leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null, tint = Stone400) },
+        leadingIcon = {
+            Icon(painterResource(R.drawable.ic_search), contentDescription = null, tint = RamonageTheme.colors.muted)
+        },
         // Only once something is typed: an empty slot would still take its room from the placeholder.
         trailingIcon =
         if (search.isEmpty()) {
@@ -170,7 +171,7 @@ private fun SearchField(search: String, onSearchChange: (String) -> Unit, modifi
                     Icon(
                         painter = painterResource(R.drawable.ic_close),
                         contentDescription = stringResource(R.string.customers_search_clear),
-                        tint = Stone300,
+                        tint = RamonageTheme.colors.secondary,
                     )
                 }
             }
@@ -183,9 +184,9 @@ private fun SearchField(search: String, onSearchChange: (String) -> Unit, modifi
         OutlinedTextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surface,
             unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-            focusedBorderColor = EmberBright,
+            focusedBorderColor = RamonageTheme.colors.accent,
             unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-            cursorColor = EmberBright,
+            cursorColor = RamonageTheme.colors.accent,
         ),
     )
 }
@@ -231,7 +232,7 @@ internal fun CountBadge(text: String) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
-            color = Stone300,
+            color = RamonageTheme.colors.secondary,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
         )
     }
@@ -267,12 +268,16 @@ private fun CustomerSummary(customer: Customer, modifier: Modifier) {
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
         )
-        Text(text = customer.address, style = MaterialTheme.typography.bodyMedium, color = Stone300)
+        Text(
+            text = customer.address,
+            style = MaterialTheme.typography.bodyMedium,
+            color = RamonageTheme.colors.secondary,
+        )
         if (customer.inserts.isEmpty() && customer.heatingSystems.isEmpty()) {
             Text(
                 text = stringResource(R.string.customer_no_appliance),
                 style = MaterialTheme.typography.bodySmall,
-                color = Stone400,
+                color = RamonageTheme.colors.muted,
                 modifier = Modifier.padding(top = 4.dp),
             )
         } else {

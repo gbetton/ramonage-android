@@ -19,7 +19,7 @@ import androidx.paging.LoadState
 import com.gbetton.ramonage.R
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.ui.AlertCard
-import com.gbetton.ramonage.core.ui.theme.Stone300
+import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 
 /** Why no customer is shown: there is none yet, or none matches the search. */
 internal fun LazyListScope.emptyMessage(count: CustomerCount?) {
@@ -33,7 +33,7 @@ internal fun LazyListScope.emptyMessage(count: CustomerCount?) {
                 stringResource(R.string.customers_no_match, count.search)
             },
             style = MaterialTheme.typography.bodyLarge,
-            color = Stone300,
+            color = RamonageTheme.colors.secondary,
         )
     }
 }

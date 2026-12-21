@@ -22,8 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.gbetton.ramonage.R
 import com.gbetton.ramonage.core.network.ApiError
-import com.gbetton.ramonage.core.ui.theme.EmberBright
-import com.gbetton.ramonage.core.ui.theme.EmberLight
+import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.feature.appointments.dayText
 import com.gbetton.ramonage.feature.customers.tryStart
 import java.time.LocalDate
@@ -37,15 +36,19 @@ fun DayRouteButton(date: LocalDate, state: DayRouteUiState, onOpen: (LocalDate) 
     OutlinedIconButton(
         onClick = { onOpen(date) },
         modifier = Modifier.size(40.dp),
-        border = BorderStroke(1.dp, EmberBright),
+        border = BorderStroke(1.dp, RamonageTheme.colors.accent),
     ) {
         if (state.loading == date) {
-            CircularProgressIndicator(modifier = Modifier.size(20.dp), color = EmberLight, strokeWidth = 2.dp)
+            CircularProgressIndicator(
+                modifier = Modifier.size(20.dp),
+                color = RamonageTheme.colors.accentText,
+                strokeWidth = 2.dp,
+            )
         } else {
             Icon(
                 painter = painterResource(R.drawable.ic_route),
                 contentDescription = stringResource(R.string.day_route_open, dayText(date)),
-                tint = EmberLight,
+                tint = RamonageTheme.colors.accentText,
             )
         }
     }

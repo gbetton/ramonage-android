@@ -24,16 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gbetton.ramonage.R
-import com.gbetton.ramonage.core.ui.theme.EmberBright
-import com.gbetton.ramonage.core.ui.theme.EmberDeep
-import com.gbetton.ramonage.core.ui.theme.EmberLight
-import com.gbetton.ramonage.core.ui.theme.Lime300
-import com.gbetton.ramonage.core.ui.theme.Lime700
-import com.gbetton.ramonage.core.ui.theme.LimeTint
-import com.gbetton.ramonage.core.ui.theme.SootDeep
-import com.gbetton.ramonage.core.ui.theme.Stone300
-import com.gbetton.ramonage.core.ui.theme.Stone400
-import com.gbetton.ramonage.core.ui.theme.Stone600
+import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -52,14 +43,22 @@ internal fun NextSlotsField(suggestions: NextSlots?, state: AppointmentFormUiSta
                 suggestion = suggestions.earliest,
                 label = stringResource(R.string.appointment_form_next_earliest),
                 none = stringResource(R.string.appointment_form_next_none, lastDay),
-                colors = SuggestionColors(EmberDeep, EmberBright, EmberLight),
+                colors = SuggestionColors(
+                    RamonageTheme.colors.accentBackground,
+                    RamonageTheme.colors.accent,
+                    RamonageTheme.colors.accentText,
+                ),
                 onPick = onPick,
             )
             Suggestion(
                 suggestion = suggestions.near,
                 label = stringResource(R.string.appointment_form_next_near, nearnessText(state.travel, state.nearness)),
                 none = stringResource(R.string.appointment_form_next_none_near, lastDay),
-                colors = SuggestionColors(LimeTint, Lime700, Lime300),
+                colors = SuggestionColors(
+                    RamonageTheme.colors.freeBackground,
+                    RamonageTheme.colors.freeBorder,
+                    RamonageTheme.colors.freeText,
+                ),
                 onPick = onPick,
             )
         }
@@ -101,21 +100,28 @@ private fun Suggestion(
                 Suggestion.NoCustomer -> stringResource(R.string.appointment_form_next_no_customer)
                 else -> stringResource(R.string.appointment_form_next_searching)
             }
+        val frame = RamonageTheme.colors.strongOutline
         Column(
             modifier =
             modifier
                 .clip(SHAPE)
-                .background(SootDeep)
+                .background(RamonageTheme.colors.quiet)
                 .drawBehind {
                     drawRoundRect(
-                        color = Stone600,
+                        color = frame,
                         cornerRadius = CornerRadius(RADIUS.toPx()),
                         style = Stroke(width = 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(DASHES)),
                     )
                 }
                 .semantics(mergeDescendants = true) {},
         ) {
-            Lines(label, status, Stone300, FontWeight.Normal, labelColor = Stone400)
+            Lines(
+                label,
+                status,
+                RamonageTheme.colors.secondary,
+                FontWeight.Normal,
+                labelColor = RamonageTheme.colors.muted,
+            )
         }
     }
 }
