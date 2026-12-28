@@ -239,8 +239,11 @@ internal fun CountBadge(text: String) {
 }
 
 @Composable
-private fun CustomerCard(customer: Customer, messages: SnackbarHostState, onClick: () -> Unit) =
-    CallCard(customer.fullName, customer.phone, messages, onClick) { CustomerSummary(customer, it) }
+private fun CustomerCard(customer: Customer, messages: SnackbarHostState, onClick: () -> Unit) = CallCard(
+    buttons = { CallButton(customer.fullName, customer.phone, messages) },
+    onClick = onClick,
+    summary = { CustomerSummary(customer, it) },
+)
 
 /** The name, address and appliances of a card. */
 @Composable

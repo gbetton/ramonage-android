@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -140,8 +141,27 @@ internal fun rememberOpener(messages: SnackbarHostState): (Intent) -> Unit {
 internal fun CallButton(name: String, phone: String, messages: SnackbarHostState) {
     val open = rememberOpener(messages)
     val enabled = phone.isNotBlank()
+    RoundButton(
+        icon = R.drawable.ic_phone,
+        label = stringResource(if (enabled) R.string.customer_call_named else R.string.customer_call_no_phone, name),
+        tint = RamonageTheme.colors.accentText,
+        enabled = enabled,
+    ) {
+        open(dialIntent(phone))
+    }
+}
+
+/** A round button of a card of a list, greyed out when not [enabled]. */
+@Composable
+internal fun RoundButton(
+    @DrawableRes icon: Int,
+    label: String,
+    tint: Color,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
     OutlinedIconButton(
-        onClick = { open(dialIntent(phone)) },
+        onClick = onClick,
         enabled = enabled,
         modifier = Modifier.size(48.dp),
         border = BorderStroke(
@@ -151,15 +171,9 @@ internal fun CallButton(name: String, phone: String, messages: SnackbarHostState
         colors = IconButtonDefaults.outlinedIconButtonColors(containerColor = MaterialTheme.colorScheme.background),
     ) {
         Icon(
-            painterResource(R.drawable.ic_phone),
-            contentDescription =
-            stringResource(if (enabled) R.string.customer_call_named else R.string.customer_call_no_phone, name),
-            tint =
-            if (enabled) {
-                RamonageTheme.colors.accentText
-            } else {
-                RamonageTheme.colors.muted.copy(alpha = DISABLED_ALPHA)
-            },
+            painterResource(icon),
+            contentDescription = label,
+            tint = if (enabled) tint else RamonageTheme.colors.muted.copy(alpha = DISABLED_ALPHA),
             modifier = Modifier.size(20.dp),
         )
     }
