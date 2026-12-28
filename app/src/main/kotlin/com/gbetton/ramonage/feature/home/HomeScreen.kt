@@ -43,6 +43,7 @@ import com.gbetton.ramonage.feature.appointments.AppointmentFormResult
 import com.gbetton.ramonage.feature.appointments.CustomerAppointmentsActions
 import com.gbetton.ramonage.feature.appointments.DaySegment
 import com.gbetton.ramonage.feature.appointments.today
+import com.gbetton.ramonage.feature.callback.CallbackRequestsViewModel
 import com.gbetton.ramonage.feature.customers.Customer
 import com.gbetton.ramonage.feature.customers.CustomerCallbacks
 import com.gbetton.ramonage.feature.customers.CustomerDetailActions
@@ -97,11 +98,15 @@ data class AppointmentFormRoute(
 }
 
 @Serializable
+data object CallbackRequestsRoute : NavKey
+
+@Serializable
 data object SettingsRoute : NavKey
 
 private enum class Tab(val route: NavKey, @StringRes val label: Int, @DrawableRes val icon: Int) {
     CUSTOMERS(CustomersRoute, R.string.tab_customers, R.drawable.ic_customers),
     APPOINTMENTS(AppointmentsRoute, R.string.tab_appointments, R.drawable.ic_calendar),
+    CALLBACK_REQUESTS(CallbackRequestsRoute, R.string.tab_callback_requests, R.drawable.ic_phone_incoming),
     SETTINGS(SettingsRoute, R.string.tab_settings, R.drawable.ic_settings),
 }
 
@@ -157,14 +162,16 @@ fun HomeScreen(
     val form: CustomerFormViewModel = viewModel(factory = CustomerFormViewModel.Factory)
     val formState by form.uiState.collectAsStateWithLifecycle()
     val appointments = rememberAppointmentViewModels()
+    val callbackRequests: CallbackRequestsViewModel = viewModel(factory = CallbackRequestsViewModel.Factory)
     val expired =
         state.sessionExpired || customerState.sessionExpired || formState.sessionExpired ||
-            appointments.sessionExpired()
+            appointments.sessionExpired() || callbackRequests.sessionExpired()
     // What the next administrator must not see.
     val forget = {
         customer.clear()
         form.close()
         appointments.clear()
+        callbackRequests.clear()
     }
     LaunchedEffect(expired) {
         if (expired) {
@@ -181,6 +188,7 @@ fun HomeScreen(
                 onSignOut()
             }
         },
+        callbackRequests = { messages -> CallbackRequestsEntry(callbackRequests, messages) },
         screens = HomeScreens(
             customerList = { actions, messages ->
                 val pages = customers.pages.collectAsLazyPagingItems()
@@ -249,12 +257,18 @@ private fun CustomerForm(
     )
 }
 
-/** The screens of the bottom bar's tabs, and the screens they open. */
+/**
+ * The screens of the bottom bar's tabs, and the screens they open.
+ *
+ * @param callbackRequests the visitors to call back, of the Rappels tab, which tells in `messages` a call that no app
+ *   can make.
+ */
 @Composable
 fun HomeContent(
     customer: CustomerUiState,
     callbacks: CustomerCallbacks,
     settings: @Composable () -> Unit,
+    callbackRequests: @Composable (messages: SnackbarHostState) -> Unit,
     screens: HomeScreens,
 ) {
     val messages = HomeMessages(remember { SnackbarHostState() }, rememberCoroutineScope())
@@ -299,6 +313,7 @@ fun HomeContent(
                     }
                 }
                 appointmentEntries(backStack, screens, messages) { backStack.add(CustomerRoute(it)) }
+                entry<CallbackRequestsRoute> { callbackRequests(messages.host) }
                 entry<SettingsRoute> { settings() }
             },
         )

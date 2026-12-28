@@ -28,6 +28,8 @@
     <!-- The bottom bar. -->
     <string name="tab_customers">Clients</string>
     <string name="tab_appointments">Rendez-vous</string>
+    <!-- Short for "Demandes de rappel", the title of the screen. -->
+    <string name="tab_callback_requests">Rappels</string>
     <string name="tab_settings">Configuration</string>
 
     <!-- The same words as the customer pages of ramonage-web. -->
@@ -141,6 +143,20 @@
     <string name="heating_oil_boiler">Chaudière à mazout</string>
     <string name="heating_range_cooker">Fourneau</string>
     <string name="heating_cesa">CESA system</string>
+
+    <!-- The callback requests, with the words of ramonage-web's page. -->
+    <string name="callback_requests_title">Demandes de rappel</string>
+    <string name="callback_requests_loading">Chargement des demandes de rappel</string>
+    <string name="callback_requests_empty">Aucune demande de rappel.</string>
+    <string name="callback_requests_all_handled">Aucune demande de rappel à traiter.</string>
+    <string name="callback_requests_error_network">Les demandes de rappel n\'ont pas pu être chargées. Le serveur ne répond pas.</string>
+    <string name="callback_requests_error_http">Les demandes de rappel n\'ont pas pu être chargées. Le serveur a répondu par une erreur (code %1$d).</string>
+    <string name="callback_requests_error_invalid_response">Les demandes de rappel n\'ont pas pu être chargées. La réponse du serveur est illisible.</string>
+    <string name="callback_request_inserts">Insert : %1$s</string>
+    <!-- When, such as "jeu. 24 déc. 2026, 11 h 30". -->
+    <string name="callback_request_sent">Envoyée %1$s</string>
+    <string name="service_chimney_sweeping">Ramonage</string>
+    <string name="service_roof_cleaning">Nettoyage de toit</string>
 
     <!-- The agenda of a day, with the words of ramonage-web's agenda. -->
     <string name="appointments_today">Aujourd\'hui</string>
