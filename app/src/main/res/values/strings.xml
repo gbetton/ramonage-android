@@ -153,6 +153,10 @@
     <string name="callback_requests_error_network">Les demandes de rappel n\'ont pas pu être chargées. Le serveur ne répond pas.</string>
     <string name="callback_requests_error_http">Les demandes de rappel n\'ont pas pu être chargées. Le serveur a répondu par une erreur (code %1$d).</string>
     <string name="callback_requests_error_invalid_response">Les demandes de rappel n\'ont pas pu être chargées. La réponse du serveur est illisible.</string>
+    <string name="callback_requests_loading_more">Chargement des demandes suivantes</string>
+    <string name="callback_requests_more_error_network">Les demandes suivantes n\'ont pas pu être chargées. Le serveur ne répond pas.</string>
+    <string name="callback_requests_more_error_http">Les demandes suivantes n\'ont pas pu être chargées. Le serveur a répondu par une erreur (code %1$d).</string>
+    <string name="callback_requests_more_error_invalid_response">Les demandes suivantes n\'ont pas pu être chargées. La réponse du serveur est illisible.</string>
     <string name="callback_request_inserts">Insert : %1$s</string>
     <!-- When, such as "jeu. 24 déc. 2026, 11 h 30". -->
     <string name="callback_request_sent">Envoyée %1$s</string>

@@ -16,13 +16,7 @@ internal fun CallbackRequestsEntry(requests: CallbackRequestsViewModel, messages
         requests.refresh()
         onStopOrDispose {}
     }
-    CallbackRequestsContent(
-        state = state,
-        onRefresh = requests::refresh,
-        onHandled = requests::markHandled,
-        onNotHandledTold = requests::notHandledTold,
-        messages = messages,
-    )
+    CallbackRequestsContent(state, requests, messages)
 }
 
 /** Their tab, with the number of requests to handle. */
