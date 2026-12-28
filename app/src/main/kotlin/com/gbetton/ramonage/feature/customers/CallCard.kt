@@ -2,12 +2,12 @@ package com.gbetton.ramonage.feature.customers
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -15,16 +15,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 /**
- * A card of a list of people to call: its [summary], then the round button that calls [name] at [phone].
+ * A card of a list of people to call: its [summary], then its round [buttons], the one that calls first.
  *
- * @param onClick what a tap elsewhere than on the button does; nothing when null.
- * @param summary what the card says, which takes the width left by the button through its modifier.
+ * @param onClick what a tap elsewhere than on the buttons does; nothing when null.
+ * @param buttons one above the other, such as [CallButton].
+ * @param summary what the card says, which takes the width left by the buttons through its modifier.
  */
 @Composable
 internal fun CallCard(
-    name: String,
-    phone: String,
-    messages: SnackbarHostState,
+    buttons: @Composable () -> Unit,
     onClick: (() -> Unit)? = null,
     summary: @Composable (Modifier) -> Unit,
 ) {
@@ -39,7 +38,7 @@ internal fun CallCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             summary(Modifier.weight(1f))
-            CallButton(name, phone, messages)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { buttons() }
         }
     }
     if (onClick == null) {
