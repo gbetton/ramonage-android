@@ -5,27 +5,17 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -36,8 +26,6 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.gbetton.ramonage.R
-import com.gbetton.ramonage.core.ui.theme.EmberBright
-import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.feature.appointments.Appointment
 import com.gbetton.ramonage.feature.appointments.AppointmentFormResult
 import com.gbetton.ramonage.feature.appointments.CustomerAppointmentsActions
@@ -103,7 +91,8 @@ data object CallbackRequestsRoute : NavKey
 @Serializable
 data object SettingsRoute : NavKey
 
-private enum class Tab(val route: NavKey, @StringRes val label: Int, @DrawableRes val icon: Int) {
+/** The tabs of the bottom bar, with the screen each one starts on. */
+internal enum class Tab(val route: NavKey, @StringRes val label: Int, @DrawableRes val icon: Int) {
     CUSTOMERS(CustomersRoute, R.string.tab_customers, R.drawable.ic_customers),
     APPOINTMENTS(AppointmentsRoute, R.string.tab_appointments, R.drawable.ic_calendar),
     CALLBACK_REQUESTS(CallbackRequestsRoute, R.string.tab_callback_requests, R.drawable.ic_phone_incoming),
@@ -405,37 +394,4 @@ internal fun MutableList<NavKey>.goBack() {
     if (size > 1) removeAt(lastIndex)
 }
 
-@Composable
-private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
-    Column {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-        NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-            Tab.entries.forEach { tab ->
-                NavigationBarItem(
-                    selected = tab == selected,
-                    onClick = { onSelect(tab) },
-                    // Decorative: the label names the tab.
-                    icon = { Icon(painter = painterResource(tab.icon), contentDescription = null) },
-                    label = {
-                        Text(
-                            text = stringResource(tab.label),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (tab == selected) FontWeight.SemiBold else FontWeight.Medium,
-                        )
-                    },
-                    colors =
-                    NavigationBarItemDefaults.colors(
-                        selectedIconColor = RamonageTheme.colors.accent,
-                        selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                        indicatorColor = EmberBright.copy(alpha = SELECTED_TAB_ALPHA),
-                        unselectedIconColor = RamonageTheme.colors.muted,
-                        unselectedTextColor = RamonageTheme.colors.muted,
-                    ),
-                )
-            }
-        }
-    }
-}
-
-private const val SELECTED_TAB_ALPHA = 0.18f
 private val NO_TRANSITION = EnterTransition.None togetherWith ExitTransition.None
