@@ -133,8 +133,8 @@ class AgendaNavigation(
 )
 
 /**
- * The app once signed in. The customers, and the customer shown, are loaded again each time the app comes back to the
- * foreground, and a session the back end no longer knows calls [onSessionExpired].
+ * The app once signed in. The customers, the customer shown and the callback requests are loaded again each time the
+ * app comes back to the foreground, and a session the back end no longer knows calls [onSessionExpired].
  */
 @Composable
 fun HomeScreen(
@@ -147,11 +147,11 @@ fun HomeScreen(
     val state by customers.uiState.collectAsStateWithLifecycle()
     val customer: CustomerViewModel = viewModel(factory = CustomerViewModel.Factory)
     val customerState by customer.uiState.collectAsStateWithLifecycle()
-    RefreshWhenShown(customers, customer)
     val form: CustomerFormViewModel = viewModel(factory = CustomerFormViewModel.Factory)
     val formState by form.uiState.collectAsStateWithLifecycle()
     val appointments = rememberAppointmentViewModels()
     val callbackRequests: CallbackRequestsViewModel = viewModel(factory = CallbackRequestsViewModel.Factory)
+    RefreshWhenShown(customers, customer, callbackRequests)
     val expired =
         state.sessionExpired || customerState.sessionExpired || formState.sessionExpired ||
             appointments.sessionExpired() || callbackRequests.sessionExpired()
@@ -177,7 +177,7 @@ fun HomeScreen(
                 onSignOut()
             }
         },
-        callbackRequests = { messages -> CallbackRequestsEntry(callbackRequests, messages) },
+        callbackRequests = callbackRequests.tab(),
         screens = HomeScreens(
             customerList = { actions, messages ->
                 val pages = customers.pages.collectAsLazyPagingItems()
@@ -203,14 +203,21 @@ fun HomeScreen(
     )
 }
 
-/** Loads the customers, and the customer shown, again each time the app comes back to the foreground. */
+/**
+ * Loads the customers, the customer shown, and the callback requests, whose number is on their tab, again each time the
+ * app comes back to the foreground.
+ */
 @Composable
-private fun RefreshWhenShown(customers: CustomersViewModel, customer: CustomerViewModel) =
-    LifecycleStartEffect(customers, customer) {
-        customers.refresh()
-        customer.refresh()
-        onStopOrDispose {}
-    }
+internal fun RefreshWhenShown(
+    customers: CustomersViewModel,
+    customer: CustomerViewModel,
+    callbackRequests: CallbackRequestsViewModel,
+) = LifecycleStartEffect(customers, customer, callbackRequests) {
+    customers.refresh()
+    customer.refresh()
+    callbackRequests.refresh()
+    onStopOrDispose {}
+}
 
 /**
  * The form of the customer [id], read by [customer], or of a new one, opened in [form]. The customer saved is shown by
@@ -247,17 +254,20 @@ private fun CustomerForm(
 }
 
 /**
- * The screens of the bottom bar's tabs, and the screens they open.
+ * The Rappels tab.
  *
- * @param callbackRequests the visitors to call back, of the Rappels tab, which tells in `messages` a call that no app
- *   can make.
+ * @param toHandle the number of visitors to call back, shown on the tab; none when 0.
+ * @param content the visitors to call back, which tells in `messages` a call that no app can make.
  */
+class CallbackRequestsTab(val toHandle: Int, val content: @Composable (messages: SnackbarHostState) -> Unit)
+
+/** The screens of the bottom bar's tabs, and the screens they open. */
 @Composable
 fun HomeContent(
     customer: CustomerUiState,
     callbacks: CustomerCallbacks,
     settings: @Composable () -> Unit,
-    callbackRequests: @Composable (messages: SnackbarHostState) -> Unit,
+    callbackRequests: CallbackRequestsTab,
     screens: HomeScreens,
 ) {
     val messages = HomeMessages(remember { SnackbarHostState() }, rememberCoroutineScope())
@@ -269,7 +279,7 @@ fun HomeContent(
     Scaffold(
         bottomBar = {
             if (!inForm) {
-                BottomBar(tab) { backStack.showTab(it.route) }
+                BottomBar(tab, callbackRequests.toHandle) { backStack.showTab(it.route) }
             }
         },
     ) { padding ->
@@ -302,7 +312,7 @@ fun HomeContent(
                     }
                 }
                 appointmentEntries(backStack, screens, messages) { backStack.add(CustomerRoute(it)) }
-                entry<CallbackRequestsRoute> { callbackRequests(messages.host) }
+                entry<CallbackRequestsRoute> { callbackRequests.content(messages.host) }
                 entry<SettingsRoute> { settings() }
             },
         )

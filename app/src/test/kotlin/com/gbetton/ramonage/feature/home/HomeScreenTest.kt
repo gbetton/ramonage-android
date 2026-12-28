@@ -5,6 +5,9 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollAction
@@ -53,6 +56,7 @@ class HomeScreenTest {
     @get:Rule(order = 1)
     val compose = createComposeRule()
 
+    private var toHandle by mutableIntStateOf(0)
     private var signOuts = 0
     private var refreshes = 0
     private val opened = mutableListOf<String>()
@@ -82,7 +86,7 @@ class HomeScreenTest {
                 customer = shown(customer()),
                 callbacks = customerCallbacks(onOpen = { opened += it }, onRefresh = { refreshes++ }),
                 settings = { Settings() },
-                callbackRequests = { Text("Demandes") },
+                callbackRequests = CallbackRequestsTab(toHandle) { Text("Demandes") },
                 screens =
                 HomeScreens(
                     customerList = customerList(listOf(customer())),
@@ -179,6 +183,23 @@ class HomeScreenTest {
 
         compose.onNodeWithText("Coordonnées").assertIsDisplayed()
         compose.onNodeWithText("Modifications enregistrées").assertDoesNotExist()
+    }
+
+    @Test
+    fun `counts the callback requests to handle on their tab, whichever tab is open`() {
+        compose.onNodeWithContentDescription("à traiter", substring = true).assertDoesNotExist()
+
+        toHandle = 12
+
+        compose.onNodeWithText("12", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Rappels, 12 à traiter").performClick()
+        compose.onNodeWithText("Demandes").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Rappels, 12 à traiter").assertIsSelected()
+
+        toHandle = 0
+
+        compose.onNodeWithContentDescription("à traiter", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("0", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
