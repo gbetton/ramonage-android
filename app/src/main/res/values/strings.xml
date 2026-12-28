@@ -155,6 +155,7 @@
     <string name="callback_request_inserts">Insert : %1$s</string>
     <!-- When, such as "jeu. 24 déc. 2026, 11 h 30". -->
     <string name="callback_request_sent">Envoyée %1$s</string>
+    <string name="callback_request_handled">Traitée</string>
     <string name="callback_request_mark_handled">Marquer comme traitée la demande de %1$s</string>
     <string name="callback_request_not_handled">La demande n\'a pas pu être marquée comme traitée. Réessayez.</string>
     <string name="service_chimney_sweeping">Ramonage</string>

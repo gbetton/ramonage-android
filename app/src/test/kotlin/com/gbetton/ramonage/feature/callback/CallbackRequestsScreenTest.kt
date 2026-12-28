@@ -9,11 +9,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gbetton.ramonage.core.network.ApiError
@@ -107,6 +112,43 @@ class CallbackRequestsScreenTest {
 
         button.assertIsNotEnabled()
         compose.onNodeWithContentDescription("Marquer comme traitée la demande de Théo Lambert").assertIsEnabled()
+    }
+
+    @Test
+    fun `marks a request as handled by swiping its card to the left, which comes back on a failure`() {
+        show(*sampleCallbackRequests.toTypedArray())
+        val card = compose.onNodeWithText("LAMBERT Théo")
+
+        card.performTouchInput { swipeLeft(startX = right, endX = right - 300.dp.toPx()) }
+        compose.waitForIdle()
+        assertEquals(listOf("r2"), handled)
+        state = state.copy(handling = setOf("r2"))
+        card.assertIsNotDisplayed()
+        compose.onNodeWithText("Traitée").assertIsDisplayed()
+
+        state = state.copy(handling = emptySet(), notHandled = setOf("r2"))
+        card.assertIsDisplayed()
+        compose.onNodeWithText("Traitée").assertDoesNotExist()
+        compose.onNodeWithText("La demande n'a pas pu être marquée comme traitée. Réessayez.").assertIsDisplayed()
+
+        card.performTouchInput { swipeLeft(startX = right, endX = right - 300.dp.toPx()) }
+        compose.waitForIdle()
+        assertEquals(listOf("r2", "r2"), handled)
+    }
+
+    @Test
+    fun `leaves a card swiped a little, to the right, or while it is being marked`() {
+        show(sampleCallbackRequests[0])
+        val card = compose.onNodeWithText("FAURE Inès")
+
+        card.performTouchInput { swipeLeft(startX = right, endX = right - 80.dp.toPx(), durationMillis = 3_000) }
+        card.performTouchInput { swipeRight(startX = left, endX = left + 300.dp.toPx()) }
+        state = state.copy(handling = setOf("r1"))
+        compose.waitForIdle()
+        card.performTouchInput { swipeLeft(startX = right, endX = right - 300.dp.toPx()) }
+
+        card.assertIsDisplayed()
+        assertEquals(emptyList<String>(), handled)
     }
 
     @Test

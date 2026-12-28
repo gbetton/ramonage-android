@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -19,6 +20,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gbetton.ramonage.api.model.HeatingSystemType
 import com.gbetton.ramonage.api.model.InsertType
@@ -312,6 +315,18 @@ class UserGuideScreenshots {
         showApp()
         compose.onNodeWithText("Rappels", useUnmergedTree = true).performClick()
         capture("callback-requests")
+    }
+
+    @Test
+    fun `callback-request-swipe`() {
+        showApp()
+        compose.onNodeWithText("Rappels", useUnmergedTree = true).performClick()
+        // The finger is still down, half way.
+        compose.onNodeWithText("LAMBERT Théo").performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(-16.dp.toPx(), 0f)) }
+        }
+        capture("callback-request-swipe")
     }
 
     @Test

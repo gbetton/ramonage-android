@@ -45,6 +45,7 @@ val GoogleButtonText = Color(0xFF1F1F1F)
 // The free time of the agenda, green as in ramonage-web.
 val Lime300 = Color(0xFFBEF264)
 val Lime700 = Color(0xFF4D7C0F)
+val Lime800 = Color(0xFF3F6212)
 val LimeTint = Color(0x1A84CC16)
 
 // The same on a light background; the outline is darker than on the web, to be seen dashed.
