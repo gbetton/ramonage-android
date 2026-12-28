@@ -25,6 +25,13 @@ internal fun CallbackRequestsEntry(requests: CallbackRequestsViewModel, messages
     )
 }
 
+/** Their tab, with the number of requests to handle. */
+@Composable
+internal fun CallbackRequestsViewModel.tab(): CallbackRequestsTab {
+    val state by uiState.collectAsStateWithLifecycle()
+    return CallbackRequestsTab(state.toHandleCount) { messages -> CallbackRequestsEntry(this, messages) }
+}
+
 /** Whether the back end told them that the session is no longer known. */
 @Composable
 internal fun CallbackRequestsViewModel.sessionExpired(): Boolean {

@@ -124,8 +124,9 @@ confirms it.
 The **Rappels** tab lists the visitors of the public site who asked to be called back and are still to handle, the
 oldest request first, as on the web: the name, the phone number, the town, the services wanted in orange, the insert
 types when given, and when the request was sent. The number and the round button with a phone both open the phone's
-dialer, ready to call. The badge shows how many requests are to handle. The list is loaded again each time it is shown;
-pull it down to load it again.
+dialer, ready to call. The number after the title is the one of the requests to handle, and so is the orange badge on
+the tab, which shows whichever tab is open. Both are up to date each time the app is opened or comes back to the
+screen, and each time the list is shown; pull it down to load it again.
 
 The round button with a check marks a request as handled, without a confirmation, and so does swiping its card to the
 left: the request leaves the list, as on the web.
@@ -269,6 +270,8 @@ Details:
 - **Callback requests:** `GET /api/callback-requests` gives the requests to handle, the oldest first, then the handled
   ones; `feature/callback/` shows the first ones in that order, and only tells from the others whether there are any.
   `PATCH /api/callback-requests/{id}` marks one as handled; its card stays until the back end agrees.
+  They are loaded each time the app comes back to the foreground, for the badge of their tab, and each time they show;
+  after a load that failed, the badge hides, as on the web.
 - **Search:** the search field of the list is sent to the back end 300 ms after the last letter typed, at once when
   cleared, as on the web; the back end looks into the first name, last name, phone, e-mail and address, ignoring case,
   accents and spaces.

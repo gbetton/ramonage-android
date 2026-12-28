@@ -65,6 +65,14 @@ class CallbackRequestsViewModelTest {
     }
 
     @Test
+    fun `counts the requests to handle, none before a load nor after a failed one, as on the web`() {
+        assertEquals(0, CallbackRequestsUiState(loading = true).toHandleCount)
+        assertEquals(3, CallbackRequestsUiState(requests).toHandleCount)
+        assertEquals(3, CallbackRequestsUiState(requests, loading = true).toHandleCount)
+        assertEquals(0, CallbackRequestsUiState(requests, error = ApiError.Network).toHandleCount)
+    }
+
+    @Test
     fun `tells an expired session`() = runTest(dispatcher) {
         coEvery { repository.requests() } returns ApiResult.Failure(ApiError.Http(401))
 

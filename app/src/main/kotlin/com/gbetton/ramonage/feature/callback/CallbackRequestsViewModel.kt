@@ -36,6 +36,10 @@ data class CallbackRequestsUiState(
     /** Whether the back end no longer knows the session: the administrator must sign in again. */
     val sessionExpired: Boolean
         get() = error.isSessionExpired
+
+    /** The number of requests to handle, or 0 while it is not known: before the first load, or after a failed one. */
+    val toHandleCount: Int
+        get() = if (error == null) requests?.toHandle?.size ?: 0 else 0
 }
 
 /** Loads the callback requests, each time they are shown or pulled down, and marks them as handled. */

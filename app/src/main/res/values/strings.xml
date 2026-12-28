@@ -30,6 +30,8 @@
     <string name="tab_appointments">Rendez-vous</string>
     <!-- Short for "Demandes de rappel", the title of the screen. -->
     <string name="tab_callback_requests">Rappels</string>
+    <!-- What TalkBack says of a tab with a number: "Rappels, 3 à traiter". -->
+    <string name="tab_to_handle">%1$s, %2$d à traiter</string>
     <string name="tab_settings">Configuration</string>
 
     <!-- The same words as the customer pages of ramonage-web. -->

@@ -66,6 +66,7 @@ import com.gbetton.ramonage.feature.customers.customer
 import com.gbetton.ramonage.feature.customers.customerCallbacks
 import com.gbetton.ramonage.feature.customers.customerList
 import com.gbetton.ramonage.feature.home.AppointmentFormRoute
+import com.gbetton.ramonage.feature.home.CallbackRequestsTab
 import com.gbetton.ramonage.feature.home.HomeContent
 import com.gbetton.ramonage.feature.home.HomeScreens
 import com.gbetton.ramonage.feature.route.DayRouteButton
@@ -146,7 +147,7 @@ class UserGuideScreenshots {
                             onSignOut = {},
                         )
                     },
-                    callbackRequests = { messages -> SampleCallbackRequests(messages) },
+                    callbackRequests = CallbackRequestsTab(sampleCallbackRequests.size) { SampleCallbackRequests(it) },
                     screens =
                     HomeScreens(
                         // As the back end finds them.
