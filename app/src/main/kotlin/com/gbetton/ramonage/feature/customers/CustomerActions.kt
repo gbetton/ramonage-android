@@ -133,15 +133,15 @@ internal fun rememberOpener(messages: SnackbarHostState): (Intent) -> Unit {
 }
 
 /**
- * The round button of a card of the list that calls the customer; greyed out when it has no phone number. Its label
- * names the customer, as the list shows several of them.
+ * The round button of a card of a list that calls [name] at [phone]; greyed out when it has no phone number. Its label
+ * says the name, as the list shows several of them.
  */
 @Composable
-internal fun CallButton(customer: Customer, messages: SnackbarHostState) {
+internal fun CallButton(name: String, phone: String, messages: SnackbarHostState) {
     val open = rememberOpener(messages)
-    val enabled = customer.phone.isNotBlank()
+    val enabled = phone.isNotBlank()
     OutlinedIconButton(
-        onClick = { open(dialIntent(customer.phone)) },
+        onClick = { open(dialIntent(phone)) },
         enabled = enabled,
         modifier = Modifier.size(48.dp),
         border = BorderStroke(
@@ -153,10 +153,7 @@ internal fun CallButton(customer: Customer, messages: SnackbarHostState) {
         Icon(
             painterResource(R.drawable.ic_phone),
             contentDescription =
-            stringResource(
-                if (enabled) R.string.customer_call_named else R.string.customer_call_no_phone,
-                customer.fullName,
-            ),
+            stringResource(if (enabled) R.string.customer_call_named else R.string.customer_call_no_phone, name),
             tint =
             if (enabled) {
                 RamonageTheme.colors.accentText

@@ -91,7 +91,7 @@ fun CustomerListContent(
             Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
         )
         if (customers.itemCount == 0 && refresh is LoadState.Loading) {
-            FirstCustomers(Modifier.weight(1f))
+            FirstLoad(stringResource(R.string.customers_loading), Modifier.weight(1f))
         } else {
             LoadedCustomers(customers, state.count, callbacks::refresh, Modifier.weight(1f)) { customer ->
                 CustomerCard(customer, messages) { actions.onOpen(customer.id) }
@@ -239,24 +239,8 @@ internal fun CountBadge(text: String) {
 }
 
 @Composable
-private fun CustomerCard(customer: Customer, messages: SnackbarHostState, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-    ) {
-        Row(
-            modifier = Modifier.padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            CustomerSummary(customer, Modifier.weight(1f))
-            CallButton(customer, messages)
-        }
-    }
-}
+private fun CustomerCard(customer: Customer, messages: SnackbarHostState, onClick: () -> Unit) =
+    CallCard(customer.fullName, customer.phone, messages, onClick) { CustomerSummary(customer, it) }
 
 /** The name, address and appliances of a card. */
 @Composable

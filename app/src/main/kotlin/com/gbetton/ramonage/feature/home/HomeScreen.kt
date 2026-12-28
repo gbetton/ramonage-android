@@ -54,10 +54,8 @@ import com.gbetton.ramonage.feature.customers.CustomerListContent
 import com.gbetton.ramonage.feature.customers.CustomerUiState
 import com.gbetton.ramonage.feature.customers.CustomerViewModel
 import com.gbetton.ramonage.feature.customers.CustomersViewModel
-import com.gbetton.ramonage.feature.settings.SettingsContent
 import com.gbetton.ramonage.feature.settings.ThemeChoice
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
-import com.gbetton.ramonage.feature.update.UpdateViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -155,11 +153,7 @@ fun HomeScreen(
     val state by customers.uiState.collectAsStateWithLifecycle()
     val customer: CustomerViewModel = viewModel(factory = CustomerViewModel.Factory)
     val customerState by customer.uiState.collectAsStateWithLifecycle()
-    LifecycleStartEffect(customers, customer) {
-        customers.refresh()
-        customer.refresh()
-        onStopOrDispose {}
-    }
+    RefreshWhenShown(customers, customer)
     val form: CustomerFormViewModel = viewModel(factory = CustomerFormViewModel.Factory)
     val formState by form.uiState.collectAsStateWithLifecycle()
     val appointments = rememberAppointmentViewModels()
@@ -212,6 +206,15 @@ fun HomeScreen(
     )
 }
 
+/** Loads the customers, and the customer shown, again each time the app comes back to the foreground. */
+@Composable
+private fun RefreshWhenShown(customers: CustomersViewModel, customer: CustomerViewModel) =
+    LifecycleStartEffect(customers, customer) {
+        customers.refresh()
+        customer.refresh()
+        onStopOrDispose {}
+    }
+
 /**
  * The form of the customer [id], read by [customer], or of a new one, opened in [form]. The customer saved is shown by
  * [customer] and in the list of [customers].
@@ -243,24 +246,6 @@ private fun CustomerForm(
             form.close()
             onDone(saved)
         },
-    )
-}
-
-/** The settings, which look for a newer version of the app each time they show. */
-@Composable
-private fun SettingsEntry(admin: SignedInAdmin, theme: ThemeChoice, onSignOut: () -> Unit) {
-    val updates: UpdateViewModel = viewModel(factory = UpdateViewModel.Factory)
-    val update by updates.uiState.collectAsStateWithLifecycle()
-    LifecycleStartEffect(updates) {
-        updates.check()
-        onStopOrDispose {}
-    }
-    SettingsContent(
-        admin = admin,
-        update = update,
-        theme = theme,
-        onUpdate = updates::update,
-        onSignOut = onSignOut,
     )
 }
 

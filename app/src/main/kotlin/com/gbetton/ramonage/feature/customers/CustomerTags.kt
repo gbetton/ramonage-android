@@ -47,13 +47,17 @@ fun ApplianceTags(inserts: List<InsertType>, heatingSystems: List<HeatingSystemT
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         inserts.forEach {
-            Tag(stringResource(it.label()), RamonageTheme.colors.accentBackground, RamonageTheme.colors.accentText)
+            AccentTag(stringResource(it.label()))
         }
         heatingSystems.forEach {
             Tag(stringResource(it.label()), RamonageTheme.colors.neutralBackground, RamonageTheme.colors.strong)
         }
     }
 }
+
+/** A tag in orange: an insert type, or a service. */
+@Composable
+internal fun AccentTag(text: String) = Tag(text, RamonageTheme.colors.accentBackground, RamonageTheme.colors.accentText)
 
 @Composable
 private fun Tag(text: String, background: Color, color: Color) {
