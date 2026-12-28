@@ -315,6 +315,7 @@
     <string name="customer_form_error_phone_missing">Saisissez le numéro de téléphone.</string>
     <string name="customer_form_error_phone_invalid">Saisissez le numéro au format 06 12 34 56 78 ou +33 6 12 34 56 78.</string>
     <string name="customer_form_error_email_invalid">Saisissez une adresse e-mail valide, en minuscules (ex. camille.durand@exemple.fr).</string>
+    <string name="customer_form_error_email_used">Cette adresse est déjà celle d\'un autre client.</string>
     <string name="customer_form_error_address_missing">Saisissez l\'adresse du client.</string>
     <string name="discard_title">Abandonner les modifications ?</string>
     <string name="discard_text">Les informations saisies ne seront pas enregistrées.</string>

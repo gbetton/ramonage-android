@@ -119,6 +119,8 @@ private fun ColumnScope.CustomerFormContent(state: CustomerFormUiState, viewMode
     val scroll = rememberScrollState()
     val focus = remember { CustomerField.entries.associateWith { FocusRequester() } }
     LaunchedEffect(state.saveError) { if (state.saveError != null) scroll.animateScrollTo(0) }
+    // The address the back end refused is to be corrected, like the first field in error when the form is not valid.
+    LaunchedEffect(state.emailRefused) { if (state.emailRefused) focus.getValue(CustomerField.EMAIL).requestFocus() }
     Column(
         modifier = Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),

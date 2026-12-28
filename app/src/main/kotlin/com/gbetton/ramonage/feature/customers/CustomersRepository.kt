@@ -2,8 +2,10 @@ package com.gbetton.ramonage.feature.customers
 
 import com.gbetton.ramonage.api.CustomerPagesApi
 import com.gbetton.ramonage.api.CustomersApi
+import com.gbetton.ramonage.api.model.CustomerConflict
 import com.gbetton.ramonage.api.model.HeatingSystemType
 import com.gbetton.ramonage.api.model.InsertType
+import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.network.ApiResult
 import com.gbetton.ramonage.core.network.apiCall
 import com.gbetton.ramonage.core.network.map
@@ -57,6 +59,10 @@ const val SEARCH_DELAY_MS = 300L
  * @param pageSize how many customers a page holds at most.
  */
 data class CustomerPage(val customers: List<Customer>, val total: Int, val pageSize: Int)
+
+/** Whether the back end refused to save a customer because their email address is already another customer's. */
+val ApiError.isEmailUsed: Boolean
+    get() = (this as? ApiError.Http)?.reason == CustomerConflict.Code.EMAIL_USED.value
 
 /** Reads and saves the customers through the back end. */
 class CustomersRepository(

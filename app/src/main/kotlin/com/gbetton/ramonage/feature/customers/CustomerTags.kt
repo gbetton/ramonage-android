@@ -89,5 +89,6 @@ fun FieldError.message(): Int = when (this) {
     FieldError.PHONE_MISSING -> R.string.customer_form_error_phone_missing
     FieldError.PHONE_INVALID -> R.string.customer_form_error_phone_invalid
     FieldError.EMAIL_INVALID -> R.string.customer_form_error_email_invalid
+    FieldError.EMAIL_USED -> R.string.customer_form_error_email_used
     FieldError.ADDRESS_MISSING -> R.string.customer_form_error_address_missing
 }
