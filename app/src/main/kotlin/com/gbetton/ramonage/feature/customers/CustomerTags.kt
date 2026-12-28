@@ -80,8 +80,6 @@ fun CustomerField.label(): Int = when (this) {
     CustomerField.PHONE -> R.string.customer_form_phone
     CustomerField.EMAIL -> R.string.customer_form_email
     CustomerField.ADDRESS -> R.string.customer_form_address
-    CustomerField.INSERTS -> R.string.customer_form_inserts
-    CustomerField.HEATING_SYSTEMS -> R.string.customer_form_heating_systems
     CustomerField.NOTES -> R.string.customer_notes
 }
 
@@ -92,6 +90,4 @@ fun FieldError.message(): Int = when (this) {
     FieldError.PHONE_INVALID -> R.string.customer_form_error_phone_invalid
     FieldError.EMAIL_INVALID -> R.string.customer_form_error_email_invalid
     FieldError.ADDRESS_MISSING -> R.string.customer_form_error_address_missing
-    FieldError.INSERTS_MISSING -> R.string.customer_form_error_inserts_missing
-    FieldError.HEATING_SYSTEMS_MISSING -> R.string.customer_form_error_heating_systems_missing
 }

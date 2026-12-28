@@ -130,7 +130,7 @@ private fun ColumnScope.CustomerFormContent(state: CustomerFormUiState, viewMode
             )
         }
         ContactFields(state, viewModel, focus)
-        InstallationFields(state, viewModel, focus)
+        InstallationFields(state.values, viewModel)
         SectionTitle(R.string.customer_notes)
         TextInput(
             value = state.values.notes,
@@ -213,24 +213,14 @@ private fun ContactFields(
 }
 
 @Composable
-private fun InstallationFields(
-    state: CustomerFormUiState,
-    viewModel: CustomerFormViewModel,
-    focus: Map<CustomerField, FocusRequester>,
-) {
-    val values = state.values
+private fun InstallationFields(values: CustomerFormValues, viewModel: CustomerFormViewModel) {
     SectionTitle(R.string.customer_installation)
     ChoiceGroup(
         Choices(
-            label = stringResource(CustomerField.INSERTS.label()),
-            hint = stringResource(R.string.customer_form_inserts_hint),
+            label = stringResource(R.string.customer_form_inserts),
             items = InsertType.entries.map { Choice(it, stringResource(it.label()), it in values.inserts) },
         ),
-        error = state.errors[CustomerField.INSERTS],
-        modifier = Modifier.focusRequester(focus.getValue(CustomerField.INSERTS)),
-    ) {
-        viewModel.change(CustomerField.INSERTS, values.copy(inserts = toggled(InsertType.entries, values.inserts, it)))
-    }
+    ) { viewModel.change(null, values.copy(inserts = toggled(InsertType.entries, values.inserts, it))) }
     ChoiceGroup(
         Choices(
             label = stringResource(R.string.customer_flue_pipe),
@@ -240,19 +230,16 @@ private fun InstallationFields(
                 Choice(false, stringResource(R.string.no), !values.fluePipe),
             ),
         ),
-        error = null,
     ) { viewModel.change(null, values.copy(fluePipe = it)) }
     ChoiceGroup(
         Choices(
-            label = stringResource(CustomerField.HEATING_SYSTEMS.label()),
+            label = stringResource(R.string.customer_form_heating_systems),
             items =
             HeatingSystemType.entries.map { Choice(it, stringResource(it.label()), it in values.heatingSystems) },
         ),
-        error = state.errors[CustomerField.HEATING_SYSTEMS],
-        modifier = Modifier.focusRequester(focus.getValue(CustomerField.HEATING_SYSTEMS)),
     ) {
         viewModel.change(
-            CustomerField.HEATING_SYSTEMS,
+            null,
             values.copy(heatingSystems = toggled(HeatingSystemType.entries, values.heatingSystems, it)),
         )
     }
@@ -281,7 +268,7 @@ private fun TextInput(
     val keyboardType = if (field == CustomerField.EMAIL) KeyboardType.Email else KeyboardType.Text
     OutlinedTextField(
         value = value,
-        onValueChange = { typed -> onValueChange(field.maxLength?.let { typed.take(it) } ?: typed) },
+        onValueChange = { typed -> onValueChange(typed.take(field.maxLength)) },
         modifier = Modifier.fillMaxWidth().focusRequester(focus.getValue(field)),
         label = { Text(stringResource(field.label())) },
         isError = error != null,

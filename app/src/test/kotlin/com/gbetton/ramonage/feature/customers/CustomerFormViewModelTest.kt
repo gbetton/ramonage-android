@@ -61,13 +61,7 @@ class CustomerFormViewModelTest {
 
         assertEquals(CustomerField.LAST_NAME, viewModel.save())
         assertEquals(
-            setOf(
-                CustomerField.LAST_NAME,
-                CustomerField.PHONE,
-                CustomerField.ADDRESS,
-                CustomerField.INSERTS,
-                CustomerField.HEATING_SYSTEMS,
-            ),
+            setOf(CustomerField.LAST_NAME, CustomerField.PHONE, CustomerField.ADDRESS),
             viewModel.uiState.value.errors.keys,
         )
         coVerify(exactly = 0) { customers.create(any()) }

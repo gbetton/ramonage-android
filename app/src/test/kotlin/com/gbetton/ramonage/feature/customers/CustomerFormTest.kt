@@ -27,14 +27,21 @@ class CustomerFormTest {
     }
 
     @Test
+    fun `accepts a customer without any insert or heating system`() {
+        val roofOnly = valid.copy(inserts = emptyList(), heatingSystems = emptyList())
+
+        assertEquals(emptyMap<CustomerField, FieldError>(), roofOnly.errors())
+        assertEquals(emptySet<InsertType>(), roofOnly.toDetails().inserts)
+        assertEquals(emptySet<HeatingSystemType>(), roofOnly.toDetails().heatingSystems)
+    }
+
+    @Test
     fun `names each missing field`() {
         assertEquals(
             mapOf(
                 CustomerField.LAST_NAME to FieldError.LAST_NAME_MISSING,
                 CustomerField.PHONE to FieldError.PHONE_MISSING,
                 CustomerField.ADDRESS to FieldError.ADDRESS_MISSING,
-                CustomerField.INSERTS to FieldError.INSERTS_MISSING,
-                CustomerField.HEATING_SYSTEMS to FieldError.HEATING_SYSTEMS_MISSING,
             ),
             CustomerFormValues(lastName = " ", phone = " ", address = " ").errors(),
         )

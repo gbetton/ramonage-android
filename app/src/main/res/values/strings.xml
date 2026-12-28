@@ -304,9 +304,8 @@
     <string name="customer_form_phone">Téléphone *</string>
     <string name="customer_form_email">E-mail</string>
     <string name="customer_form_address">Adresse *</string>
-    <string name="customer_form_inserts">Inserts *</string>
-    <string name="customer_form_inserts_hint">Touchez pour sélectionner, une ou plusieurs.</string>
-    <string name="customer_form_heating_systems">Systèmes de chauffage *</string>
+    <string name="customer_form_inserts">Inserts</string>
+    <string name="customer_form_heating_systems">Systèmes de chauffage</string>
     <string name="customer_form_save">Enregistrer</string>
     <string name="customer_form_save_error_title">Enregistrement impossible</string>
     <string name="customer_form_save_error">L\'enregistrement n\'a pas abouti. Réessayez. Vos saisies sont conservées.</string>
@@ -316,8 +315,6 @@
     <string name="customer_form_error_phone_invalid">Saisissez le numéro au format 06 12 34 56 78 ou +33 6 12 34 56 78.</string>
     <string name="customer_form_error_email_invalid">Saisissez une adresse e-mail valide, en minuscules (ex. camille.durand@exemple.fr).</string>
     <string name="customer_form_error_address_missing">Saisissez l\'adresse du client.</string>
-    <string name="customer_form_error_inserts_missing">Sélectionnez au moins un insert.</string>
-    <string name="customer_form_error_heating_systems_missing">Sélectionnez au moins un système de chauffage.</string>
     <string name="discard_title">Abandonner les modifications ?</string>
     <string name="discard_text">Les informations saisies ne seront pas enregistrées.</string>
     <string name="discard_confirm">Abandonner</string>
