@@ -26,6 +26,7 @@ class RamonageColorsTest {
         readable("strong on a tag", strong, neutralBackground)
         readable("muted on the break", muted, quiet)
         readable("freeText", freeText, freeBackground.compositeOver(screen))
+        readable("onHandled", onHandled, handledBackground)
         readable("alertTitle", alertTitle, alertBackground)
     }
 

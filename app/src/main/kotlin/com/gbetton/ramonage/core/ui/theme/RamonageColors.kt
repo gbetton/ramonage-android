@@ -24,6 +24,8 @@ import androidx.compose.ui.graphics.Color
  * @param freeBackground the free time of the agenda.
  * @param freeBorder the outline of [freeBackground].
  * @param freeText the text on [freeBackground].
+ * @param handledBackground what a card swiped to mark a request as handled uncovers.
+ * @param onHandled the text and icon on [handledBackground].
  * @param alertTitle the title of a failure.
  * @param alertBackground the card of a failure.
  * @param alertBorder the outline of [alertBackground], and of the buttons that delete.
@@ -47,6 +49,8 @@ data class RamonageColors(
     val freeBackground: Color,
     val freeBorder: Color,
     val freeText: Color,
+    val handledBackground: Color,
+    val onHandled: Color,
     val alertTitle: Color,
     val alertBackground: Color,
     val alertBorder: Color,
@@ -71,6 +75,8 @@ internal val DarkColors =
         freeBackground = LimeTint,
         freeBorder = Lime700,
         freeText = Lime300,
+        handledBackground = Lime800,
+        onHandled = Color.White,
         alertTitle = AlertOnDarkTitle,
         alertBackground = AlertOnDarkBackground,
         alertBorder = AlertOnDarkBorder,
@@ -95,6 +101,8 @@ internal val LightColors =
         freeBackground = GreenWash,
         freeBorder = Green400,
         freeText = Green700,
+        handledBackground = Green700,
+        onHandled = Color.White,
         alertTitle = AlertOnLightTitle,
         alertBackground = AlertOnLightBackground,
         alertBorder = AlertOnLightBorder,

@@ -122,12 +122,15 @@ confirms it.
 
 The **Rappels** tab lists the visitors of the public site who asked to be called back and are still to handle, the
 oldest request first, as on the web: the name, the phone number, the town, the services wanted in orange, the insert
-types when given, and when the request was sent. The number and the round button both open the phone's dialer, ready to
-call. The badge shows how many requests are to handle. The list is loaded again each time it is shown; pull it down to
-load it again. The round button with a check marks a request as handled, as **Traitée** does on the web: it leaves the
-list at once.
+types when given, and when the request was sent. The number and the round button with a phone both open the phone's
+dialer, ready to call. The badge shows how many requests are to handle. The list is loaded again each time it is shown;
+pull it down to load it again.
+
+The round button with a check marks a request as handled, without a confirmation, and so does swiping its card to the
+left: the request leaves the list, as on the web.
 
 <img src="docs/images/callback-requests.png" alt="List of callback requests with their numbers, call buttons and check buttons" width="270">
+<img src="docs/images/callback-request-swipe.png" alt="Card of a callback request swiped to the left, which shows Traitée" width="270">
 
 ### Configuration
 

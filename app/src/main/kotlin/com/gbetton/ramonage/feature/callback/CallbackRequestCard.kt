@@ -34,17 +34,20 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * A request: all that the visitor gave, the button that calls them, and the one that marks the request as handled.
+ * A request: all that the visitor gave, the button that calls them, and the one that marks the request as handled, as
+ * swiping the card to the left does.
  *
  * @param handling whether the request is being marked as handled: the button waits.
+ * @param failed whether it could not be marked, true until the user is told.
  */
 @Composable
 internal fun RequestCard(
     request: CallbackRequest,
     handling: Boolean,
+    failed: Boolean,
     onHandled: () -> Unit,
     messages: SnackbarHostState,
-) {
+) = SwipeToHandle(handling, failed, onHandled) {
     val name = fullName(request.firstName, request.lastName)
     CallCard(
         buttons = {

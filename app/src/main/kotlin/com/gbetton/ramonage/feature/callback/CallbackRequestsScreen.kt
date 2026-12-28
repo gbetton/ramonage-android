@@ -35,7 +35,8 @@ import kotlinx.coroutines.launch
 
 /**
  * The visitors to call back, those who have waited the longest first, as on the web: a card each, whose number and
- * button open the dialer, and whose check marks it as handled. Pulled down, the list is loaded again.
+ * button open the dialer, and whose check marks it as handled, as swiping it to the left does. Pulled down, the list
+ * is loaded again.
  *
  * @param onHandled marks the request of this id as handled.
  * @param onNotHandledTold the user has been told that requests could not be marked as handled.
@@ -75,7 +76,7 @@ fun CallbackRequestsContent(
                 modifier = Modifier.weight(1f),
             ) {
                 state.error?.let { failure(it, nothingShown = requests == null, onRefresh) }
-                requests?.let { requests(it, state.handling, onHandled, messages) }
+                requests?.let { requests(it, state, onHandled, messages) }
             }
         }
         SnackbarHost(messages, Modifier.fillMaxWidth())
@@ -99,7 +100,7 @@ private fun NotHandledMessage(ids: Set<String>, onTold: () -> Unit, messages: Sn
 /** The cards of the requests to handle, or that there is none. */
 private fun LazyListScope.requests(
     requests: CallbackRequests,
-    handling: Set<String>,
+    state: CallbackRequestsUiState,
     onHandled: (id: String) -> Unit,
     messages: SnackbarHostState,
 ) {
@@ -120,7 +121,13 @@ private fun LazyListScope.requests(
         }
     }
     items(requests.toHandle, key = { it.id }) { request ->
-        RequestCard(request, request.id in handling, onHandled = { onHandled(request.id) }, messages)
+        RequestCard(
+            request = request,
+            handling = request.id in state.handling,
+            failed = request.id in state.notHandled,
+            onHandled = { onHandled(request.id) },
+            messages = messages,
+        )
     }
 }
 
