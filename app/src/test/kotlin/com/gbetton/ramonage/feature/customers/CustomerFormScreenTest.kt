@@ -112,6 +112,51 @@ class CustomerFormScreenTest {
     }
 
     @Test
+    fun `adds a customer without choosing any insert or heating system`() {
+        val roofOnly = customer().copy(inserts = emptyList(), heatingSystems = emptyList())
+        val values =
+            CustomerFormValues(
+                lastName = "Durand",
+                phone = "06 12 34 56 78",
+                address = "12 Rue des Lilas 74000 Annecy",
+            )
+        coEvery { customers.create(values) } returns ApiResult.Success(roofOnly)
+        show()
+
+        field("Nom *").performTextInput("Durand")
+        field("Téléphone *").performTextInput("0612345678")
+        field("Adresse *").performTextInput("12 Rue des Lilas 74000 Annecy")
+        compose.onNodeWithText("Enregistrer").performClick()
+        compose.waitForIdle()
+
+        assertEquals(roofOnly, saved)
+    }
+
+    @Test
+    fun `changes a customer without any insert or heating system, or takes the last ones away`() {
+        val camille = customer()
+        val roofOnly = camille.copy(inserts = emptyList(), heatingSystems = emptyList())
+        coEvery { customers.update(camille.id, any()) } returns ApiResult.Success(roofOnly)
+        show(camille)
+
+        listOf("Bois", "Poêle à bois", "Insert").forEach { field(it).performClick() }
+        compose.onNodeWithText("Enregistrer").performClick()
+        compose.waitForIdle()
+        assertEquals(roofOnly, saved)
+        coVerify { customers.update(camille.id, roofOnly.toFormValues()) }
+
+        compose.runOnIdle {
+            viewModel.close()
+            viewModel.open(roofOnly)
+        }
+        field("Nom *").performTextClearance()
+        field("Nom *").performTextInput("Roux")
+        compose.onNodeWithText("Enregistrer").performClick()
+        compose.waitForIdle()
+        coVerify { customers.update(camille.id, roofOnly.toFormValues().copy(lastName = "Roux")) }
+    }
+
+    @Test
     fun `explains a failed save and keeps the values`() {
         coEvery { customers.create(any()) } returns ApiResult.Failure(ApiError.Network)
         show()

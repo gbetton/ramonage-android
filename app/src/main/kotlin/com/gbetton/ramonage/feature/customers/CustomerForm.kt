@@ -12,11 +12,11 @@ data class CustomerFormValues(
     val email: String = "",
     val address: String = "",
     val notes: String = "",
-    /** In the order of [InsertType.entries]. */
+    /** In the order of [InsertType.entries]; none for a customer who only wants roof cleaning, for example. */
     val inserts: List<InsertType> = emptyList(),
     // No by default.
     val fluePipe: Boolean = false,
-    /** In the order of [HeatingSystemType.entries]. */
+    /** In the order of [HeatingSystemType.entries]; may be empty too. */
     val heatingSystems: List<HeatingSystemType> = emptyList(),
 )
 
@@ -33,15 +33,13 @@ fun Customer.toFormValues() = CustomerFormValues(
     heatingSystems = heatingSystems,
 )
 
-/** The fields of the form, in their order on screen: the focus goes to the first one in error. */
-enum class CustomerField(val maxLength: Int? = null) {
+/** The fields typed in the form, in their order on screen: the focus goes to the first one in error. */
+enum class CustomerField(val maxLength: Int) {
     FIRST_NAME(NAME_MAX_LENGTH),
     LAST_NAME(NAME_MAX_LENGTH),
     PHONE(PHONE_MAX_LENGTH),
     EMAIL(EMAIL_MAX_LENGTH),
     ADDRESS(ADDRESS_MAX_LENGTH),
-    INSERTS,
-    HEATING_SYSTEMS,
     NOTES(NOTES_MAX_LENGTH),
 }
 
@@ -59,8 +57,6 @@ enum class FieldError {
     PHONE_INVALID,
     EMAIL_INVALID,
     ADDRESS_MISSING,
-    INSERTS_MISSING,
-    HEATING_SYSTEMS_MISSING,
 }
 
 /** The fields that are missing or not valid; the lengths are already limited by the fields. */
@@ -76,8 +72,6 @@ fun CustomerFormValues.errors(): Map<CustomerField, FieldError> = buildMap {
         put(CustomerField.EMAIL, FieldError.EMAIL_INVALID)
     }
     if (address.isBlank()) put(CustomerField.ADDRESS, FieldError.ADDRESS_MISSING)
-    if (inserts.isEmpty()) put(CustomerField.INSERTS, FieldError.INSERTS_MISSING)
-    if (heatingSystems.isEmpty()) put(CustomerField.HEATING_SYSTEMS, FieldError.HEATING_SYSTEMS_MISSING)
 }
 
 /** The details to send, from a valid form: trimmed, without the empty optional fields. */

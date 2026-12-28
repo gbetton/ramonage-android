@@ -55,10 +55,11 @@ down to load it again; it is also loaded again each time it is opened.
 ### Adding and changing a customer
 
 **+**, at the top of the list, opens the form of a new customer; **Modifier** opens the form of the customer shown,
-filled in. Last name, phone, address, at least one insert and at least one heating system are required. The phone
-gets its spaces as you type it, and from 3 characters, addresses are suggested. Each error shows under its field; a
-save that fails keeps what you typed. **Enregistrer** saves the customer: a change is confirmed on its details by
-"Modifications enregistrées". Closing the form after a change, with ✕ or the back gesture, asks first.
+filled in. Last name, phone and address are required; the inserts and the heating systems are optional, such as for a
+customer who only wants roof cleaning. The phone gets its spaces as you type it, and from 3 characters, addresses are
+suggested. Each error shows under its field; a save that fails keeps what you typed. **Enregistrer** saves the
+customer: a change is confirmed on its details by "Modifications enregistrées". Closing the form after a change, with
+✕ or the back gesture, asks first.
 
 | New customer, saved empty | Changing a customer |
 | --- | --- |
