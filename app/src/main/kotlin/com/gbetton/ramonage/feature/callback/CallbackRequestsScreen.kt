@@ -14,6 +14,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -29,16 +31,26 @@ import com.gbetton.ramonage.feature.customers.FirstLoad
 import com.gbetton.ramonage.feature.customers.RefreshableList
 import com.gbetton.ramonage.feature.customers.ServerUnreachableAlert
 import com.gbetton.ramonage.feature.customers.greyCards
+import kotlinx.coroutines.launch
 
 /**
  * The visitors to call back, those who have waited the longest first, as on the web: a card each, whose number and
- * button open the dialer. Pulled down, the list is loaded again.
+ * button open the dialer, and whose check marks it as handled. Pulled down, the list is loaded again.
  *
+ * @param onHandled marks the request of this id as handled.
+ * @param onNotHandledTold the user has been told that requests could not be marked as handled.
  * @param messages the messages shown at the bottom of the list, such as a call no app can make.
  */
 @Composable
-fun CallbackRequestsContent(state: CallbackRequestsUiState, onRefresh: () -> Unit, messages: SnackbarHostState) {
+fun CallbackRequestsContent(
+    state: CallbackRequestsUiState,
+    onRefresh: () -> Unit,
+    onHandled: (id: String) -> Unit,
+    onNotHandledTold: () -> Unit,
+    messages: SnackbarHostState,
+) {
     val requests = state.requests
+    NotHandledMessage(state.notHandled, onNotHandledTold, messages)
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
             // As high as the top of the customers, which has a button.
@@ -63,15 +75,34 @@ fun CallbackRequestsContent(state: CallbackRequestsUiState, onRefresh: () -> Uni
                 modifier = Modifier.weight(1f),
             ) {
                 state.error?.let { failure(it, nothingShown = requests == null, onRefresh) }
-                requests?.let { requests(it, messages) }
+                requests?.let { requests(it, state.handling, onHandled, messages) }
             }
         }
         SnackbarHost(messages, Modifier.fillMaxWidth())
     }
 }
 
+/** Says that the requests [ids] could not be marked as handled, once. */
+@Composable
+private fun NotHandledMessage(ids: Set<String>, onTold: () -> Unit, messages: SnackbarHostState) {
+    // Shown from a scope that outlives the effect, which ends as soon as the failure is told.
+    val scope = rememberCoroutineScope()
+    val text = stringResource(R.string.callback_request_not_handled)
+    LaunchedEffect(ids) {
+        if (ids.isNotEmpty()) {
+            scope.launch { messages.showSnackbar(text) }
+            onTold()
+        }
+    }
+}
+
 /** The cards of the requests to handle, or that there is none. */
-private fun LazyListScope.requests(requests: CallbackRequests, messages: SnackbarHostState) {
+private fun LazyListScope.requests(
+    requests: CallbackRequests,
+    handling: Set<String>,
+    onHandled: (id: String) -> Unit,
+    messages: SnackbarHostState,
+) {
     if (requests.toHandle.isEmpty()) {
         item {
             Text(
@@ -88,7 +119,9 @@ private fun LazyListScope.requests(requests: CallbackRequests, messages: Snackba
             )
         }
     }
-    items(requests.toHandle, key = { it.id }) { RequestCard(it, messages) }
+    items(requests.toHandle, key = { it.id }) { request ->
+        RequestCard(request, request.id in handling, onHandled = { onHandled(request.id) }, messages)
+    }
 }
 
 /** Why the requests could not be loaded, above those loaded before if any. */

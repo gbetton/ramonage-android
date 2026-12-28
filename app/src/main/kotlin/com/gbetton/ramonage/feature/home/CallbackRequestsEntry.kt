@@ -16,7 +16,13 @@ internal fun CallbackRequestsEntry(requests: CallbackRequestsViewModel, messages
         requests.refresh()
         onStopOrDispose {}
     }
-    CallbackRequestsContent(state, requests::refresh, messages)
+    CallbackRequestsContent(
+        state = state,
+        onRefresh = requests::refresh,
+        onHandled = requests::markHandled,
+        onNotHandledTold = requests::notHandledTold,
+        messages = messages,
+    )
 }
 
 /** Whether the back end told them that the session is no longer known. */

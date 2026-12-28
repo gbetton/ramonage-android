@@ -23,6 +23,7 @@ import com.gbetton.ramonage.feature.appointments.FRANCE
 import com.gbetton.ramonage.feature.customers.AccentTag
 import com.gbetton.ramonage.feature.customers.CallButton
 import com.gbetton.ramonage.feature.customers.CallCard
+import com.gbetton.ramonage.feature.customers.RoundButton
 import com.gbetton.ramonage.feature.customers.dialIntent
 import com.gbetton.ramonage.feature.customers.fullName
 import com.gbetton.ramonage.feature.customers.label
@@ -32,12 +33,33 @@ import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** A request: all that the visitor gave, and the button that calls them. */
+/**
+ * A request: all that the visitor gave, the button that calls them, and the one that marks the request as handled.
+ *
+ * @param handling whether the request is being marked as handled: the button waits.
+ */
 @Composable
-internal fun RequestCard(request: CallbackRequest, messages: SnackbarHostState) = CallCard(
-    buttons = { CallButton(fullName(request.firstName, request.lastName), request.phone, messages) },
-    summary = { RequestSummary(request, messages, it) },
-)
+internal fun RequestCard(
+    request: CallbackRequest,
+    handling: Boolean,
+    onHandled: () -> Unit,
+    messages: SnackbarHostState,
+) {
+    val name = fullName(request.firstName, request.lastName)
+    CallCard(
+        buttons = {
+            CallButton(name, request.phone, messages)
+            RoundButton(
+                icon = R.drawable.ic_check,
+                label = stringResource(R.string.callback_request_mark_handled, name),
+                tint = RamonageTheme.colors.freeText,
+                enabled = !handling,
+                onClick = onHandled,
+            )
+        },
+        summary = { RequestSummary(request, messages, it) },
+    )
+}
 
 /** What the visitor gave, and when. */
 @Composable

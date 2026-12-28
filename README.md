@@ -124,9 +124,10 @@ The **Rappels** tab lists the visitors of the public site who asked to be called
 oldest request first, as on the web: the name, the phone number, the town, the services wanted in orange, the insert
 types when given, and when the request was sent. The number and the round button both open the phone's dialer, ready to
 call. The badge shows how many requests are to handle. The list is loaded again each time it is shown; pull it down to
-load it again. A request is marked as handled on the web.
+load it again. The round button with a check marks a request as handled, as **Traitée** does on the web: it leaves the
+list at once.
 
-<img src="docs/images/callback-requests.png" alt="List of callback requests with their numbers and call buttons" width="270">
+<img src="docs/images/callback-requests.png" alt="List of callback requests with their numbers, call buttons and check buttons" width="270">
 
 ### Configuration
 
@@ -263,6 +264,7 @@ Details:
   (`feature/appointments/CustomerSuggestionsViewModel.kt`).
 - **Callback requests:** `GET /api/callback-requests` gives the requests to handle, the oldest first, then the handled
   ones; `feature/callback/` shows the first ones in that order, and only tells from the others whether there are any.
+  `PATCH /api/callback-requests/{id}` marks one as handled; its card stays until the back end agrees.
 - **Search:** the search field of the list is sent to the back end 300 ms after the last letter typed, at once when
   cleared, as on the web; the back end looks into the first name, last name, phone, e-mail and address, ignoring case,
   accents and spaces.

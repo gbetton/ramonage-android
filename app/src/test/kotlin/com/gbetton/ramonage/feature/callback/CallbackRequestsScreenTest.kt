@@ -3,7 +3,13 @@ package com.gbetton.ramonage.feature.callback
 import android.app.Application
 import android.content.Intent
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -31,9 +37,22 @@ class CallbackRequestsScreenTest {
 
     private val application = ApplicationProvider.getApplicationContext<Application>()
     private var refreshes = 0
+    private val handled = mutableListOf<String>()
+    private var state by mutableStateOf(CallbackRequestsUiState())
 
-    private fun show(state: CallbackRequestsUiState) = compose.setContent {
-        RamonageTheme { CallbackRequestsContent(state, onRefresh = { refreshes++ }, messages = SnackbarHostState()) }
+    private fun show(shown: CallbackRequestsUiState) {
+        state = shown
+        compose.setContent {
+            RamonageTheme {
+                CallbackRequestsContent(
+                    state,
+                    onRefresh = { refreshes++ },
+                    onHandled = { handled += it },
+                    onNotHandledTold = { state = state.copy(notHandled = emptySet()) },
+                    messages = remember { SnackbarHostState() },
+                )
+            }
+        }
     }
 
     private fun show(vararg requests: CallbackRequest, someHandled: Boolean = false) =
@@ -75,6 +94,30 @@ class CallbackRequestsScreenTest {
         assertDials("0761089435")
         compose.onNodeWithContentDescription("Appeler Théo Lambert").performClick()
         assertDials("0690124758")
+    }
+
+    @Test
+    fun `marks a request as handled from its button, which waits for the back end`() {
+        show(*sampleCallbackRequests.toTypedArray())
+        val button = compose.onNodeWithContentDescription("Marquer comme traitée la demande de Inès Faure")
+
+        button.performClick()
+        assertEquals(listOf("r1"), handled)
+        state = state.copy(handling = setOf("r1"))
+
+        button.assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Marquer comme traitée la demande de Théo Lambert").assertIsEnabled()
+    }
+
+    @Test
+    fun `tells once that a request could not be marked as handled, and keeps it`() {
+        show(sampleCallbackRequests[0])
+
+        state = state.copy(notHandled = setOf("r1"))
+
+        compose.onNodeWithText("La demande n'a pas pu être marquée comme traitée. Réessayez.").assertIsDisplayed()
+        compose.onNodeWithText("FAURE Inès").assertIsDisplayed()
+        assertEquals(emptySet<String>(), state.notHandled)
     }
 
     @Test
