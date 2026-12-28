@@ -1,11 +1,13 @@
 package com.gbetton.ramonage.feature.callback
 
 import com.gbetton.ramonage.api.CallbackApi
+import com.gbetton.ramonage.api.model.CallbackRequestChange
 import com.gbetton.ramonage.api.model.InsertType
 import com.gbetton.ramonage.api.model.ReceivedCallbackRequest
 import com.gbetton.ramonage.api.model.ServiceKind
 import com.gbetton.ramonage.core.network.ApiResult
 import com.gbetton.ramonage.core.network.apiCall
+import com.gbetton.ramonage.core.network.apiCallWithoutContent
 import com.gbetton.ramonage.core.network.map
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -37,7 +39,7 @@ data class CallbackRequest(
  */
 data class CallbackRequests(val toHandle: List<CallbackRequest>, val someHandled: Boolean)
 
-/** Reads the callback requests through the back end. */
+/** Reads the callback requests, and marks them as handled, through the back end. */
 class CallbackRequestsRepository(
     private val api: CallbackApi,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -48,6 +50,11 @@ class CallbackRequestsRepository(
             val (toHandle, handled) = received.partition { it.handledAt == null }
             CallbackRequests(toHandle.map { it.toRequest() }, someHandled = handled.isNotEmpty())
         }
+    }
+
+    /** Marks the request [id] as handled: it is no longer among the [requests] to handle, here and on the web. */
+    suspend fun markHandled(id: String): ApiResult<Unit> = withContext(ioDispatcher) {
+        apiCallWithoutContent { api.changeCallbackRequest(id, CallbackRequestChange(handled = true)) }
     }
 }
 

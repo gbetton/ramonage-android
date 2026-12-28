@@ -54,6 +54,20 @@ class CallbackRequestsRepositoryTest {
         assertEquals(ApiResult.Failure(ApiError.Http(401)), repository.requests())
     }
 
+    @Test
+    fun `marks a request as handled, and tells a failure`() = runTest {
+        server.enqueue(MockResponse(code = 204))
+        server.enqueue(json("{}", 404))
+        val repository = repository()
+
+        assertEquals(ApiResult.Success(Unit), repository.markHandled("r1"))
+        val sent = server.takeRequest()
+        assertEquals("PATCH", sent.method)
+        assertEquals("/api/callback-requests/r1", sent.url.encodedPath)
+        assertEquals("""{"handled":true}""", sent.body?.utf8())
+        assertEquals(ApiResult.Failure(ApiError.Http(404)), repository.markHandled("r1"))
+    }
+
     private fun json(body: String, code: Int = 200) = MockResponse
         .Builder()
         .code(code)
