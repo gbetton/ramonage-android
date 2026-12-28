@@ -38,7 +38,6 @@ import com.gbetton.ramonage.feature.signin.SignedInAdmin
 import com.gbetton.ramonage.feature.update.updateState
 import com.gbetton.ramonage.testing.MainLooperFlush
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -83,6 +82,7 @@ class HomeScreenTest {
                 customer = shown(customer()),
                 callbacks = customerCallbacks(onOpen = { opened += it }, onRefresh = { refreshes++ }),
                 settings = { Settings() },
+                callbackRequests = { Text("Demandes") },
                 screens =
                 HomeScreens(
                     customerList = customerList(listOf(customer())),
@@ -214,17 +214,20 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `shows the agenda from the Rendez-vous tab, between the customers and the configuration`() {
+    fun `shows the agenda, then the callback requests, between the customers and the configuration`() {
         // The tab's label: the lowest of the texts, under a screen title that may say the same.
         val left = { label: String ->
             compose.onAllNodesWithText(label, useUnmergedTree = true).fetchSemanticsNodes()
                 .maxBy { it.boundsInRoot.top }.boundsInRoot.left
         }
-        assertTrue(left("Clients") < left("Rendez-vous") && left("Rendez-vous") < left("Configuration"))
+        val tabs = listOf("Clients", "Rendez-vous", "Rappels", "Configuration")
+        assertEquals(tabs, tabs.sortedBy(left))
 
         compose.onNodeWithText("Rendez-vous", useUnmergedTree = true).performClick()
 
         compose.onNodeWithText("Agenda").assertIsDisplayed()
+        compose.onNodeWithText("Rappels", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Demandes").assertIsDisplayed()
     }
 
     @Test

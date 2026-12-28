@@ -1,6 +1,7 @@
 package com.gbetton.ramonage.userguide
 
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -49,6 +50,10 @@ import com.gbetton.ramonage.feature.appointments.appointment
 import com.gbetton.ramonage.feature.appointments.sampleDay
 import com.gbetton.ramonage.feature.appointments.sampleTravels
 import com.gbetton.ramonage.feature.appointments.workingHours
+import com.gbetton.ramonage.feature.callback.CallbackRequests
+import com.gbetton.ramonage.feature.callback.CallbackRequestsContent
+import com.gbetton.ramonage.feature.callback.CallbackRequestsUiState
+import com.gbetton.ramonage.feature.callback.sampleCallbackRequests
 import com.gbetton.ramonage.feature.customers.CustomerFormScreen
 import com.gbetton.ramonage.feature.customers.CustomerFormViewModel
 import com.gbetton.ramonage.feature.customers.CustomerUiState
@@ -138,6 +143,7 @@ class UserGuideScreenshots {
                             onSignOut = {},
                         )
                     },
+                    callbackRequests = { messages -> SampleCallbackRequests(messages) },
                     screens =
                     HomeScreens(
                         // As the back end finds them.
@@ -173,6 +179,13 @@ class UserGuideScreenshots {
             }
         }
     }
+
+    @Composable
+    private fun SampleCallbackRequests(messages: SnackbarHostState) = CallbackRequestsContent(
+        CallbackRequestsUiState(CallbackRequests(sampleCallbackRequests, someHandled = false)),
+        onRefresh = {},
+        messages = messages,
+    )
 
     /** The form of [route], of an appointment of the sample day or of a new one. */
     @Composable
@@ -290,6 +303,13 @@ class UserGuideScreenshots {
         compose.onNodeWithContentDescription("Nouveau rendez-vous le lundi 14 décembre").performClick()
         compose.onNodeWithTag("customer").performTextInput("ann")
         capture("appointment-new")
+    }
+
+    @Test
+    fun `callback-requests`() {
+        showApp()
+        compose.onNodeWithText("Rappels", useUnmergedTree = true).performClick()
+        capture("callback-requests")
     }
 
     @Test

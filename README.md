@@ -118,6 +118,16 @@ confirms it.
 
 <img src="docs/images/appointment-new.png" alt="Form of a new appointment with the customers found for ann" width="270">
 
+### Callback requests
+
+The **Rappels** tab lists the visitors of the public site who asked to be called back and are still to handle, the
+oldest request first, as on the web: the name, the phone number, the town, the services wanted in orange, the insert
+types when given, and when the request was sent. The number and the round button both open the phone's dialer, ready to
+call. The badge shows how many requests are to handle. The list is loaded again each time it is shown; pull it down to
+load it again. A request is marked as handled on the web.
+
+<img src="docs/images/callback-requests.png" alt="List of callback requests with their numbers and call buttons" width="270">
+
 ### Configuration
 
 The **Configuration** tab shows the account signed in and the version of the app. When a newer version is published,
@@ -251,6 +261,8 @@ Details:
 - **Customer of a new appointment:** `GET /api/customers/page?page=1&search=` gives the first 10 customers that the
   back end finds, 300 ms after the last letter typed, as on the web
   (`feature/appointments/CustomerSuggestionsViewModel.kt`).
+- **Callback requests:** `GET /api/callback-requests` gives the requests to handle, the oldest first, then the handled
+  ones; `feature/callback/` shows the first ones in that order, and only tells from the others whether there are any.
 - **Search:** the search field of the list is sent to the back end 300 ms after the last letter typed, at once when
   cleared, as on the web; the back end looks into the first name, last name, phone, e-mail and address, ignoring case,
   accents and spaces.
