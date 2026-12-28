@@ -7,7 +7,9 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -70,6 +72,97 @@ class CallbackRequestsViewModelTest {
         advanceUntilIdle()
 
         assertTrue(viewModel.uiState.value.sessionExpired)
+    }
+
+    /** The view model with the requests loaded; marking one gives [result] after a second. */
+    private fun TestScope.loaded(result: ApiResult<Unit>) {
+        coEvery { repository.markHandled(any()) } coAnswers {
+            delay(1_000)
+            result
+        }
+        viewModel.refresh()
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun `removes a request once the back end has marked it, sent once`() = runTest(dispatcher) {
+        loaded(ApiResult.Success(Unit))
+
+        viewModel.markHandled("r1")
+        viewModel.markHandled("r1")
+        assertEquals(CallbackRequestsUiState(requests, handling = setOf("r1")), viewModel.uiState.value)
+        advanceUntilIdle()
+
+        val left = CallbackRequests(sampleCallbackRequests.drop(1), someHandled = true)
+        assertEquals(CallbackRequestsUiState(left), viewModel.uiState.value)
+        coVerify(exactly = 1) { repository.markHandled("r1") }
+        coVerify(exactly = 1) { repository.requests() }
+    }
+
+    @Test
+    fun `marks several requests at the same time`() = runTest(dispatcher) {
+        loaded(ApiResult.Success(Unit))
+
+        sampleCallbackRequests.forEach { viewModel.markHandled(it.id) }
+        assertEquals(setOf("r1", "r2", "r3"), viewModel.uiState.value.handling)
+        advanceUntilIdle()
+
+        assertEquals(
+            CallbackRequestsUiState(CallbackRequests(emptyList(), someHandled = true)),
+            viewModel.uiState.value,
+        )
+    }
+
+    @Test
+    fun `loads again when a load began before the request was marked`() = runTest(dispatcher) {
+        loaded(ApiResult.Success(Unit))
+        val left = CallbackRequests(sampleCallbackRequests.drop(1), someHandled = true)
+        coEvery { repository.requests() } coAnswers {
+            delay(2_000)
+            ApiResult.Success(requests)
+        } andThen ApiResult.Success(left)
+
+        viewModel.markHandled("r1")
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        assertEquals(CallbackRequestsUiState(left), viewModel.uiState.value)
+        coVerify(exactly = 3) { repository.requests() }
+    }
+
+    @Test
+    fun `keeps a request that could not be marked, until the user is told`() = runTest(dispatcher) {
+        loaded(ApiResult.Failure(ApiError.Network))
+
+        viewModel.markHandled("r1")
+        advanceUntilIdle()
+        assertEquals(CallbackRequestsUiState(requests, notHandled = setOf("r1")), viewModel.uiState.value)
+        coVerify(exactly = 1) { repository.requests() }
+
+        viewModel.notHandledTold()
+        assertEquals(CallbackRequestsUiState(requests), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `loads again when the back end refuses, which tells an expired session`() = runTest(dispatcher) {
+        loaded(ApiResult.Failure(ApiError.Http(401)))
+        coEvery { repository.requests() } returns ApiResult.Failure(ApiError.Http(401))
+
+        viewModel.markHandled("r1")
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.sessionExpired)
+    }
+
+    @Test
+    fun `forgets at sign-out a request being marked`() = runTest(dispatcher) {
+        loaded(ApiResult.Failure(ApiError.Network))
+        viewModel.markHandled("r1")
+
+        viewModel.clear()
+        advanceUntilIdle()
+
+        assertEquals(CallbackRequestsUiState(), viewModel.uiState.value)
     }
 
     @Test
