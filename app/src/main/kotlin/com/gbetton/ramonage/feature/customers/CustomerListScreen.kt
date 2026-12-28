@@ -245,7 +245,7 @@ private fun CustomerCard(customer: Customer, messages: SnackbarHostState, onClic
     summary = { CustomerSummary(customer, it) },
 )
 
-/** The name, address and appliances of a card. */
+/** The name, address and appliances of a card; nothing under the address without any appliance. */
 @Composable
 private fun CustomerSummary(customer: Customer, modifier: Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -260,14 +260,7 @@ private fun CustomerSummary(customer: Customer, modifier: Modifier) {
             style = MaterialTheme.typography.bodyMedium,
             color = RamonageTheme.colors.secondary,
         )
-        if (customer.inserts.isEmpty() && customer.heatingSystems.isEmpty()) {
-            Text(
-                text = stringResource(R.string.customer_no_appliance),
-                style = MaterialTheme.typography.bodySmall,
-                color = RamonageTheme.colors.muted,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-        } else {
+        if (customer.inserts.isNotEmpty() || customer.heatingSystems.isNotEmpty()) {
             ApplianceTags(customer.inserts, customer.heatingSystems, Modifier.padding(top = 4.dp))
         }
     }

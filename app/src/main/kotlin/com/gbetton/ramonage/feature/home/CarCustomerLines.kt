@@ -23,12 +23,13 @@ internal class CarCustomerLines(private val carContext: CarContext) {
         listOf(reach, customer.address).map { it.ifBlank { text(R.string.customer_missing) } },
     )
 
+    /** The appliances, if any, then the flue pipe. */
     fun installation(customer: Customer): Row {
         val fluePipe = text(if (customer.fluePipe) R.string.yes else R.string.no).lowercase(Locale.FRENCH)
         return row(
             text(R.string.customer_installation),
             R.drawable.ic_flame,
-            listOf(carContext.appliancesText(customer), labelled(R.string.customer_flue_pipe, fluePipe)),
+            listOfNotNull(carContext.appliancesText(customer), labelled(R.string.customer_flue_pipe, fluePipe)),
         )
     }
 

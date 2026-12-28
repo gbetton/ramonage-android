@@ -84,7 +84,7 @@ class CustomersCarScreenTest {
     private fun android.text.Spanned.hasColor() = getSpans(0, length, ForegroundCarColorSpan::class.java).isNotEmpty()
 
     @Test
-    fun `cannot call a customer without a phone number, and says when the appliances are unknown`() =
+    fun `cannot call a customer without a phone number, and shows no line without any appliance`() =
         runTest(dispatcher) {
             coEvery { repository.page(1, "") } returns
                 found(customer().copy(phone = "", inserts = emptyList(), heatingSystems = emptyList()))
@@ -93,7 +93,7 @@ class CustomersCarScreenTest {
 
             val row = screen.rows.single()
             assertFalse(row.actions.single().isEnabled)
-            assertEquals("Appareils non renseignés", row.texts.last().toString())
+            assertEquals(listOf("12 Rue des Lilas 74000 Annecy"), row.texts.map { it.toString() })
         }
 
     @Test
