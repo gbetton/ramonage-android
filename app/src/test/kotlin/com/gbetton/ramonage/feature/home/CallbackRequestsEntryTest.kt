@@ -35,7 +35,7 @@ class CallbackRequestsEntryTest {
     private val repository = mockk<CallbackRequestsRepository>()
     private var toHandle = -1
 
-    private fun receive(count: Int) = coEvery { repository.requests() } returns
+    private fun receive(count: Int) = coEvery { repository.requests(any(), any()) } returns
         ApiResult.Success(CallbackRequests(sampleCallbackRequests.take(count), someHandled = false))
 
     private fun moveTo(state: Lifecycle.State) = compose.runOnIdle { app.lifecycle.currentState = state }

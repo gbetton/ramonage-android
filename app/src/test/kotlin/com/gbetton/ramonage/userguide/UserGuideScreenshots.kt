@@ -187,9 +187,7 @@ class UserGuideScreenshots {
     @Composable
     private fun SampleCallbackRequests(messages: SnackbarHostState) = CallbackRequestsContent(
         CallbackRequestsUiState(CallbackRequests(sampleCallbackRequests, someHandled = false)),
-        onRefresh = {},
-        onHandled = {},
-        onNotHandledTold = {},
+        callbacks = mockk(relaxed = true),
         messages = messages,
     )
 

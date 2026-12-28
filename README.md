@@ -126,7 +126,8 @@ oldest request first, as on the web: the name, the phone number, the town, the s
 types when given, and when the request was sent. The number and the round button with a phone both open the phone's
 dialer, ready to call. The number after the title is the one of the requests to handle, and so is the orange badge on
 the tab, which shows whichever tab is open. Both are up to date each time the app is opened or comes back to the
-screen, and each time the list is shown; pull it down to load it again.
+screen, and each time the list is shown; pull it down to load it again. As for the customers, the next requests load
+as you scroll down, while the number counts all of them.
 
 The round button with a check marks a request as handled, without a confirmation, and so does swiping its card to the
 left: the request leaves the list, as on the web.
@@ -267,8 +268,11 @@ Details:
 - **Customer of a new appointment:** `GET /api/customers/page?page=1&search=` gives the first 10 customers that the
   back end finds, 300 ms after the last letter typed, as on the web
   (`feature/appointments/CustomerSuggestionsViewModel.kt`).
-- **Callback requests:** `GET /api/callback-requests` gives the requests to handle, the oldest first, then the handled
-  ones; `feature/callback/` shows the first ones in that order, and only tells from the others whether there are any.
+- **Callback requests:** `GET /api/callback-requests/page` gives 10 requests at a time, those to handle first, the
+  oldest first, then the handled ones, and how many are to handle; `feature/callback/` shows the first ones in that
+  order, loads the next page when the list is 3 requests from its end, and only tells from the handled ones whether
+  there are any. As a request handled moves the next pages, the page to load is found from the number of requests
+  shown, and all are loaded again from the first one when that number changed elsewhere.
   `PATCH /api/callback-requests/{id}` marks one as handled; its card stays until the back end agrees.
   They are loaded each time the app comes back to the foreground, for the badge of their tab, and each time they show;
   after a load that failed, the badge hides, as on the web.

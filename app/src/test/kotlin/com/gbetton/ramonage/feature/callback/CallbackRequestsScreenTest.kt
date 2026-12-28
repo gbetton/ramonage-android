@@ -11,10 +11,13 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
@@ -25,6 +28,7 @@ import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.testing.MainLooperFlush
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,19 +47,32 @@ class CallbackRequestsScreenTest {
     private val application = ApplicationProvider.getApplicationContext<Application>()
     private var refreshes = 0
     private val handled = mutableListOf<String>()
+    private var nextLoads = 0
     private var state by mutableStateOf(CallbackRequestsUiState())
+    private val callbacks =
+        object : CallbackRequestsCallbacks {
+            override fun refresh() {
+                refreshes++
+            }
+
+            override fun loadNext() {
+                nextLoads++
+            }
+
+            override fun markHandled(id: String) {
+                handled += id
+            }
+
+            override fun notHandledTold() {
+                state = state.copy(notHandled = emptySet())
+            }
+        }
 
     private fun show(shown: CallbackRequestsUiState) {
         state = shown
         compose.setContent {
             RamonageTheme {
-                CallbackRequestsContent(
-                    state,
-                    onRefresh = { refreshes++ },
-                    onHandled = { handled += it },
-                    onNotHandledTold = { state = state.copy(notHandled = emptySet()) },
-                    messages = remember { SnackbarHostState() },
-                )
+                CallbackRequestsContent(state, callbacks, messages = remember { SnackbarHostState() })
             }
         }
     }
@@ -160,6 +177,60 @@ class CallbackRequestsScreenTest {
         compose.onNodeWithText("La demande n'a pas pu être marquée comme traitée. Réessayez.").assertIsDisplayed()
         compose.onNodeWithText("FAURE Inès").assertIsDisplayed()
         assertEquals(emptySet<String>(), state.notHandled)
+    }
+
+    /** Ten requests, of [toHandle] in all. */
+    private fun tenOf(toHandle: Int): CallbackRequests {
+        val ten = List(10) { sampleCallbackRequests[0].copy(id = "n$it", firstName = "Inès $it") }
+        return CallbackRequests(ten, someHandled = false, toHandleCount = toHandle)
+    }
+
+    private fun scrollToEnd() = compose.onNode(hasScrollAction()).performScrollToIndex(10)
+
+    @Test
+    fun `counts every request, and loads the next ones near the end of the list, under a spinner`() {
+        show(CallbackRequestsUiState(tenOf(23)))
+        compose.onNodeWithText("23").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(0, nextLoads) }
+
+        scrollToEnd()
+
+        compose.onNodeWithContentDescription("Chargement des demandes suivantes").assertIsDisplayed()
+        compose.runOnIdle { assertTrue(nextLoads > 0) }
+    }
+
+    @Test
+    fun `tells under the requests that the next ones could not be loaded, and tries again only when asked`() {
+        show(CallbackRequestsUiState(tenOf(23), nextError = ApiError.Network))
+
+        scrollToEnd()
+        compose
+            .onNodeWithText("Les demandes suivantes n'ont pas pu être chargées. Le serveur ne répond pas.")
+            .assertIsDisplayed()
+        compose.onNodeWithText("FAURE Inès 9").assertExists()
+        compose.runOnIdle { assertEquals(0, nextLoads) }
+        compose.onNodeWithText("Réessayer").performScrollTo().performClick()
+
+        compose.runOnIdle { assertEquals(1, nextLoads) }
+    }
+
+    @Test
+    fun `just ends once all the requests are loaded`() {
+        show(CallbackRequestsUiState(tenOf(10)))
+
+        compose.onNode(hasScrollAction()).performScrollToIndex(9)
+
+        compose.onNodeWithText("FAURE Inès 9").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Chargement des demandes suivantes").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(0, nextLoads) }
+    }
+
+    @Test
+    fun `loads the next requests once all those loaded are handled, without saying that none is left`() {
+        show(CallbackRequestsUiState(CallbackRequests(emptyList(), someHandled = true, toHandleCount = 4)))
+
+        compose.onNodeWithText("Aucune demande de rappel à traiter.").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(1, nextLoads) }
     }
 
     @Test

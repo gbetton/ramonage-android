@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -28,6 +28,7 @@ import com.gbetton.ramonage.core.ui.AlertCard
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.feature.customers.CountBadge
 import com.gbetton.ramonage.feature.customers.FirstLoad
+import com.gbetton.ramonage.feature.customers.NextPageSpinner
 import com.gbetton.ramonage.feature.customers.RefreshableList
 import com.gbetton.ramonage.feature.customers.ServerUnreachableAlert
 import com.gbetton.ramonage.feature.customers.greyCards
@@ -35,23 +36,19 @@ import kotlinx.coroutines.launch
 
 /**
  * The visitors to call back, those who have waited the longest first, as on the web: a card each, whose number and
- * button open the dialer, and whose check marks it as handled, as swiping it to the left does. Pulled down, the list
- * is loaded again.
+ * button open the dialer, and whose check marks it as handled, as swiping it to the left does. The next
+ * ones load as the list scrolls, as the customers do. Pulled down, the list is loaded again.
  *
- * @param onHandled marks the request of this id as handled.
- * @param onNotHandledTold the user has been told that requests could not be marked as handled.
  * @param messages the messages shown at the bottom of the list, such as a call no app can make.
  */
 @Composable
 fun CallbackRequestsContent(
     state: CallbackRequestsUiState,
-    onRefresh: () -> Unit,
-    onHandled: (id: String) -> Unit,
-    onNotHandledTold: () -> Unit,
+    callbacks: CallbackRequestsCallbacks,
     messages: SnackbarHostState,
 ) {
     val requests = state.requests
-    NotHandledMessage(state.notHandled, onNotHandledTold, messages)
+    NotHandledMessage(state.notHandled, callbacks::notHandledTold, messages)
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
             // As high as the top of the customers, which has a button.
@@ -64,7 +61,7 @@ fun CallbackRequestsContent(
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.semantics { heading() },
             )
-            requests?.toHandle?.size?.takeIf { it > 0 }?.let { CountBadge(it.toString()) }
+            requests?.toHandleCount?.takeIf { it > 0 }?.let { CountBadge(it.toString()) }
         }
         if (requests == null && (state.loading || state.error == null)) {
             FirstLoad(stringResource(R.string.callback_requests_loading), Modifier.weight(1f))
@@ -72,11 +69,11 @@ fun CallbackRequestsContent(
             RefreshableList(
                 firstLoad = false,
                 refreshing = state.loading,
-                onRefresh = onRefresh,
+                onRefresh = callbacks::refresh,
                 modifier = Modifier.weight(1f),
             ) {
-                state.error?.let { failure(it, nothingShown = requests == null, onRefresh) }
-                requests?.let { requests(it, state, onHandled, messages) }
+                state.error?.let { failure(it, nothingShown = requests == null, callbacks::refresh) }
+                requests?.let { requests(it, state, callbacks, messages) }
             }
         }
         SnackbarHost(messages, Modifier.fillMaxWidth())
@@ -101,10 +98,10 @@ private fun NotHandledMessage(ids: Set<String>, onTold: () -> Unit, messages: Sn
 private fun LazyListScope.requests(
     requests: CallbackRequests,
     state: CallbackRequestsUiState,
-    onHandled: (id: String) -> Unit,
+    callbacks: CallbackRequestsCallbacks,
     messages: SnackbarHostState,
 ) {
-    if (requests.toHandle.isEmpty()) {
+    if (requests.toHandleCount == 0) {
         item {
             Text(
                 text =
@@ -120,16 +117,31 @@ private fun LazyListScope.requests(
             )
         }
     }
-    items(requests.toHandle, key = { it.id }) { request ->
+    itemsIndexed(requests.toHandle, key = { _, request -> request.id }) { index, request ->
+        if (index >= requests.toHandle.size - PREFETCH) LoadNextWhenShown(state, callbacks)
         RequestCard(
             request = request,
             handling = request.id in state.handling,
             failed = request.id in state.notHandled,
-            onHandled = { onHandled(request.id) },
+            onHandled = { callbacks.markHandled(request.id) },
             messages = messages,
         )
     }
+    if (requests.hasMore) {
+        item(key = "next") {
+            LoadNextWhenShown(state, callbacks)
+            when (val error = state.nextError) {
+                null -> NextPageSpinner(stringResource(R.string.callback_requests_loading_more))
+                else -> RequestsErrorAlert(error, callbacks::loadNext, next = true)
+            }
+        }
+    }
 }
+
+/** Loads the next requests when an item near the end of the list shows, as soon as they can be. */
+@Composable
+private fun LoadNextWhenShown(state: CallbackRequestsUiState, callbacks: CallbackRequestsCallbacks) =
+    LaunchedEffect(state.canLoadNext, state.requests?.toHandle?.size) { if (state.canLoadNext) callbacks.loadNext() }
 
 /** Why the requests could not be loaded, above those loaded before if any. */
 private fun LazyListScope.failure(error: ApiError, nothingShown: Boolean, onRetry: () -> Unit) {
@@ -141,14 +153,34 @@ private fun LazyListScope.failure(error: ApiError, nothingShown: Boolean, onRetr
     }
 }
 
-/** Why the requests could not be loaded, with a button to try again. */
+/** Why the requests, or the [next] ones, could not be loaded, with a button to try again. */
 @Composable
-private fun RequestsErrorAlert(error: ApiError, onRetry: () -> Unit) {
+private fun RequestsErrorAlert(error: ApiError, onRetry: () -> Unit, next: Boolean = false) {
     val text =
         when (error) {
-            ApiError.Network -> stringResource(R.string.callback_requests_error_network)
-            ApiError.InvalidResponse -> stringResource(R.string.callback_requests_error_invalid_response)
-            is ApiError.Http -> stringResource(R.string.callback_requests_error_http, error.code)
+            ApiError.Network ->
+                stringResource(
+                    if (next) {
+                        R.string.callback_requests_more_error_network
+                    } else {
+                        R.string.callback_requests_error_network
+                    },
+                )
+
+            ApiError.InvalidResponse ->
+                stringResource(
+                    if (next) {
+                        R.string.callback_requests_more_error_invalid_response
+                    } else {
+                        R.string.callback_requests_error_invalid_response
+                    },
+                )
+
+            is ApiError.Http ->
+                stringResource(
+                    if (next) R.string.callback_requests_more_error_http else R.string.callback_requests_error_http,
+                    error.code,
+                )
         }
     AlertCard(
         title = stringResource(R.string.customers_error_title),
@@ -156,3 +188,6 @@ private fun RequestsErrorAlert(error: ApiError, onRetry: () -> Unit) {
         action = stringResource(R.string.retry) to onRetry,
     )
 }
+
+/** The next requests are asked for when the list is this many requests from its end, as for the customers. */
+private const val PREFETCH = 3

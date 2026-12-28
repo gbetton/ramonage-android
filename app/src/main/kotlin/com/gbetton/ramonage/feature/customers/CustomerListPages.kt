@@ -42,15 +42,7 @@ internal fun LazyListScope.emptyMessage(count: CustomerCount?) {
 internal fun LazyListScope.nextPage(append: LoadState, onRetry: () -> Unit) {
     when (append) {
         is LoadState.Loading ->
-            item(key = "next-page") {
-                Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                    val loading = stringResource(R.string.customers_loading_more)
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp).semantics { contentDescription = loading },
-                        strokeWidth = 3.dp,
-                    )
-                }
-            }
+            item(key = "next-page") { NextPageSpinner(stringResource(R.string.customers_loading_more)) }
 
         is LoadState.Error ->
             append.pageError?.let { error -> item(key = "next-page") { NextPageErrorAlert(error, onRetry) } }
@@ -58,6 +50,16 @@ internal fun LazyListScope.nextPage(append: LoadState, onRetry: () -> Unit) {
         is LoadState.NotLoading -> Unit
     }
 }
+
+/** The spinner under the last card while the next ones load, as [description] tells TalkBack. */
+@Composable
+internal fun NextPageSpinner(description: String) =
+    Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(24.dp).semantics { contentDescription = description },
+            strokeWidth = 3.dp,
+        )
+    }
 
 /** Why a page could not be loaded, as the back end or the network told it. */
 internal val LoadState.Error.pageError: ApiError?

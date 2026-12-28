@@ -11,6 +11,8 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -31,11 +33,11 @@ class CallbackRequestsRepositoryTest {
 
     @Test
     fun `gives the requests to handle in the order of the back end, without the handled ones`() = runTest {
-        server.enqueue(json("[$THEO,$INES,$HANDLED]"))
+        server.enqueue(page("$THEO,$INES,$HANDLED", toHandle = 2, total = 3))
 
         val requests = repository().requests()
 
-        assertEquals("/api/callback-requests", server.takeRequest().url.encodedPath)
+        assertEquals("/api/callback-requests/page?page=1", server.takeRequest().target)
         assertEquals(
             ApiResult.Success(
                 CallbackRequests(listOf(sampleCallbackRequests[1], sampleCallbackRequests[0]), someHandled = true),
@@ -46,12 +48,77 @@ class CallbackRequestsRepositoryTest {
 
     @Test
     fun `has none handled without any request, and tells a failure`() = runTest {
-        server.enqueue(json("[]"))
+        server.enqueue(page("", toHandle = 0))
         server.enqueue(json("{}", 401))
         val repository = repository()
 
         assertEquals(ApiResult.Success(CallbackRequests(emptyList(), someHandled = false)), repository.requests())
         assertEquals(ApiResult.Failure(ApiError.Http(401)), repository.requests())
+    }
+
+    @Test
+    fun `loads the next page after those loaded, until enough are`() = runTest {
+        val repository = repository()
+        server.enqueue(page(1..10, of = 23))
+        server.enqueue(page(11..20, of = 23))
+        server.enqueue(page(21..23, of = 23))
+
+        val first = repository.requests().value()
+        assertEquals(1..10, first.numbers())
+        assertEquals(23, first.toHandleCount)
+        assertTrue(first.hasMore)
+
+        val all = repository.requests(atLeast = 21, after = first).value()
+        assertEquals(1..23, all.numbers())
+        assertFalse(all.hasMore)
+        assertEquals(listOf(1, 2, 3), pagesAsked(3))
+    }
+
+    @Test
+    fun `misses none and repeats none after requests were handled in the app`() = runTest {
+        val repository = repository()
+        server.enqueue(page(1..10, of = 23))
+        val loaded = repository.requests().value().handled(id(3)).handled(id(7))
+        // The back end no longer has them either: its first page now goes to the 12th request.
+        server.enqueue(page((1..12) - 3 - 7, of = 21))
+
+        val next = repository.requests(atLeast = 9, after = loaded).value()
+
+        assertEquals((1..12) - 3 - 7, next.numbers().toList())
+        assertEquals(21, next.toHandleCount)
+        assertEquals(listOf(1, 1), pagesAsked(2))
+    }
+
+    @Test
+    fun `starts over when requests were handled elsewhere meanwhile`() = runTest {
+        val repository = repository()
+        server.enqueue(page(1..10, of = 12))
+        val loaded = repository.requests().value()
+        // The first two were handled on the web.
+        server.enqueue(page(emptyList(), of = 10))
+        server.enqueue(page(3..12, of = 10))
+
+        val next = repository.requests(atLeast = 11, after = loaded).value()
+
+        assertEquals(3..12, next.numbers())
+        assertFalse(next.hasMore)
+        assertEquals(listOf(1, 2, 1), pagesAsked(3))
+    }
+
+    @Test
+    fun `gives up when the back end counts requests that it never gives`() = runTest {
+        val repository = repository()
+        server.enqueue(page(1..10, of = 12))
+        val loaded = repository.requests().value()
+        server.enqueue(page(emptyList(), of = 12))
+        server.enqueue(page(1..10, of = 12))
+        server.enqueue(page(emptyList(), of = 12))
+
+        assertEquals(
+            ApiResult.Failure(ApiError.InvalidResponse),
+            repository.requests(atLeast = 11, after = loaded),
+        )
+        assertEquals(listOf(1, 2, 1, 2), pagesAsked(4))
     }
 
     @Test
@@ -67,6 +134,26 @@ class CallbackRequestsRepositoryTest {
         assertEquals("""{"handled":true}""", sent.body?.utf8())
         assertEquals(ApiResult.Failure(ApiError.Http(404)), repository.markHandled("r1"))
     }
+
+    private fun ApiResult<CallbackRequests>.value() = (this as ApiResult.Success).value
+
+    /** The numbers of the requests, as a range when none is missing. */
+    private fun CallbackRequests.numbers(): Iterable<Int> {
+        val numbers = toHandle.map { it.id.toInt() }
+        val range = numbers.first()..numbers.last()
+        return if (range.toList() == numbers) range else numbers
+    }
+
+    private fun id(number: Int) = "$number"
+
+    private fun pagesAsked(count: Int) = List(count) { server.takeRequest().url.queryParameter("page")?.toInt() }
+
+    /** A page with the requests to handle [numbers], [of] all those to handle. */
+    private fun page(numbers: Iterable<Int>, of: Int) =
+        page(numbers.joinToString { INES.replace("\"r1\"", "\"${id(it)}\"") }, toHandle = of)
+
+    private fun page(requests: String, toHandle: Int, total: Int = toHandle) =
+        json("""{"requests":[$requests],"total":$total,"toHandle":$toHandle,"pageSize":10}""")
 
     private fun json(body: String, code: Int = 200) = MockResponse
         .Builder()
