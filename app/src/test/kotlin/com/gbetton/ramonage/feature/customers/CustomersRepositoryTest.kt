@@ -190,6 +190,21 @@ class CustomersRepositoryTest {
     }
 
     @Test
+    fun `tells an email address already used from the other refusals`() = runTest {
+        server.enqueue(json("""{"code":"email_used"}""", code = 409))
+        server.enqueue(json("""{"code":"email_used"}""", code = 409))
+        server.enqueue(json("""{"code":"customer_exists"}""", code = 409))
+        server.enqueue(json("", code = 400))
+        val form = customer().toFormValues()
+
+        assertTrue((repository().create(form) as ApiResult.Failure).error.isEmailUsed)
+        assertTrue((repository().update("c", form) as ApiResult.Failure).error.isEmailUsed)
+        assertFalse((repository().create(form) as ApiResult.Failure).error.isEmailUsed)
+        assertFalse((repository().create(form) as ApiResult.Failure).error.isEmailUsed)
+        assertFalse(ApiError.Network.isEmailUsed)
+    }
+
+    @Test
     fun `reports a customer the back end refuses`() = runTest {
         server.enqueue(json("", code = 400))
 

@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
  * @param submitted whether *Enregistrer* was tapped: every field then shows its error.
  * @param edited the fields typed in or chosen: each one shows its error as soon as it is.
  * @param saveError why the last save failed; the values stay for another try.
+ * @param usedEmail the email address the last save was refused for, already another customer's: in error until changed.
  * @param saved the customer added, once the back end has saved it.
  */
 data class CustomerFormUiState(
@@ -37,11 +38,22 @@ data class CustomerFormUiState(
     val suggestions: List<String> = emptyList(),
     val saving: Boolean = false,
     val saveError: ApiError? = null,
+    val usedEmail: String? = null,
     val saved: Customer? = null,
 ) {
-    /** The errors to show: those of the fields edited, or all of them once the form was submitted. */
+    /**
+     * The errors to show: those of the fields edited, or all of them once the form was submitted, and the address
+     * refused by the back end. That one does not prevent saving again: the other customer may have been corrected.
+     */
     val errors: Map<CustomerField, FieldError>
-        get() = values.errors().filterKeys { submitted || it in edited }
+        get() {
+            val found = values.errors().filterKeys { submitted || it in edited }
+            return if (emailRefused) found + (CustomerField.EMAIL to FieldError.EMAIL_USED) else found
+        }
+
+    /** Whether the email address typed is the one the back end refused. */
+    val emailRefused: Boolean
+        get() = usedEmail != null && values.email.trim() == usedEmail
 
     /** Whether something was typed or chosen: closing the form then asks for a confirmation. */
     val changed: Boolean
@@ -118,7 +130,7 @@ class CustomerFormViewModel(private val customers: CustomersRepository, private 
         val invalid = CustomerField.entries.firstOrNull { it in current.values.errors() }
         // A form not open yet (the customer changed is still loading) would be saved as a new customer.
         if (invalid != null || current.saving || current.opened == null) return invalid
-        state.update { it.copy(saving = true, saveError = null) }
+        state.update { it.copy(saving = true, saveError = null, usedEmail = null) }
         saving =
             viewModelScope.launch {
                 val result =
@@ -126,7 +138,13 @@ class CustomerFormViewModel(private val customers: CustomersRepository, private 
                 state.update {
                     when (result) {
                         is ApiResult.Success -> it.copy(saving = false, saved = result.value)
-                        is ApiResult.Failure -> it.copy(saving = false, saveError = result.error)
+
+                        is ApiResult.Failure ->
+                            if (result.error.isEmailUsed) {
+                                it.copy(saving = false, usedEmail = current.values.email.trim())
+                            } else {
+                                it.copy(saving = false, saveError = result.error)
+                            }
                     }
                 }
             }

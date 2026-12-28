@@ -42,6 +42,8 @@ class CustomerFormViewModelTest {
             heatingSystems = listOf(HeatingSystemType.WOOD_STOVE),
         )
 
+    private val emailUsed = ApiError.Http(409, "email_used")
+
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
@@ -96,6 +98,46 @@ class CustomerFormViewModelTest {
         assertNull(viewModel.uiState.value.saveError)
         advanceUntilIdle()
         assertTrue(viewModel.uiState.value.sessionExpired)
+    }
+
+    @Test
+    fun `shows an email address already used until it is changed, and saves with another`() = runTest(dispatcher) {
+        val used = valid.copy(email = " camille.durand@example.com ")
+        val other = valid.copy(email = "camille@example.com")
+        coEvery { customers.create(used) } returns ApiResult.Failure(emailUsed)
+        coEvery { customers.create(other) } returns ApiResult.Success(customer())
+        viewModel.change(CustomerField.EMAIL, used)
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertEquals(mapOf(CustomerField.EMAIL to FieldError.EMAIL_USED), viewModel.uiState.value.errors)
+        assertNull(viewModel.uiState.value.saveError)
+        assertEquals(used, viewModel.uiState.value.values)
+        assertFalse(viewModel.uiState.value.saving)
+
+        viewModel.change(CustomerField.EMAIL, other)
+        assertEquals(emptyMap<CustomerField, FieldError>(), viewModel.uiState.value.errors)
+        assertNull(viewModel.save())
+        advanceUntilIdle()
+        assertEquals(customer(), viewModel.uiState.value.saved)
+    }
+
+    @Test
+    fun `can send again the email address refused, once the other customer is corrected`() = runTest(dispatcher) {
+        val camille = customer()
+        val values = camille.toFormValues()
+        coEvery { customers.update(camille.id, values) } returns ApiResult.Failure(emailUsed)
+        viewModel.open(camille)
+        viewModel.save()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.emailRefused)
+
+        coEvery { customers.update(camille.id, values) } returns ApiResult.Success(camille)
+        assertNull(viewModel.save())
+        advanceUntilIdle()
+
+        assertEquals(camille, viewModel.uiState.value.saved)
+        assertFalse(viewModel.uiState.value.emailRefused)
     }
 
     @Test

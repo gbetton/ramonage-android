@@ -285,8 +285,9 @@ Details:
   full-screen form, which applies the rules of the back end before sending (`feature/customers/CustomerForm.kt`:
   required fields, French phone number, e-mail in lower case, maximum lengths). Addresses are suggested by
   `GET /api/addresses` from 3 characters, once the typing pauses; when that service fails, the address typed is kept
-  as it is. The customer saved shows in the list at once, then the list is loaded again. The form lives in an
-  activity-scoped `ViewModel`, so a rotation keeps what was typed.
+  as it is. An e-mail address that is already another customer's is refused by the back end (409, `email_used`), and
+  told under its field until it is changed. The customer saved shows in the list at once, then the list is loaded
+  again. The form lives in an activity-scoped `ViewModel`, so a rotation keeps what was typed.
 - **Call and directions:** the call button of each card of the list, and *Appeler* on the details, open the
   dialer with the number (`ACTION_DIAL`: the call is never placed by the app, and no permission is needed);
   *Itinéraire* opens a Google Maps directions URL to the address, from where the user is, which the Google Maps app

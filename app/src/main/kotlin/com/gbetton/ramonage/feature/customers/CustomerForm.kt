@@ -56,6 +56,9 @@ enum class FieldError {
     PHONE_MISSING,
     PHONE_INVALID,
     EMAIL_INVALID,
+
+    /** Refused by the back end: the address is already the one of another customer. */
+    EMAIL_USED,
     ADDRESS_MISSING,
 }
 

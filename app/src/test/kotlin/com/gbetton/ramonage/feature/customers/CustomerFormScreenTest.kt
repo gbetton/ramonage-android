@@ -3,6 +3,7 @@ package com.gbetton.ramonage.feature.customers
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -177,6 +178,31 @@ class CustomerFormScreenTest {
         shows("Enregistrement impossible")
         shows("Durand")
         assertEquals(0, closes)
+    }
+
+    @Test
+    fun `says under the email that it is another customer's, until it is changed`() {
+        val camille = customer()
+        coEvery { customers.update(camille.id, any()) } returns ApiResult.Failure(ApiError.Http(409, "email_used"))
+        show(camille)
+
+        compose.onNodeWithText("Enregistrer").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Cette adresse est déjà celle d'un autre client.", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("camille.durand@example.com").assertIsFocused()
+        compose.onNodeWithText("Enregistrement impossible").assertDoesNotExist()
+        assertEquals(0, closes)
+
+        // Without any address, the customer can be saved.
+        coEvery { customers.update(camille.id, any()) } returns ApiResult.Success(camille.copy(email = null))
+        field("camille.durand@example.com").performTextClearance()
+        compose.onNodeWithText("Cette adresse est déjà celle d'un autre client.").assertDoesNotExist()
+        compose.onNodeWithText("Enregistrer").performClick()
+        compose.waitForIdle()
+
+        assertEquals(1, closes)
+        coVerify { customers.update(camille.id, camille.toFormValues().copy(email = "")) }
     }
 
     @Test
