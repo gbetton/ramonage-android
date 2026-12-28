@@ -40,17 +40,18 @@ import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import kotlinx.coroutines.delay
 
 /**
- * The list before its first customers: grey cards in their place, and after a moment why it takes long. The server
+ * A list before its first load: grey cards in the place of its own, and after a moment why it takes long. The server
  * sleeps when nobody uses it, and takes up to 20 seconds to answer again.
+ *
+ * @param loading what loads, for screen readers.
  */
 @Composable
-internal fun FirstCustomers(modifier: Modifier = Modifier) {
+internal fun FirstLoad(loading: String, modifier: Modifier = Modifier) {
     var long by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(LONG_WAIT_MS)
         long = true
     }
-    val loading = stringResource(R.string.customers_loading)
     LazyColumn(
         modifier = modifier.fillMaxSize().semantics { contentDescription = loading },
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
@@ -62,7 +63,7 @@ internal fun FirstCustomers(modifier: Modifier = Modifier) {
     }
 }
 
-/** The places of the customers to come, or that could not be loaded. */
+/** The places of the cards to come, or that could not be loaded. */
 internal fun LazyListScope.greyCards() = items(GREY_CARDS) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
