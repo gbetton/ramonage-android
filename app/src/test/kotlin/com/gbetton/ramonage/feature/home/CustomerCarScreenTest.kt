@@ -124,7 +124,16 @@ class CustomerCarScreenTest {
     @Test
     fun `offers neither directions, call nor history without an address, a number and a past appointment`() =
         runTest(dispatcher) {
-            val bare = customer().copy(phone = "", address = "", email = null, notes = null, fluePipe = false)
+            val bare =
+                customer().copy(
+                    phone = "",
+                    address = "",
+                    email = null,
+                    notes = null,
+                    inserts = emptyList(),
+                    heatingSystems = emptyList(),
+                    fluePipe = false,
+                )
             answer(ApiResult.Success(bare), ApiResult.Success(AppointmentDates(null, null)))
             val screen = open()
             advanceUntilIdle()
@@ -133,7 +142,7 @@ class CustomerCarScreenTest {
             // Only the button to add an appointment.
             assertEquals(1, screen.details.header!!.endHeaderActions.size)
             assertEquals(listOf("—", "—"), screen.lines["Coordonnées"])
-            assertEquals("Tuyau de raccordement : non", screen.lines.getValue("Installation").last())
+            assertEquals(listOf("Tuyau de raccordement : non"), screen.lines["Installation"])
             assertEquals(listOf("Aucun rendez-vous pour ce client."), screen.lines["Rendez-vous"])
             assertFalse("Notes" in screen.lines)
         }

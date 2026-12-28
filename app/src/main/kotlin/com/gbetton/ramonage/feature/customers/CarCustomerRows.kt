@@ -44,7 +44,7 @@ internal class CarCustomerRows(private val carContext: CarContext, private val o
         .Builder()
         .setTitle(customer.sortName)
         .addText(customer.address)
-        .addText(carContext.appliancesText(customer))
+        .apply { carContext.appliancesText(customer)?.let { addText(it) } }
         .addAction(call(customer))
         .setOnClickListener { onOpen(customer) }
         .build()
@@ -60,10 +60,10 @@ internal class CarCustomerRows(private val carContext: CarContext, private val o
     private fun text(id: Int): String = carContext.getString(id)
 }
 
-/** "Bois · Poêle à bois, Insert", in orange. */
-internal fun CarContext.appliancesText(customer: Customer): CharSequence {
+/** "Bois · Poêle à bois, Insert", in orange; null without any appliance. */
+internal fun CarContext.appliancesText(customer: Customer): CharSequence? {
     val inserts = customer.inserts.joinToString { getString(it.label()) }
     val heatingSystems = customer.heatingSystems.joinToString { getString(it.label()) }
     val all = listOf(inserts, heatingSystems).filter { it.isNotEmpty() }.joinToString(" · ")
-    return if (all.isEmpty()) getString(R.string.customer_no_appliance) else inEmber(all)
+    return if (all.isEmpty()) null else inEmber(all)
 }

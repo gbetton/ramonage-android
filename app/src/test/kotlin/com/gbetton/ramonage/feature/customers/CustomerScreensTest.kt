@@ -167,7 +167,9 @@ class CustomerScreensTest {
         shows("Poêle à bois")
         shows("Insert")
         shows("PERRIN")
-        shows("Appareils non renseignés")
+        // Nothing under the address without any appliance.
+        shows(perrin.address)
+        compose.onNodeWithText("Appareils", substring = true).assertDoesNotExist()
         compose.onNodeWithText("DURAND Camille").performClick()
         assertEquals(camille.id, opened)
     }
