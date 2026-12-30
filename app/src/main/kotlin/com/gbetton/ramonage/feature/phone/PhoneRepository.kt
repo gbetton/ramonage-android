@@ -49,6 +49,9 @@ class PhoneRepository(
         }
     }
 
+    /** Whether the messages of the back end are for someone. */
+    suspend fun isSignedIn(): Boolean = withContext(ioDispatcher) { lastAdmin.read() != null }
+
     /** Has the back end forget the phone, before the sign-out closes the session. */
     suspend fun remove(): Unit = withContext(ioDispatcher) {
         changes.withLock {

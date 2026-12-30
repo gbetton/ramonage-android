@@ -19,6 +19,7 @@ import com.gbetton.ramonage.feature.customers.customer
 import com.gbetton.ramonage.feature.customers.customerCallbacks
 import com.gbetton.ramonage.feature.customers.customerList
 import com.gbetton.ramonage.feature.customers.shown
+import com.gbetton.ramonage.feature.phone.RequestKind
 import com.gbetton.ramonage.feature.settings.SettingsContent
 import com.gbetton.ramonage.feature.settings.ThemeChoice
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
@@ -42,6 +43,8 @@ class HomeBackTest {
     @get:Rule(order = 1)
     val compose = createAndroidComposeRule<ComponentActivity>()
 
+    private var toOpen by mutableStateOf<RequestKind?>(null)
+
     @Before
     fun setUp() = compose.runOnUiThread {
         compose.activity.setContent {
@@ -58,7 +61,13 @@ class HomeBackTest {
                             onSignOut = {},
                         )
                     },
-                    requests = RequestsTabs(AppointmentRequestsTab(0, { _, _ -> }, { _, _, _ -> }), RequestsTab(0) {}),
+                    requests =
+                    RequestsTabs(
+                        AppointmentRequestsTab(0, { _, _ -> }, { _, _, _ -> }),
+                        RequestsTab(0) { Text("Visiteurs à rappeler") },
+                        toOpen = toOpen,
+                        onOpened = { toOpen = null },
+                    ),
                     screens =
                     HomeScreens(
                         customerList = customerList(listOf(customer())),
@@ -87,6 +96,18 @@ class HomeBackTest {
             back.backCompleted()
         }
         compose.waitForIdle()
+    }
+
+    @Test
+    fun `goes back from the requests of a notification to the form open`() {
+        compose.onNodeWithText("DURAND Camille").performClick()
+        compose.onNodeWithText("Modifier").performClick()
+
+        toOpen = RequestKind.CALLBACK
+        compose.onNodeWithText("Visiteurs à rappeler").assertExists()
+        back()
+
+        compose.onNodeWithText("Formulaire").assertExists()
     }
 
     @Test

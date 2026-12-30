@@ -330,6 +330,15 @@
 
     <string name="settings_title">Réglages</string>
     <string name="settings_account_and_app">Compte et application</string>
+    <!-- The kinds of notifications, here and in the settings of Android, where the group and the descriptions show. -->
+    <string name="notifications_group">Demandes</string>
+    <string name="notifications_appointment_requests">Demandes de rendez-vous</string>
+    <string name="notifications_appointment_requests_description">Un client demande un rendez-vous</string>
+    <string name="notifications_callback_requests">Demandes de rappel</string>
+    <string name="notifications_callback_requests_description">Une personne souhaite être rappelée</string>
+    <!-- The notifications. They never say anything about the customer: a locked phone shows them too. -->
+    <string name="notification_appointment_request">Nouvelle demande de RDV</string>
+    <string name="notification_callback_request">Nouvelle demande de rappel</string>
     <string name="settings_appearance">Apparence</string>
     <string name="settings_dark_theme">Thème sombre</string>
     <string name="settings_version">Version</string>

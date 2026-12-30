@@ -30,6 +30,7 @@ import com.gbetton.ramonage.feature.callback.CallbackRequests
 import com.gbetton.ramonage.feature.callback.CallbackRequestsRepository
 import com.gbetton.ramonage.feature.callback.CallbackRequestsViewModel
 import com.gbetton.ramonage.feature.callback.sampleCallbackRequests
+import com.gbetton.ramonage.feature.phone.RequestToOpenViewModel
 import com.gbetton.ramonage.feature.request.AppointmentRequestsRepository
 import com.gbetton.ramonage.feature.request.AppointmentRequestsViewModel
 import com.gbetton.ramonage.feature.request.RequestRoadsViewModel
@@ -97,6 +98,7 @@ class RequestsEntriesTest {
                 AppointmentRequestsViewModel(appointmentsRepository),
                 RequestRoadsViewModel(agendaRepository),
                 CallbackRequestsViewModel(repository),
+                toOpen = RequestToOpenViewModel(),
             )
         receive(callbacks = 0, appointments = 1)
         moveTo(Lifecycle.State.RESUMED)
@@ -128,6 +130,7 @@ class RequestsEntriesTest {
                 AppointmentRequestsViewModel(appointmentsRepository),
                 RequestRoadsViewModel(agendaRepository),
                 CallbackRequestsViewModel(repository),
+                toOpen = RequestToOpenViewModel(),
             )
         val made = AppointmentStart("p1", LocalDate.of(2026, 12, 17), 10 * 60)
         val shown = mutableListOf<AppointmentStart>()
@@ -172,6 +175,7 @@ class RequestsEntriesTest {
                 AppointmentRequestsViewModel(appointmentsRepository),
                 RequestRoadsViewModel(agendaRepository),
                 CallbackRequestsViewModel(repository),
+                toOpen = RequestToOpenViewModel(),
             )
         var backs by mutableIntStateOf(0)
         receive(callbacks = 0, appointments = 1)
@@ -202,6 +206,7 @@ class RequestsEntriesTest {
                 AppointmentRequestsViewModel(appointmentsRepository),
                 RequestRoadsViewModel(agendaRepository),
                 CallbackRequestsViewModel(repository),
+                toOpen = RequestToOpenViewModel(),
             )
         coEvery { repository.markHandled("r1") } returns ApiResult.Success(Unit)
         receive(callbacks = 1, appointments = 2)

@@ -163,6 +163,7 @@ fun HomeScreen(
     val appointments = rememberAppointmentViewModels()
     val requests = rememberRequestsViewModels()
     RefreshWhenShown(customers, customer, requests)
+    AskToNotify()
     val expired =
         state.sessionExpired || customerState.sessionExpired || formState.sessionExpired ||
             appointments.sessionExpired() || requests.sessionExpired()
@@ -276,7 +277,14 @@ fun HomeContent(
     val messages = HomeMessages(remember { SnackbarHostState() }, rememberCoroutineScope())
     val saved = stringResource(R.string.customer_saved)
     val backStack = rememberNavBackStack(CustomersRoute)
-    val tab = Tab.entries.first { it.route == backStack.first() }
+    // The last one: a notification shows its requests over a form, which is then in the way back.
+    val tab = backStack.asReversed().firstNotNullOf { key -> Tab.entries.find { it.route == key } }
+    LaunchedEffect(requests.toOpen) {
+        requests.toOpen?.let {
+            backStack.openRequests(it)
+            requests.onOpened()
+        }
+    }
     // The forms take the whole screen: no bottom bar under them.
     val inForm = backStack.last() is CustomerFormRoute || backStack.last() is AppointmentFormRoute
     Scaffold(
@@ -403,20 +411,5 @@ private fun MutableList<NavKey>.requestsNavigation() = RequestsNavigation(
     onShowDay = { add(RequestDayRoute(it)) },
     onShowAppointment = { add(AppointmentFormRoute(it.id, "${it.date}")) },
 )
-
-/** Shows the tab of [route], starting again from its own screen, as the bottom bars of Android apps do. */
-private fun MutableList<NavKey>.showTab(route: NavKey) {
-    if (toList() != listOf(route)) {
-        add(route)
-        subList(0, size - 1).clear()
-    }
-}
-
-/**
- * Closes the screen on top, never the tab's own screen below it: a second back, from a double tap, is ignored.
- */
-internal fun MutableList<NavKey>.goBack() {
-    if (size > 1) removeAt(lastIndex)
-}
 
 private val NO_TRANSITION = EnterTransition.None togetherWith ExitTransition.None

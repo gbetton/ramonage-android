@@ -1,10 +1,12 @@
 package com.gbetton.ramonage
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -20,6 +22,8 @@ import com.gbetton.ramonage.core.ui.theme.AppTheme
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.feature.customers.CustomersViewModel
 import com.gbetton.ramonage.feature.home.HomeScreen
+import com.gbetton.ramonage.feature.phone.RequestKind
+import com.gbetton.ramonage.feature.phone.RequestToOpenViewModel
 import com.gbetton.ramonage.feature.settings.ThemeChoice
 import com.gbetton.ramonage.feature.settings.ThemeViewModel
 import com.gbetton.ramonage.feature.signin.SessionState
@@ -27,10 +31,26 @@ import com.gbetton.ramonage.feature.signin.SignInScreen
 import com.gbetton.ramonage.feature.signin.SignInViewModel
 
 class MainActivity : ComponentActivity() {
+    private val requestToOpen: RequestToOpenViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Neither after a rotation nor from the recent apps: Android then gives the same intent again.
+        val again = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !again) openRequests(intent)
         showSystemBars(AppTheme.DARK)
         setContent { RamonageApp(onTheme = ::showSystemBars) }
+    }
+
+    /** A notification touched while the app is open. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openRequests(intent)
+    }
+
+    /** Shows the requests of the notification touched, if [intent] comes from one. */
+    private fun openRequests(intent: Intent) {
+        RequestKind.of(intent.action)?.let(requestToOpen::open)
     }
 
     /** The icons of the system bars, light on the dark theme and dark on the light one, whatever the device's own. */

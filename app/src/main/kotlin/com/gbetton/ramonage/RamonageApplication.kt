@@ -5,6 +5,7 @@ import com.gbetton.ramonage.core.session.EncryptedFile
 import com.gbetton.ramonage.core.session.KeystoreCookieCipher
 import com.gbetton.ramonage.core.session.SessionCookieJar
 import com.gbetton.ramonage.feature.phone.FirebasePhoneMessaging
+import com.gbetton.ramonage.feature.phone.RequestNotifications
 import com.gbetton.ramonage.feature.settings.ThemeRepository
 import com.gbetton.ramonage.feature.signin.AuthorizationServerCodes
 import com.gbetton.ramonage.feature.signin.LastAdmin
@@ -28,5 +29,9 @@ class RamonageApplication : Application() {
             PackageAppInstaller(this),
             FirebasePhoneMessaging(this),
         )
+    }
+    override fun onCreate() {
+        super.onCreate()
+        RequestNotifications(this).createChannels()
     }
 }

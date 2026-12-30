@@ -1,7 +1,11 @@
 package com.gbetton.ramonage
 
 import android.annotation.SuppressLint
+import com.gbetton.ramonage.feature.phone.PhoneRepository
+import com.gbetton.ramonage.feature.phone.RequestKind
+import com.gbetton.ramonage.feature.phone.RequestNotifications
 import com.google.firebase.messaging.FirebaseMessagingService
+import com.google.firebase.messaging.RemoteMessage
 import kotlinx.coroutines.runBlocking
 
 /**
@@ -11,7 +15,13 @@ import kotlinx.coroutines.runBlocking
 // Lint wants onNewToken(), of the registration tokens that Google deprecated: onRegistered() replaces it.
 @SuppressLint("MissingFirebaseInstanceTokenRefresh")
 class PhoneMessagingService : FirebaseMessagingService() {
-    override fun onRegistered(installationId: String) = runBlocking {
-        (application as RamonageApplication).container.phoneRepository.onRegistered(installationId)
+    private val phone: PhoneRepository get() = (application as RamonageApplication).container.phoneRepository
+
+    override fun onRegistered(installationId: String) = runBlocking { phone.onRegistered(installationId) }
+
+    override fun onMessageReceived(message: RemoteMessage) {
+        val kind = RequestKind.of(message.data["kind"]) ?: return
+        // A message sent just before the sign-out may come after it.
+        if (runBlocking { phone.isSignedIn() }) RequestNotifications(this).show(kind)
     }
 }

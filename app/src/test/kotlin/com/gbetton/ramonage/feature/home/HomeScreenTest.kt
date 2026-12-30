@@ -7,6 +7,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -35,6 +36,7 @@ import com.gbetton.ramonage.feature.customers.customer
 import com.gbetton.ramonage.feature.customers.customerCallbacks
 import com.gbetton.ramonage.feature.customers.customerList
 import com.gbetton.ramonage.feature.customers.shown
+import com.gbetton.ramonage.feature.phone.RequestKind
 import com.gbetton.ramonage.feature.settings.SettingsContent
 import com.gbetton.ramonage.feature.settings.ThemeChoice
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
@@ -58,6 +60,7 @@ class HomeScreenTest {
 
     private var toHandle by mutableIntStateOf(0)
     private var toAnswer by mutableIntStateOf(0)
+    private var toOpen by mutableStateOf<RequestKind?>(null)
     private var signOuts = 0
     private var refreshes = 0
     private val opened = mutableListOf<String>()
@@ -95,6 +98,8 @@ class HomeScreenTest {
             day = { id, onBack, _ -> TextButton(onClick = onBack) { Text("Journée de $id") } },
         ),
         callbacks = RequestsTab(toHandle) { Text("Visiteurs à rappeler") },
+        toOpen = toOpen,
+        onOpened = { toOpen = null },
     )
 
     @Before
@@ -166,6 +171,32 @@ class HomeScreenTest {
         compose.onNodeWithContentDescription("Retour").performClick()
 
         compose.onNodeWithText("DURAND Camille").assertIsDisplayed()
+    }
+
+    private fun touchNotification(kind: RequestKind) {
+        toOpen = kind
+        compose.waitForIdle()
+        assertEquals(null, toOpen)
+    }
+
+    @Test
+    fun `opens the requests of the notification touched`() {
+        touchNotification(RequestKind.APPOINTMENT)
+        compose.onNodeWithText("Rendez-vous demandés").assertIsDisplayed()
+        compose.onNode(hasText("Demandes") and isSelectable()).assertIsSelected()
+
+        touchNotification(RequestKind.CALLBACK)
+        compose.onNodeWithText("Visiteurs à rappeler").assertIsDisplayed()
+        compose.onNode(hasText("Rappels") and isSelectable()).assertIsSelected()
+    }
+
+    @Test
+    fun `opens the requests of the notification touched over a form`() {
+        compose.onNodeWithContentDescription("Nouveau client").performClick()
+
+        touchNotification(RequestKind.CALLBACK)
+        compose.onNodeWithText("Visiteurs à rappeler").assertIsDisplayed()
+        compose.onNode(hasText("Rappels") and isSelectable()).assertIsSelected()
     }
 
     @Test

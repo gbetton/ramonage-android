@@ -6,6 +6,9 @@
     <!-- The app installs its own updates, once the user allows it and confirms each of them. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- The new requests; asked once, after the sign-in, from Android 13 on. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- In the car, the map of the day, which the app draws itself. -->
     <uses-permission android:name="androidx.car.app.MAP_TEMPLATES" />
     <uses-permission android:name="androidx.car.app.ACCESS_SURFACE" />
