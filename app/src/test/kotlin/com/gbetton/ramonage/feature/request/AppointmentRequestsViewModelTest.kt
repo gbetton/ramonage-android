@@ -184,6 +184,41 @@ class AppointmentRequestsViewModelTest {
         coVerify(exactly = 3) { repository.waiting() }
     }
 
+    @Test
+    fun `refuses a request, even without a free slot, and takes it off the list`() = runTest(dispatcher) {
+        coEvery { repository.refuse("a3") } returns ApiResult.Success(Unit)
+        viewModel.refresh()
+        advanceUntilIdle()
+        coEvery { repository.waiting() } returns ApiResult.Success(requests.dropLast(1))
+
+        viewModel.refuse("gone")
+        viewModel.refuse("a3")
+        advanceUntilIdle()
+
+        val outcome = AnswerOutcome("a3", "Bernard", AnswerResult.Refused)
+        assertEquals(AppointmentRequestsUiState(requests.dropLast(1), outcome = outcome), viewModel.uiState.value)
+        coVerify(exactly = 1) { repository.refuse(any()) }
+    }
+
+    @Test
+    fun `keeps a request whose refusal failed, not one answered meanwhile`() = runTest(dispatcher) {
+        coEvery { repository.refuse("a1") } returns
+            ApiResult.Failure(ApiError.Network) andThen ApiResult.Failure(ApiError.Http(409, "not_waiting"))
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        viewModel.refuse("a1")
+        advanceUntilIdle()
+        assertEquals(AnswerResult.Failed(ApiError.Network), viewModel.uiState.value.outcome?.result)
+        assertEquals(requests, viewModel.uiState.value.requests)
+
+        coEvery { repository.waiting() } returns ApiResult.Success(requests.drop(1))
+        viewModel.refuse("a1")
+        advanceUntilIdle()
+        assertEquals(AnswerResult.NotWaiting, viewModel.uiState.value.outcome?.result)
+        assertEquals(requests.drop(1), viewModel.uiState.value.requests)
+    }
+
     /** The state once the acceptance of the first request failed with [error], and the next load gave [reloaded]. */
     private fun TestScope.stateAfter(
         error: ApiError,

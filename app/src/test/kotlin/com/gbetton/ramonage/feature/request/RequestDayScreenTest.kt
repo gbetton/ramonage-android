@@ -42,6 +42,7 @@ class RequestDayScreenTest {
     private var refreshes = 0
     private val chosen = mutableListOf<Int>()
     private var accepts = 0
+    private var refusals = 0
 
     private fun show(shown: RequestDayUiState = state) {
         state = shown
@@ -54,6 +55,7 @@ class RequestDayScreenTest {
                         onRefresh = { refreshes++ },
                         onChoose = { chosen += it },
                         onAccept = { accepts++ },
+                        onRefuse = { refusals++ },
                     ),
                     messages = remember { SnackbarHostState() },
                 )
@@ -101,6 +103,17 @@ class RequestDayScreenTest {
         state = state.copy(requests = requests.copy(outcome = taken))
         compose.onNodeWithText("Le créneau choisi pour Camille Durand n'est plus libre", substring = true)
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun `refuses the request once confirmed`() {
+        show()
+
+        compose.onNodeWithContentDescription("Refuser la demande de Camille Durand").performClick()
+        assertEquals(0, refusals)
+        compose.onNodeWithTag("refuse-confirm").performClick()
+
+        assertEquals(1, refusals)
     }
 
     @Test

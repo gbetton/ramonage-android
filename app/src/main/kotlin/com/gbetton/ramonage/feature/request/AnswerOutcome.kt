@@ -14,6 +14,9 @@ sealed interface AnswerResult {
     /** The slot was accepted: the [appointment] is made. */
     data class Accepted(val appointment: AppointmentStart) : AnswerResult
 
+    /** The request is closed without an appointment. */
+    data object Refused : AnswerResult
+
     /** Another appointment took the slot meanwhile, or it has started: nothing was changed. */
     data object SlotTaken : AnswerResult
 
@@ -25,16 +28,16 @@ sealed interface AnswerResult {
 
     /** Whether the answer was saved. */
     val done: Boolean
-        get() = this is Accepted
+        get() = this is Accepted || this is Refused
 
     /** Whether the request no longer waits for an answer. */
     val closed: Boolean
         get() = done || this is NotWaiting
 }
 
-/** What came of an answer that the back end replied to, [accepted] once saved, told as on the web. */
-internal fun <T> ApiResult<T>.toAnswerResult(accepted: (T) -> AnswerResult): AnswerResult = when (this) {
-    is ApiResult.Success -> accepted(value)
+/** What came of an answer that the back end replied to, [saved] once it is, told as on the web. */
+internal fun <T> ApiResult<T>.toAnswerResult(saved: (T) -> AnswerResult): AnswerResult = when (this) {
+    is ApiResult.Success -> saved(value)
 
     is ApiResult.Failure ->
         when {

@@ -6,6 +6,7 @@ import com.gbetton.ramonage.api.model.ServiceKind
 import com.gbetton.ramonage.api.model.WaitingAppointmentRequest
 import com.gbetton.ramonage.core.network.ApiResult
 import com.gbetton.ramonage.core.network.apiCall
+import com.gbetton.ramonage.core.network.apiCallWithoutContent
 import com.gbetton.ramonage.core.network.map
 import com.gbetton.ramonage.feature.appointments.AppointmentCustomer
 import com.gbetton.ramonage.feature.appointments.AppointmentStart
@@ -65,6 +66,11 @@ class AppointmentRequestsRepository(
     suspend fun accept(id: String, slot: RequestedSlot): ApiResult<AppointmentStart> = withContext(ioDispatcher) {
         val acceptance = AppointmentRequestAcceptance(startText(slot.date, slot.start))
         apiCall { api.acceptAppointmentRequest(id, acceptance) }.map { AppointmentStart(it.id, slot.date, slot.start) }
+    }
+
+    /** Refuses the request [id]: the back end closes it without an appointment. */
+    suspend fun refuse(id: String): ApiResult<Unit> = withContext(ioDispatcher) {
+        apiCallWithoutContent { api.refuseAppointmentRequest(id) }
     }
 }
 

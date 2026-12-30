@@ -88,8 +88,9 @@ fun RequestDayContent(state: RequestDayUiState, actions: RequestDayActions, mess
             AnswerButtons(
                 request,
                 state.requests,
-                onAccept = actions.onAccept,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                AnswerActions(actions.onAccept, actions.onRefuse),
+                messages,
+                Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
             )
         }
     }
@@ -97,13 +98,14 @@ fun RequestDayContent(state: RequestDayUiState, actions: RequestDayActions, mess
 
 /**
  * What the day of a request asks of the app: go back to the requests, load them and the day again, choose another slot
- * of the request, by its place from 0, accept the slot chosen.
+ * of the request, by its place from 0, accept the slot chosen, refuse the request.
  */
 class RequestDayActions(
     val onBack: () -> Unit,
     val onRefresh: () -> Unit,
     val onChoose: (slot: Int) -> Unit,
     val onAccept: () -> Unit,
+    val onRefuse: () -> Unit,
 )
 
 /** The way back, the customer, the day with what they need, and the button that calls them. */

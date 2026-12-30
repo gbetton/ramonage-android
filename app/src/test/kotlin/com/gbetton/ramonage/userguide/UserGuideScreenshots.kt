@@ -214,7 +214,7 @@ class UserGuideScreenshots {
             sampleRequestDay,
             sampleRequestRoads,
         ),
-        RequestDayActions(onBack, onRefresh = {}, onChoose = {}, onAccept = {}),
+        RequestDayActions(onBack, onRefresh = {}, onChoose = {}, onAccept = {}, onRefuse = {}),
         messages = messages,
     )
 
@@ -227,6 +227,7 @@ class UserGuideScreenshots {
                 onChoose = { _, _ -> },
                 onShowDay,
                 onAccept = {},
+                onRefuse = {},
                 onShowAppointment = {},
             ),
             messages = messages,

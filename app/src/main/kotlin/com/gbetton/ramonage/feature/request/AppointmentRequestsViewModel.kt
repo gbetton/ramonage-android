@@ -89,6 +89,12 @@ class AppointmentRequestsViewModel(private val repository: AppointmentRequestsRe
         answer(request) { repository.accept(id, slot).toAnswerResult(AnswerResult::Accepted) }
     }
 
+    /** Refuses the request [id], whatever its slots, unless a request is already being answered. */
+    fun refuse(id: String) {
+        val request = state.value.requests?.find { it.id == id } ?: return
+        answer(request) { repository.refuse(id).toAnswerResult { AnswerResult.Refused } }
+    }
+
     private fun answer(request: AppointmentRequest, send: suspend () -> AnswerResult) {
         if (state.value.answering != null) return
         state.update { it.copy(answering = request.id, outcome = null) }
