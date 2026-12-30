@@ -84,7 +84,14 @@ class HomeScreenTest {
         appointments =
         AppointmentRequestsTab(
             toAnswer,
-            content = { onShowDay, _ -> TextButton(onClick = { onShowDay("a1") }) { Text("Rendez-vous demandés") } },
+            content = { navigation, _ ->
+                Column {
+                    TextButton(onClick = { navigation.onShowDay("a1") }) { Text("Rendez-vous demandés") }
+                    TextButton(onClick = { navigation.onShowAppointment(AppointmentStart("p1", MONDAY, 600)) }) {
+                        Text("Rendez-vous validé")
+                    }
+                }
+            },
             day = { id, onBack, _ -> TextButton(onClick = onBack) { Text("Journée de $id") } },
         ),
         callbacks = RequestsTab(toHandle) { Text("Visiteurs à rappeler") },
@@ -233,6 +240,17 @@ class HomeScreenTest {
         compose.onNodeWithText("Journée de a1").assertIsDisplayed()
         compose.onNode(hasText("Demandes") and isSelectable()).assertIsSelected()
         compose.onNodeWithText("Journée de a1").performClick()
+
+        compose.onNodeWithText("Rendez-vous demandés").assertIsDisplayed()
+    }
+
+    @Test
+    fun `opens the appointment made of a request, and goes back to the requests`() {
+        compose.onNodeWithText("Demandes", useUnmergedTree = true).performClick()
+
+        compose.onNodeWithText("Rendez-vous validé").performClick()
+        compose.onNodeWithText("Formulaire p1 du 2026-12-14 pour ?").assertIsDisplayed()
+        compose.onNodeWithText("Fermer").performClick()
 
         compose.onNodeWithText("Rendez-vous demandés").assertIsDisplayed()
     }

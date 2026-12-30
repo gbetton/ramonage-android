@@ -26,7 +26,7 @@ internal fun RequestedSlot.stateText(place: Int): String = when (state) {
 
 /** "10 h", or "9 h 30" with minutes, as the web writes the times of a request. */
 @Composable
-private fun hourText(minutes: Int): String {
+internal fun hourText(minutes: Int): String {
     val hours = minutes / MINUTES_PER_HOUR
     val rest = minutes % MINUTES_PER_HOUR
     return if (rest == 0) {

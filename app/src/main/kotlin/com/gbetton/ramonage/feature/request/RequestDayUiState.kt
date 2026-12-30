@@ -29,9 +29,14 @@ data class RequestDayUiState(
     val slot: RequestedSlot?
         get() = request?.slots?.getOrNull(chosen ?: 0)
 
-    /** Whether the request was answered or cancelled meanwhile: the last requests loaded do not have it. */
+    /** Whether the request was answered or cancelled elsewhere: the last requests loaded do not have it. */
     val answered: Boolean
-        get() = request == null && requests.requests != null && !requests.loading
+        get() = request == null && requests.requests != null && !requests.loading &&
+            requests.outcome?.result?.done != true
+
+    /** Why the last answer changed nothing. Once an answer is saved, the app goes back to the requests instead. */
+    val failure: AnswerOutcome?
+        get() = requests.outcome?.takeUnless { it.result.done }
 
     /** Why the request could not be loaded, unless it is shown. */
     val error: ApiError?

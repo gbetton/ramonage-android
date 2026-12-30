@@ -161,10 +161,9 @@ class AppointmentsRepository(
         fun AppointmentFormValues.toDetails(): AppointmentDetails {
             val customer = checkNotNull(customer) { INVALID_FORM }
             val start = checkNotNull(start) { INVALID_FORM }
-            val startsAt = date.atTime(start / MINUTES_PER_HOUR, start % MINUTES_PER_HOUR)
             return AppointmentDetails(
                 customerId = customer.id,
-                startsAt = startsAt.atZone(FRANCE).format(ISO),
+                startsAt = startText(date, start),
                 durationMinutes = checkNotNull(duration) { INVALID_FORM },
                 notes = notes.trim().takeIf { it.isNotEmpty() },
             )
@@ -226,6 +225,10 @@ internal fun PlanningSettings.toTravel(): Travel =
 
 /** A time as the back end reads it, with its offset: "2026-12-14T00:00:00+01:00". */
 private val ISO: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX")
+
+/** A [start] in minutes of the day [date] in France, as the back end reads it: "2026-12-14T09:30:00+01:00". */
+fun startText(date: LocalDate, start: Int): String =
+    date.atTime(start / MINUTES_PER_HOUR, start % MINUTES_PER_HOUR).atZone(FRANCE).format(ISO)
 
 /** The start of the day [date] in France, as the back end reads it: "2026-12-14T00:00:00+01:00". */
 fun startOfDay(date: LocalDate): String = date.atStartOfDay(FRANCE).format(ISO)

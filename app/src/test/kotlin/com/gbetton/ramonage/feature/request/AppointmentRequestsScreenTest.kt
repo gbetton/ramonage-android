@@ -11,21 +11,25 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
+import com.gbetton.ramonage.feature.appointments.AppointmentStart
 import com.gbetton.ramonage.testing.MainLooperFlush
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
+import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 class AppointmentRequestsScreenTest {
@@ -39,12 +43,16 @@ class AppointmentRequestsScreenTest {
     private val application = ApplicationProvider.getApplicationContext<Application>()
     private var refreshes = 0
     private val shownDays = mutableListOf<String>()
+    private val accepted = mutableListOf<String>()
+    private val shownAppointments = mutableListOf<AppointmentStart>()
     private var state by mutableStateOf(AppointmentRequestsUiState())
     private val actions =
         AppointmentRequestsActions(
             onRefresh = { refreshes++ },
             onChoose = { id, slot -> state = state.copy(picked = state.picked + (id to slot)) },
             onShowDay = { shownDays += it },
+            onAccept = { accepted += it },
+            onShowAppointment = { shownAppointments += it },
         )
 
     private fun show(shown: AppointmentRequestsUiState) {
@@ -111,6 +119,53 @@ class AppointmentRequestsScreenTest {
             .performClick()
 
         assertEquals(listOf("a1"), shownDays)
+    }
+
+    @Test
+    fun `accepts a request, unless no slot is free or a request is being answered`() {
+        show(sampleAppointmentRequests[0])
+        val accept = compose.onNodeWithContentDescription("Valider le créneau choisi pour Camille Durand")
+
+        accept.performScrollTo().performClick()
+        assertEquals(listOf("a1"), accepted)
+
+        state = state.copy(answering = "a2")
+        accept.assertIsNotEnabled()
+
+        state = AppointmentRequestsUiState(listOf(sampleAppointmentRequests[2]))
+        compose.onNodeWithContentDescription("Valider le créneau choisi pour Bernard").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `goes up to the appointment made, which it opens`() {
+        show(*sampleAppointmentRequests.toTypedArray())
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(2)
+        val made = AppointmentStart("p1", LocalDate.of(2026, 12, 17), 10 * 60)
+
+        state = state.copy(outcome = AnswerOutcome("a0", "Camille Durand", AnswerResult.Accepted(made)))
+
+        compose.onNodeWithText("Le rendez-vous de Camille Durand est créé : jeudi 17 décembre à 10 h.")
+            .assertIsDisplayed()
+        compose.onNodeWithText("Voir le rendez-vous").performClick()
+        assertEquals(listOf(made), shownAppointments)
+    }
+
+    @Test
+    fun `tells why a request could not be answered`() {
+        show(sampleAppointmentRequests[0])
+        val texts =
+            mapOf(
+                AnswerResult.SlotTaken to "n'est plus libre : aucun rendez-vous n'a été créé.",
+                AnswerResult.NotWaiting to "n'attend plus de réponse : elle a été traitée ou annulée entre-temps.",
+                AnswerResult.Failed(ApiError.Network) to "n'a pas pu être enregistrée. Réessayez.",
+            )
+
+        for ((result, text) in texts) {
+            state = state.copy(outcome = AnswerOutcome("a1", "Camille Durand", result))
+
+            compose.onNodeWithText(text, substring = true).assertIsDisplayed()
+            compose.onNodeWithText("Voir le rendez-vous").assertDoesNotExist()
+        }
     }
 
     @Test

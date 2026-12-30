@@ -316,7 +316,7 @@ fun HomeContent(
                 }
                 appointmentEntries(backStack, screens, messages) { backStack.add(CustomerRoute(it)) }
                 entry<AppointmentRequestsRoute> {
-                    requests.appointments.content({ backStack.add(RequestDayRoute(it)) }, messages.host)
+                    requests.appointments.content(backStack.requestsNavigation(), messages.host)
                 }
                 entry<RequestDayRoute> { route ->
                     requests.appointments.day(route.id, { backStack.goBack() }, messages.host)
@@ -397,6 +397,12 @@ private fun MutableList<NavKey>.detailActions(id: String, callbacks: CustomerCal
 /** The list opens the details of a customer, or the form of a new one, over itself. */
 private fun MutableList<NavKey>.listActions() =
     CustomerListActions(onOpen = { add(CustomerRoute(it)) }, onAdd = { add(CustomerFormRoute(null)) })
+
+/** The requests open the day of a slot, or the form of the appointment made of one, over themselves. */
+private fun MutableList<NavKey>.requestsNavigation() = RequestsNavigation(
+    onShowDay = { add(RequestDayRoute(it)) },
+    onShowAppointment = { add(AppointmentFormRoute(it.id, "${it.date}")) },
+)
 
 /** Shows the tab of [route], starting again from its own screen, as the bottom bars of Android apps do. */
 private fun MutableList<NavKey>.showTab(route: NavKey) {

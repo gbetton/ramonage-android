@@ -5,17 +5,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.gbetton.ramonage.R
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.ui.AlertCard
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
+import com.gbetton.ramonage.feature.appointments.AppointmentStart
 import com.gbetton.ramonage.feature.customers.FirstLoad
 import com.gbetton.ramonage.feature.customers.ListTitle
 import com.gbetton.ramonage.feature.customers.RefreshableList
@@ -34,6 +37,9 @@ fun AppointmentRequestsContent(
     messages: SnackbarHostState,
 ) {
     val requests = state.requests
+    val list = rememberLazyListState()
+    // The request answered may be far below what came of the answer.
+    LaunchedEffect(state.outcome) { if (state.outcome != null) list.scrollToItem(0) }
     Column(modifier = Modifier.fillMaxSize()) {
         ListTitle(stringResource(R.string.appointment_requests_title), count = requests?.size)
         if (requests == null && (state.loading || state.error == null)) {
@@ -43,7 +49,9 @@ fun AppointmentRequestsContent(
                 refreshing = state.loading,
                 onRefresh = actions.onRefresh,
                 modifier = Modifier.weight(1f),
+                list = list,
             ) {
+                state.outcome?.let { item { AnswerNotice(it, onShowAppointment = actions.onShowAppointment) } }
                 state.error?.let { error ->
                     loadFailure(error, nothingShown = requests == null, actions.onRefresh) {
                         AppointmentRequestsErrorAlert(error, actions.onRefresh)
@@ -58,12 +66,14 @@ fun AppointmentRequestsContent(
 
 /**
  * What the list of requests asks of the app: load it again, choose a slot of the request of an id, by its place from
- * 0, show the day of the slot chosen in the request of an id.
+ * 0, show the day of the slot chosen in the request of an id, accept that slot, show the appointment made.
  */
 class AppointmentRequestsActions(
     val onRefresh: () -> Unit,
     val onChoose: (id: String, slot: Int) -> Unit,
     val onShowDay: (id: String) -> Unit,
+    val onAccept: (id: String) -> Unit,
+    val onShowAppointment: (AppointmentStart) -> Unit,
 )
 
 /** The cards of the [requests], or that there is none. */
@@ -83,13 +93,7 @@ private fun LazyListScope.requests(
         }
     }
     items(requests, key = { it.id }) { request ->
-        AppointmentRequestCard(
-            request = request,
-            chosen = state.chosenSlot(request),
-            onChoose = { actions.onChoose(request.id, it) },
-            onShowDay = { actions.onShowDay(request.id) },
-            messages = messages,
-        )
+        AppointmentRequestCard(request, state, actions, messages)
     }
 }
 

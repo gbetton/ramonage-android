@@ -1,11 +1,15 @@
 package com.gbetton.ramonage.feature.home
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gbetton.ramonage.feature.appointments.AppointmentStart
 import com.gbetton.ramonage.feature.appointments.AppointmentsViewModel
 import com.gbetton.ramonage.feature.appointments.DayUiState
 import com.gbetton.ramonage.feature.callback.CallbackRequestsContent
@@ -29,15 +33,21 @@ import com.gbetton.ramonage.feature.request.RequestRoadsViewModel
 class RequestsTab(val toHandle: Int, val content: @Composable (messages: SnackbarHostState) -> Unit)
 
 /**
+ * Where the appointment requests go: the day of the slot chosen in the request of an id, the appointment made of a
+ * request.
+ */
+class RequestsNavigation(val onShowDay: (id: String) -> Unit, val onShowAppointment: (AppointmentStart) -> Unit)
+
+/**
  * The tab of the appointment requests.
  *
  * @param toHandle the number of requests that wait, shown on the tab; none when 0.
- * @param content the requests, which opens the day of the slot chosen in the request of an id through `onShowDay`.
+ * @param content the requests, which go where `navigation` says.
  * @param day the day of the slot chosen in the request `id`, which goes back with `onBack`.
  */
 class AppointmentRequestsTab(
     val toHandle: Int,
-    val content: @Composable (onShowDay: (id: String) -> Unit, messages: SnackbarHostState) -> Unit,
+    val content: @Composable (navigation: RequestsNavigation, messages: SnackbarHostState) -> Unit,
     val day: @Composable (id: String, onBack: () -> Unit, messages: SnackbarHostState) -> Unit,
 )
 
@@ -86,7 +96,7 @@ internal fun RequestsViewModels.tabs(agenda: AppointmentsViewModel): RequestsTab
         appointments =
         AppointmentRequestsTab(
             toHandle = appointmentsState.waitingCount,
-            content = { onShowDay, messages -> AppointmentRequestsEntry(appointments, onShowDay, messages) },
+            content = { navigation, messages -> AppointmentRequestsEntry(appointments, agenda, navigation, messages) },
             day = { id, onBack, messages -> RequestDayEntry(id, this, agenda, onBack, messages) },
         ),
         callbacks = RequestsTab(callbacksState.toHandleCount) { messages ->
@@ -115,11 +125,22 @@ private fun CallbackRequestsEntry(requests: CallbackRequestsViewModel, messages:
     CallbackRequestsContent(state, requests, messages)
 }
 
-/** The appointment requests, loaded again each time they show, as the callback requests are. */
+/** Calls [onLeave] once the screen is left, not when it only turns with the phone. */
 @Composable
-private fun AppointmentRequestsEntry(
+private fun WhenLeft(onLeave: () -> Unit) {
+    val activity = LocalActivity.current
+    DisposableEffect(Unit) { onDispose { if (activity?.isChangingConfigurations != true) onLeave() } }
+}
+
+/**
+ * The appointment requests, loaded again each time they show, as the callback requests are. The appointment made of one
+ * is read in the [agenda].
+ */
+@Composable
+internal fun AppointmentRequestsEntry(
     requests: AppointmentRequestsViewModel,
-    onShowDay: (String) -> Unit,
+    agenda: AppointmentsViewModel,
+    navigation: RequestsNavigation,
     messages: SnackbarHostState,
 ) {
     val state by requests.uiState.collectAsStateWithLifecycle()
@@ -127,16 +148,28 @@ private fun AppointmentRequestsEntry(
         requests.refresh()
         onStopOrDispose {}
     }
+    WhenLeft(requests::outcomeTold)
     AppointmentRequestsContent(
         state,
-        AppointmentRequestsActions(requests::refresh, requests::pick, onShowDay),
+        AppointmentRequestsActions(
+            onRefresh = requests::refresh,
+            onChoose = requests::pick,
+            onShowDay = navigation.onShowDay,
+            onAccept = requests::accept,
+            onShowAppointment = {
+                // The day may have been loaded before the appointment was made.
+                agenda.load(it.date)
+                navigation.onShowAppointment(it)
+            },
+        ),
         messages,
     )
 }
 
 /**
  * The day of the slot chosen in the request [id]. The requests and the day are loaded again each time it shows, also
- * when the app comes back to the foreground on it.
+ * when the app comes back to the foreground on it. Once the request is answered, goes back to the requests, which tell
+ * it.
  */
 @Composable
 internal fun RequestDayEntry(
@@ -167,6 +200,15 @@ internal fun RequestDayEntry(
         around?.let(requests.roads::load)
         onStopOrDispose {}
     }
+    val answered = requestsState.outcome?.let { it.requestId == id && it.result.done } == true
+    LaunchedEffect(answered) { if (answered) onBack() }
+    // The slot may have been taken by an appointment that the day shown does not have.
+    val failure = requestsState.outcome?.takeUnless { it.result.done }
+    LaunchedEffect(failure) { if (failure != null) date?.let(agenda::load) }
+    WhenLeft {
+        val told = requests.appointments.uiState.value.outcome?.result?.done == false
+        if (told) requests.appointments.outcomeTold()
+    }
     RequestDayContent(
         // The roads of another slot are never shown, even for a moment.
         state = state.copy(roads = roads.takeIf { it.around == around } ?: RequestRoads()),
@@ -178,6 +220,7 @@ internal fun RequestDayEntry(
                 date?.let(agenda::load)
             },
             onChoose = { requests.appointments.pick(id, it) },
+            onAccept = { requests.appointments.accept(id) },
         ),
         messages = messages,
     )
