@@ -100,9 +100,11 @@ class AppointmentsRepositoryTest {
         appointments =
             """
             [{"id":"b","customer":{"id":"c2","lastName":"Favre","firstName":"Lucien","phone":"06 12 34 56 78",
-               "address":"4 Chemin des Granges 74320 Sevrier"},"startsAt":"2026-12-14T08:30:00Z","durationMinutes":60},
+               "address":"4 Chemin des Granges 74320 Sevrier"},"startsAt":"2026-12-14T08:30:00Z","durationMinutes":60,
+               "services":["chimney-sweeping"]},
              {"id":"a","customer":{"id":"c1","lastName":"Durand","firstName":"","phone":"06 12 34 56 78",
-               "address":"12 Rue des Lilas 74000 Annecy"},"startsAt":"2026-12-14T08:00:00+01:00","durationMinutes":60}]
+               "address":"12 Rue des Lilas 74000 Annecy"},"startsAt":"2026-12-14T08:00:00+01:00","durationMinutes":60,
+               "services":["chimney-sweeping"]}]
             """
         absences =
             """
@@ -144,7 +146,7 @@ class AppointmentsRepositoryTest {
         appointments =
             """
             [{"id":"a","customer":{"id":"c1","lastName":"Durand","phone":"06","address":"Annecy"},
-              "startsAt":"2026-07-01T23:00:00+02:00","durationMinutes":120}]
+              "startsAt":"2026-07-01T23:00:00+02:00","durationMinutes":120,"services":["chimney-sweeping"]}]
             """
 
         val day = repository().day(LocalDate.of(2026, 7, 1)) as ApiResult.Success
@@ -167,9 +169,9 @@ class AppointmentsRepositoryTest {
         appointments =
             """
             [{"id":"a","customer":{"id":"c1","lastName":"Durand","phone":"06","address":"Annecy"},
-              "startsAt":"2026-12-14T23:30:00Z","durationMinutes":30,"notes":"Portail"},
+              "startsAt":"2026-12-14T23:30:00Z","durationMinutes":30,"services":["chimney-sweeping"],"notes":"Portail"},
              {"id":"b","customer":{"id":"c1","lastName":"Durand","phone":"06","address":"Annecy"},
-              "startsAt":"2026-12-14T08:00:00Z","durationMinutes":30,"notes":" "}]
+              "startsAt":"2026-12-14T08:00:00Z","durationMinutes":30,"services":["chimney-sweeping"],"notes":" "}]
             """
         absences = """[{"id":"x","date":"2026-12-16"}]"""
 
@@ -286,7 +288,7 @@ class AppointmentsRepositoryTest {
 
         const val APPOINTMENT =
             """{"id":"a","customer":{"id":"c1","lastName":"Durand","phone":"06","address":"Annecy"},
-               "startsAt":"2026-07-01T09:30:00+02:00","durationMinutes":90}"""
+               "startsAt":"2026-07-01T09:30:00+02:00","durationMinutes":90,"services":["chimney-sweeping"]}"""
 
         /** The roads to [to]: from "c2" on, 100 m and 10 s for each unit of the number; unknown for "c1". */
         fun distances(to: List<String?>) = to.filterNotNull().joinToString(",", "[", "]") {
