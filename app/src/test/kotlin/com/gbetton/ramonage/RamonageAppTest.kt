@@ -68,10 +68,10 @@ class RamonageAppTest {
         verify { themes.open(ALEX) }
         // Neither screen while the theme is read.
         compose.onNodeWithText("Bienvenue").assertDoesNotExist()
-        compose.onNodeWithText("Configuration").assertDoesNotExist()
+        compose.onNodeWithText("Réglages").assertDoesNotExist()
 
         theme.value = AdminTheme(ALEX, AppTheme.LIGHT)
-        compose.onNodeWithText("Configuration").assertExists()
+        compose.onNodeWithText("Réglages").assertExists()
         session.value = SignInUiState(session = SessionState.SignedOut())
         compose.onNodeWithText("Bienvenue").assertExists()
 
@@ -85,7 +85,7 @@ class RamonageAppTest {
 
         signedIn(ALEX)
 
-        compose.onNodeWithText("Configuration").assertDoesNotExist()
+        compose.onNodeWithText("Réglages").assertDoesNotExist()
         assertEquals(listOf(AppTheme.DARK), shown)
     }
 
@@ -94,7 +94,7 @@ class RamonageAppTest {
         theme.value = AdminTheme(ALEX, AppTheme.DARK)
         show()
         signedIn(ALEX)
-        compose.onNodeWithText("Configuration").performClick()
+        compose.onNodeWithText("Réglages").performClick()
 
         compose.onNodeWithText("Thème sombre").assertIsOn().performClick()
 

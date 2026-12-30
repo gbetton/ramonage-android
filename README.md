@@ -135,16 +135,16 @@ left: the request leaves the list, as on the web.
 <img src="docs/images/callback-requests.png" alt="List of callback requests with their numbers, call buttons and check buttons" width="270">
 <img src="docs/images/callback-request-swipe.png" alt="Card of a callback request swiped to the left, which shows Traitée" width="270">
 
-### Configuration
+### Settings
 
-The **Configuration** tab shows the account signed in and the version of the app. When a newer version is published,
+The **Réglages** tab shows the account signed in and the version of the app. When a newer version is published,
 it is written below, and **Mettre à jour** downloads it, then Android asks to confirm its installation; the first
 time, Android also asks to allow the app to install others. **Se déconnecter** ends the session.
 
 **Thème sombre** switches between the dark theme, the one at first, and a light one. Each account keeps its own choice on
 the phone, even after signing out. The sign-in screen is always dark, and the screens of the car follow the car.
 
-<img src="docs/images/settings.png" alt="Configuration tab with the account, the version and the dark theme switch" width="270">
+<img src="docs/images/settings.png" alt="Réglages tab with the account, the version and the dark theme switch" width="270">
 <img src="docs/images/appointments-light.png" alt="Rendez-vous tab in the light theme" width="270">
 
 ### In the car, with Android Auto
@@ -246,7 +246,7 @@ Details:
   keeps its session for 30 minutes without requests, then the app opens a new one by itself (below). Only the sign-in
   asks `GET /api/instance` (the badge). The CSRF token belongs to the session, so `POST /api/sign-in/google` always
   follows a new `GET /api/instance`, which gives the token of the session the back end knows now: a token kept may
-  belong to a session it has forgotten, and would be refused with 403. "Se déconnecter" (*Configuration* tab) calls
+  belong to a session it has forgotten, and would be refused with 403. "Se déconnecter" (*Réglages* tab) calls
   `POST /api/logout` and forgets the cookies and the administrator even when the back end cannot be reached.
   `CredentialManagerGoogleAccounts` and `KeystoreCookieCipher` call system services that do not exist on the JVM: they
   are left out of the coverage, and the tests replace them through their interfaces.
@@ -264,7 +264,7 @@ Details:
   (`feature/customers/CustomerViewModel.kt`): a customer the back end no longer has (404) closes them. The list, from
   the page shown, and the customer shown are loaded again when the app comes back to the foreground and when they are
   pulled down; an answer 401 that remains after the renewal of the session takes the app back to the sign-in. "Se
-  déconnecter" is in the *Configuration* tab.
+  déconnecter" is in the *Réglages* tab.
 - **Customer of a new appointment:** `GET /api/customers/page?page=1&search=` gives the first 10 customers that the
   back end finds, 300 ms after the last letter typed, as on the web
   (`feature/appointments/CustomerSuggestionsViewModel.kt`).
@@ -325,7 +325,7 @@ Details:
   appointment changed, from the same months of the agenda as the calendar, loaded when the form opens. The near one
   follows the rules of the calendar; its roads are asked 10 at a time, in the order of the free slots, until every
   free slot before one near is known to be far, and a road missing or failed is not near, as on the web.
-- **App updates:** each time the *Configuration* tab shows, `feature/update/` asks GitHub for the release of the app
+- **App updates:** each time the *Réglages* tab shows, `feature/update/` asks GitHub for the release of the app
   (`BuildConfig.UPDATE_RELEASE`: `latest` for production, `tags/test` for "Ramonage test", none for "Ramonage local")
   and reads the version in the name of its APK, `ramonage-<version>.apk`, which every release must follow. Only a higher
   version is offered; a failure offers nothing. The APK is written straight into a `PackageInstaller` session, whose

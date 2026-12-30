@@ -32,7 +32,7 @@
     <string name="tab_callback_requests">Rappels</string>
     <!-- What TalkBack says of a tab with a number: "Rappels, 3 à traiter". -->
     <string name="tab_to_handle">%1$s, %2$d à traiter</string>
-    <string name="tab_settings">Configuration</string>
+    <string name="tab_settings">Réglages</string>
 
     <!-- The same words as the customer pages of ramonage-web. -->
     <string name="customers_title">Clients</string>
@@ -281,7 +281,7 @@
     <string name="distance_meters">%1$d m</string>
     <string name="distance_kilometers">%1$s km</string>
 
-    <string name="settings_title">Configuration</string>
+    <string name="settings_title">Réglages</string>
     <string name="settings_account_and_app">Compte et application</string>
     <string name="settings_appearance">Apparence</string>
     <string name="settings_dark_theme">Thème sombre</string>

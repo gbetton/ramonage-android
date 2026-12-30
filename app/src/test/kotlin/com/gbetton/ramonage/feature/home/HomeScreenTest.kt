@@ -155,7 +155,7 @@ class HomeScreenTest {
         compose.onNodeWithContentDescription("Nouveau client").performClick()
 
         compose.onNodeWithText("Formulaire nouveau").assertIsDisplayed()
-        compose.onNodeWithText("Configuration", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("Réglages", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithText("Valider").performClick()
 
         compose.onNodeWithText("DURAND Camille").assertIsDisplayed()
@@ -214,7 +214,7 @@ class HomeScreenTest {
 
     @Test
     fun `shows the account and the version in the configuration, and signs out`() {
-        compose.onNodeWithText("Configuration", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Réglages", useUnmergedTree = true).performClick()
 
         compose.onNodeWithText("COMPTE ET APPLICATION").assertIsDisplayed()
         compose.onNodeWithText("Alex Bernard").assertIsDisplayed()
@@ -227,7 +227,7 @@ class HomeScreenTest {
     @Test
     fun `starts each tab again from its own screen`() {
         compose.onNodeWithText("DURAND Camille").performClick()
-        compose.onNodeWithText("Configuration", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Réglages", useUnmergedTree = true).performClick()
 
         compose.onNodeWithText("Clients", useUnmergedTree = true).performClick()
 
@@ -241,7 +241,7 @@ class HomeScreenTest {
             compose.onAllNodesWithText(label, useUnmergedTree = true).fetchSemanticsNodes()
                 .maxBy { it.boundsInRoot.top }.boundsInRoot.left
         }
-        val tabs = listOf("Clients", "Rendez-vous", "Rappels", "Configuration")
+        val tabs = listOf("Clients", "Rendez-vous", "Rappels", "Réglages")
         assertEquals(tabs, tabs.sortedBy(left))
 
         compose.onNodeWithText("Rendez-vous", useUnmergedTree = true).performClick()
@@ -269,7 +269,7 @@ class HomeScreenTest {
 
         compose.onNodeWithText("Ouvrir le rendez-vous").performClick()
         compose.onNodeWithText("Formulaire Durand-09:00 du 2026-12-14 pour ?").assertIsDisplayed()
-        compose.onNodeWithText("Configuration", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("Réglages", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithText("Enregistrer").performClick()
 
         compose.onNodeWithText("Agenda").assertIsDisplayed()
@@ -318,7 +318,7 @@ class HomeScreenTest {
 
         compose.onNodeWithContentDescription("Nouveau rendez-vous pour Camille Durand").performClick()
         compose.onNodeWithText("Formulaire nouveau du ${today()} pour ${customer().id}").assertIsDisplayed()
-        compose.onNodeWithText("Configuration", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("Réglages", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithText("Enregistrer").performClick()
 
         compose.onNodeWithText("Coordonnées").assertIsDisplayed()
