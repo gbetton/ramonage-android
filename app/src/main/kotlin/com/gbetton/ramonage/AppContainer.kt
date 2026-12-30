@@ -12,6 +12,7 @@ import com.gbetton.ramonage.api.InstanceApi
 import com.gbetton.ramonage.api.PhonesApi
 import com.gbetton.ramonage.api.PlanningApi
 import com.gbetton.ramonage.api.RouteApi
+import com.gbetton.ramonage.api.ServiceDurationsApi
 import com.gbetton.ramonage.api.SignInApi
 import com.gbetton.ramonage.api.SignOutApi
 import com.gbetton.ramonage.api.TravelsApi
@@ -130,6 +131,7 @@ class AppContainer(
                 absences = retrofit.create(AbsencesApi::class.java),
                 distances = retrofit.create(DistancesApi::class.java),
                 planning = retrofit.create(PlanningApi::class.java),
+                serviceDurations = retrofit.create(ServiceDurationsApi::class.java),
             ),
         )
     }

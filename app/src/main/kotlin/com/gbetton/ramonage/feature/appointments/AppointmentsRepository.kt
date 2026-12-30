@@ -4,9 +4,11 @@ import com.gbetton.ramonage.api.AbsencesApi
 import com.gbetton.ramonage.api.AppointmentsApi
 import com.gbetton.ramonage.api.DistancesApi
 import com.gbetton.ramonage.api.PlanningApi
+import com.gbetton.ramonage.api.ServiceDurationsApi
 import com.gbetton.ramonage.api.WorkingHoursApi
 import com.gbetton.ramonage.api.model.AppointmentDetails
 import com.gbetton.ramonage.api.model.PlanningSettings
+import com.gbetton.ramonage.api.model.ServiceKind
 import com.gbetton.ramonage.core.network.ApiResult
 import com.gbetton.ramonage.core.network.apiCall
 import com.gbetton.ramonage.core.network.apiCallWithoutContent
@@ -31,6 +33,7 @@ class AppointmentsApis(
     val absences: AbsencesApi,
     val distances: DistancesApi,
     val planning: PlanningApi,
+    val serviceDurations: ServiceDurationsApi,
 )
 
 /** How the road to the other appointments is shown and compared, as in the planning settings of ramonage-web. */
@@ -68,6 +71,13 @@ class AppointmentsRepository(
     /** How the road to the other appointments is shown: as a distance or as a driving time. */
     suspend fun travel(): ApiResult<Travel> = withContext(ioDispatcher) {
         apiCall { apis.planning.getPlanningSettings() }.map { it.toTravel() }
+    }
+
+    /** How long each service takes, in minutes, as the administrators set it on the web. */
+    suspend fun serviceDurations(): ApiResult<Map<ServiceKind, Int>> = withContext(ioDispatcher) {
+        apiCall { apis.serviceDurations.getServiceDurations() }.map {
+            mapOf(ServiceKind.CHIMNEY_SWEEPING to it.chimneySweeping, ServiceKind.ROOF_CLEANING to it.roofCleaning)
+        }
     }
 
     /**
@@ -123,31 +133,6 @@ class AppointmentsRepository(
         apiCallWithoutContent { apis.appointments.deleteAppointment(id) }
     }
 
-    private fun combine(
-        appointments: ApiResult<List<ApiAppointment>>,
-        hours: ApiResult<ApiWorkingHours>,
-        absences: ApiResult<List<ApiAbsence>>,
-    ): ApiResult<PeriodSchedule> = when {
-        appointments is ApiResult.Failure -> appointments
-
-        hours is ApiResult.Failure -> hours
-
-        absences is ApiResult.Failure -> absences
-
-        else ->
-            ApiResult.Success(
-                PeriodSchedule(
-                    hours = (hours as ApiResult.Success).value.toWorkingHours(),
-                    appointments =
-                    (appointments as ApiResult.Success).value.map { it.toDated() }
-                        .groupBy({ it.date }, { it.appointment })
-                        .mapValues { (_, list) -> list.sortedBy { it.start } },
-                    absences =
-                    (absences as ApiResult.Success).value.groupBy({ LocalDate.parse(it.date) }, { it.toAbsence() }),
-                ),
-            )
-    }
-
     private companion object {
         /**
          * The customers asked in one request for roads: measured in about 5 seconds when none is known yet, within
@@ -156,6 +141,32 @@ class AppointmentsRepository(
         const val ROADS_PER_REQUEST = 20
 
         const val INVALID_FORM = "The appointment form is not valid"
+
+        /** The days of a period from its three calls, or the first failure of them. */
+        fun combine(
+            appointments: ApiResult<List<ApiAppointment>>,
+            hours: ApiResult<ApiWorkingHours>,
+            absences: ApiResult<List<ApiAbsence>>,
+        ): ApiResult<PeriodSchedule> = when {
+            appointments is ApiResult.Failure -> appointments
+
+            hours is ApiResult.Failure -> hours
+
+            absences is ApiResult.Failure -> absences
+
+            else ->
+                ApiResult.Success(
+                    PeriodSchedule(
+                        hours = (hours as ApiResult.Success).value.toWorkingHours(),
+                        appointments =
+                        (appointments as ApiResult.Success).value.map { it.toDated() }
+                            .groupBy({ it.date }, { it.appointment })
+                            .mapValues { (_, list) -> list.sortedBy { it.start } },
+                        absences =
+                        (absences as ApiResult.Success).value.groupBy({ LocalDate.parse(it.date) }, { it.toAbsence() }),
+                    ),
+                )
+        }
 
         /** What the back end saves of a valid form. */
         fun AppointmentFormValues.toDetails(): AppointmentDetails {

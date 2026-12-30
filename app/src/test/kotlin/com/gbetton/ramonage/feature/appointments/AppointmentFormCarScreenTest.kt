@@ -63,6 +63,7 @@ class AppointmentFormCarScreenTest {
     @Before
     fun setUp() {
         coEvery { repository.travel() } returns ApiResult.Success(Travel.DISTANCE)
+        coEvery { repository.serviceDurations() } returns ApiResult.Success(serviceDurations)
         coEvery { travels.roadsToNext(any()) } returns ApiResult.Success(emptyMap())
         coEvery { repository.period(any(), any()) } returns
             ApiResult.Success(PeriodSchedule(workingHours, mapOf(monday to listOf(changed, favre)), emptyMap()))

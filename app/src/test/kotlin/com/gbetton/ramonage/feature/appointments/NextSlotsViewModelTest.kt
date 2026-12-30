@@ -50,6 +50,7 @@ class NextSlotsViewModelTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         coEvery { repository.travel() } returns ApiResult.Success(Travel.DISTANCE)
+        coEvery { repository.serviceDurations() } returns ApiResult.Success(serviceDurations)
         coEvery { travels.roadsToNext(any()) } returns ApiResult.Success(emptyMap())
         coEvery { repository.roads(any(), any()) } answers
             { ApiResult.Success(secondArg<List<String>>().associateWith { far }) }

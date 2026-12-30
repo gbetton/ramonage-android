@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.appointments
 
+import com.gbetton.ramonage.api.model.ServiceKind
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.network.ApiResult
 import io.mockk.coEvery
@@ -40,6 +41,7 @@ class AppointmentFormViewModelTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         coEvery { repository.travel() } returns ApiResult.Success(Travel.DISTANCE)
+        coEvery { repository.serviceDurations() } returns ApiResult.Success(serviceDurations)
         coEvery { travels.roadsToNext(any()) } returns ApiResult.Success(emptyMap())
         coEvery { repository.period(any(), any()) } returns ApiResult.Success(december)
         coEvery { repository.roads(any(), any()) } returns
@@ -317,6 +319,42 @@ class AppointmentFormViewModelTest {
             newFormValues(monday, favre.customer).copy(start = minutesOf("14:00"), end = minutesOf("15:00"))
         coVerify { repository.create(values) }
         assertTrue(viewModel.uiState.value.done)
+    }
+
+    /** Chooses [services] in the form, and gives its end then. */
+    private fun AppointmentFormViewModel.endFor(vararg services: ServiceKind): Int? {
+        change(uiState.value.values!!.copy(services = services.toList()))
+        return uiState.value.values?.end
+    }
+
+    @Test
+    fun `moves the end with the time that the services take, until it is chosen`() = runTest(dispatcher) {
+        val viewModel = AppointmentFormViewModel(repository, travels) { monday.atTime(7, 0) }
+        viewModel.open(monday)
+        advanceUntilIdle()
+        assertNull(viewModel.endFor(ServiceKind.ROOF_CLEANING))
+
+        viewModel.chooseStart(minutesOf("14:00"))
+        assertEquals(minutesOf("16:00"), viewModel.uiState.value.values?.end)
+        assertEquals(minutesOf("17:00"), viewModel.endFor(ServiceKind.CHIMNEY_SWEEPING, ServiceKind.ROOF_CLEANING))
+        assertEquals(minutesOf("17:00"), viewModel.endFor())
+        assertEquals(minutesOf("15:00"), viewModel.endFor(ServiceKind.CHIMNEY_SWEEPING))
+
+        viewModel.change(viewModel.uiState.value.values!!.copy(end = minutesOf("14:30")))
+        assertEquals(minutesOf("14:30"), viewModel.endFor(ServiceKind.ROOF_CLEANING))
+    }
+
+    @Test
+    fun `proposes an hour when the time of the services cannot be read`() = runTest(dispatcher) {
+        coEvery { repository.serviceDurations() } returns ApiResult.Failure(ApiError.Network)
+        val viewModel = AppointmentFormViewModel(repository, travels) { monday.atTime(7, 0) }
+        viewModel.open(monday)
+        advanceUntilIdle()
+
+        viewModel.chooseStart(minutesOf("14:00"))
+
+        assertEquals(minutesOf("15:00"), viewModel.endFor(ServiceKind.ROOF_CLEANING))
+        assertFalse(viewModel.uiState.value.sessionExpired)
     }
 
     @Test

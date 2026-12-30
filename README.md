@@ -93,8 +93,8 @@ web app's form: the customer, which does not change, **Prestations \***, what th
 **Nettoyage de toit** or both, at least one), then **Proche jusqu'à**, from 10 to 60 km (or minutes, when the
 planning settings of the web app show driving times). **Prochains créneaux** suggests, as the web does, the earliest
 free half hour from now on, in orange, and the earliest near another appointment within that limit, in green, over
-the next 3 months, out of the absences and of the appointment's own slot: tapping one sets its day and its start, and
-the end an hour later; nothing is saved. Until it is known, or without a slot, it says so in gray: *Recherche…*,
+the next 3 months, out of the absences and of the appointment's own slot: tapping one sets its day, its start and its
+end; nothing is saved. Until it is known, or without a slot, it says so in gray: *Recherche…*,
 *Choisissez d'abord un client*, *Aucun créneau libre d'ici le…*. The calendar of the month has two bars under each day to come,
 for its morning and its afternoon: green when a free slot is near another appointment, within that limit, or when
 the half-day is empty; orange when its free slots are all far; a day with a near slot is circled in green, a full day
@@ -103,7 +103,8 @@ left: its free half hours, green when near and pale orange when far, its appoint
 after the town, as in the agenda, and its absences hatched in gray, which can still be chosen. An
 appointment just before or after a free half hour also shows the road to the customer chosen, in a white pill on its
 right, such as **14 km →**. Tapping a free half hour sets the start; **Début** and **Fin** can also be chosen in their menus, and the end
-follows the start, an hour later, until it is chosen. **Enregistrer** saves the change; a slot taken by another
+follows the start and the services, after the time they take, set on the web, until another one is chosen
+in **Fin**. **Enregistrer** saves the change; a slot taken by another
 appointment is refused. **Supprimer** deletes the appointment after a confirmation. The agenda is then loaded again
 and confirms what was done. Closing the form after a change asks for a confirmation.
 
@@ -316,6 +317,9 @@ Details:
 - **Customer of a new appointment:** `GET /api/customers/page?page=1&search=` gives the first 10 customers that the
   back end finds, 300 ms after the last letter typed, as on the web
   (`feature/appointments/CustomerSuggestionsViewModel.kt`).
+- **Services of an appointment:** `GET /api/service-durations` gives how long each service takes, read each time the form
+  opens: the end proposed comes after their sum, or an hour after the start when it cannot be read. The end chosen
+  is always the one saved. The car keeps its own duration, an hour at first.
 - **Callback requests:** `GET /api/callback-requests/page` gives 10 requests at a time, those to handle first, the
   oldest first, then the handled ones, and how many are to handle; `feature/callback/` shows the first ones in that
   order, loads the next page when the list is 3 requests from its end, and only tells from the handled ones whether
