@@ -267,6 +267,8 @@
     <string name="appointment_form_customer_change">Changer de client</string>
     <!-- "DURAND Camille – Annecy" -->
     <string name="appointment_form_customer_chosen">%1$s – %2$s</string>
+    <string name="appointment_form_services">Prestations *</string>
+    <string name="appointment_form_services_missing">Choisissez au moins une prestation.</string>
     <string name="appointment_form_nearness">Proche jusqu\'à</string>
     <string name="appointment_form_nearness_distance">%1$d km</string>
     <string name="appointment_form_nearness_time">%1$d min</string>

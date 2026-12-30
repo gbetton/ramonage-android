@@ -1,6 +1,8 @@
 package com.gbetton.ramonage.feature.appointments
 
+import com.gbetton.ramonage.api.model.ServiceKind
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -59,7 +61,10 @@ class AppointmentFormTest {
 
     @Test
     fun `tells a missing end, or one not after the start`() {
-        val values = AppointmentFormValues(null, LocalDate.of(2026, 12, 14), minutesOf("09:00"), minutesOf("10:30"), "")
+        val values = newFormValues(
+            LocalDate.of(2026, 12, 14),
+            null,
+        ).copy(start = minutesOf("09:00"), end = minutesOf("10:30"))
 
         assertEquals(90, values.duration)
         assertNull(values.endError())
@@ -71,12 +76,23 @@ class AppointmentFormTest {
     fun `tells a missing customer, start and end, as the web does`() {
         val values = newFormValues(LocalDate.of(2026, 12, 14), null)
 
-        assertEquals(FormErrors(customerMissing = true, startMissing = true, end = EndError.MISSING), values.errors())
+        assertEquals(
+            FormErrors(customerMissing = true, servicesMissing = false, startMissing = true, end = EndError.MISSING),
+            values.errors(),
+        )
         assertNull(values.duration)
         val customer = appointment("09:00", "10:00").customer
         val filled = values.copy(customer = customer, start = minutesOf("09:00"), end = minutesOf("10:00"))
         assertTrue(filled.errors().none)
+        val without = filled.copy(services = emptyList()).errors()
+        assertTrue(without.servicesMissing)
+        assertFalse(without.none)
         assertEquals(EndError.MISSING, values.copy(end = null, start = minutesOf("09:00")).endError())
+    }
+
+    @Test
+    fun `opens a new form for a chimney sweeping, as on the web`() {
+        assertEquals(listOf(ServiceKind.CHIMNEY_SWEEPING), newFormValues(LocalDate.of(2026, 12, 14), null).services)
     }
 
     @Test
@@ -85,12 +101,16 @@ class AppointmentFormTest {
     }
 
     @Test
-    fun `opens the form with the appointment's day, times and notes`() {
-        val appointment = appointment("09:00", "10:00").copy(notes = "Portail")
+    fun `opens the form with the appointment's services, day, times and notes`() {
+        val appointment = appointment(
+            "09:00",
+            "10:00",
+        ).copy(services = listOf(ServiceKind.ROOF_CLEANING), notes = "Portail")
 
         assertEquals(
             AppointmentFormValues(
                 appointment.customer,
+                listOf(ServiceKind.ROOF_CLEANING),
                 LocalDate.of(2026, 12, 14),
                 minutesOf("09:00"),
                 minutesOf("10:00"),

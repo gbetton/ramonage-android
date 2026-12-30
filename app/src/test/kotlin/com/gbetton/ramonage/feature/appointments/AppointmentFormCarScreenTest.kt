@@ -13,6 +13,7 @@ import androidx.car.app.testing.TestScreenManager
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.gbetton.ramonage.api.model.ServiceKind
 import com.gbetton.ramonage.core.car.CAR_EMBER
 import com.gbetton.ramonage.core.car.CAR_FREE
 import com.gbetton.ramonage.core.network.ApiError
@@ -150,6 +151,7 @@ class AppointmentFormCarScreenTest {
             repository.create(
                 AppointmentFormValues(
                     customer().toAppointmentCustomer(),
+                    listOf(ServiceKind.CHIMNEY_SWEEPING),
                     monday,
                     minutesOf("10:00"),
                     minutesOf("10:30"),

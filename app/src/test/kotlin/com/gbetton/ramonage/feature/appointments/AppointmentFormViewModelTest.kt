@@ -313,7 +313,8 @@ class AppointmentFormViewModelTest {
         viewModel.save()
         advanceUntilIdle()
 
-        val values = AppointmentFormValues(favre.customer, monday, minutesOf("14:00"), minutesOf("15:00"), "")
+        val values =
+            newFormValues(monday, favre.customer).copy(start = minutesOf("14:00"), end = minutesOf("15:00"))
         coVerify { repository.create(values) }
         assertTrue(viewModel.uiState.value.done)
     }

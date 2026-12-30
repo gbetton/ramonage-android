@@ -5,6 +5,7 @@ import com.gbetton.ramonage.api.AppointmentsApi
 import com.gbetton.ramonage.api.DistancesApi
 import com.gbetton.ramonage.api.PlanningApi
 import com.gbetton.ramonage.api.WorkingHoursApi
+import com.gbetton.ramonage.api.model.ServiceKind
 import com.gbetton.ramonage.core.network.ApiClient
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.network.ApiResult
@@ -122,8 +123,8 @@ class AppointmentsRepositoryTest {
                     hours = workingHours,
                     appointments =
                     listOf(
-                        Appointment("a", 8 * 60, 9 * 60, durand),
-                        Appointment("b", 9 * 60 + 30, 10 * 60 + 30, favre),
+                        Appointment("a", 8 * 60, 9 * 60, durand, SWEEPING),
+                        Appointment("b", 9 * 60 + 30, 10 * 60 + 30, favre, SWEEPING),
                     ),
                     absences =
                     listOf(Absence(15 * 60 + 30, 17 * 60 + 30, "Formation"), Absence(null, null, null)),
@@ -152,9 +153,19 @@ class AppointmentsRepositoryTest {
         val day = repository().day(LocalDate.of(2026, 7, 1)) as ApiResult.Success
 
         assertEquals(
-            Appointment("a", 23 * 60, DAY_MINUTES, AppointmentCustomer("c1", null, "Durand", "06", "Annecy")),
+            Appointment("a", 23 * 60, DAY_MINUTES, AppointmentCustomer("c1", null, "Durand", "06", "Annecy"), SWEEPING),
             day.value.appointments.single(),
         )
+    }
+
+    @Test
+    fun `gives the services of an appointment, the chimney sweeping first`() = runTest {
+        appointments =
+            "[${APPOINTMENT.replace("""["chimney-sweeping"]""", """["roof-cleaning","chimney-sweeping"]""")}]"
+
+        val day = repository().day(LocalDate.of(2026, 7, 1)) as ApiResult.Success
+
+        assertEquals(BOTH, day.value.appointments.single().services)
     }
 
     @Test
@@ -207,15 +218,17 @@ class AppointmentsRepositoryTest {
     }
 
     @Test
-    fun `moves an appointment with its customer, its start in France, its duration and its notes`() = runTest {
-        val values = AppointmentFormValues(CUSTOMER, LocalDate.of(2026, 7, 1), 9 * 60 + 30, 11 * 60, "  Portail  ")
+    fun `moves an appointment with its customer, its services, its times and its notes`() = runTest {
+        val values =
+            AppointmentFormValues(CUSTOMER, BOTH, LocalDate.of(2026, 7, 1), 9 * 60 + 30, 11 * 60, "  Portail  ")
 
         val result = repository().update("a", values)
 
         assertEquals(ApiResult.Success(Unit), result)
         assertEquals("PUT /api/appointments/a?", requests.single())
         assertEquals(
-            """{"customerId":"c1","startsAt":"2026-07-01T09:30:00+02:00","durationMinutes":90,"notes":"Portail"}""",
+            """{"customerId":"c1","startsAt":"2026-07-01T09:30:00+02:00","durationMinutes":90,""" +
+                """"services":["chimney-sweeping","roof-cleaning"],"notes":"Portail"}""",
             bodies.single(),
         )
     }
@@ -223,22 +236,24 @@ class AppointmentsRepositoryTest {
     @Test
     fun `tells a slot taken by another appointment`() = runTest {
         changeCode = 409
-        val values = AppointmentFormValues(CUSTOMER, LocalDate.of(2026, 7, 1), 9 * 60, 10 * 60, "")
+        val values = AppointmentFormValues(CUSTOMER, SWEEPING, LocalDate.of(2026, 7, 1), 9 * 60, 10 * 60, "")
 
         assertEquals(ApiResult.Failure(ApiError.Http(409)), repository().update("a", values))
         assertEquals(ApiResult.Failure(ApiError.Http(409)), repository().create(values))
     }
 
     @Test
-    fun `adds an appointment with its customer, its start in France, its duration and no blank notes`() = runTest {
-        val values = AppointmentFormValues(CUSTOMER, LocalDate.of(2026, 12, 14), 14 * 60, 15 * 60 + 30, "   ")
+    fun `adds an appointment with its customer, its service, its start in France and no blank notes`() = runTest {
+        val values =
+            AppointmentFormValues(CUSTOMER, SWEEPING, LocalDate.of(2026, 12, 14), 14 * 60, 15 * 60 + 30, "   ")
 
         val result = repository().create(values)
 
         assertEquals(ApiResult.Success(Unit), result)
         assertEquals("POST /api/appointments?", requests.single())
         assertEquals(
-            """{"customerId":"c1","startsAt":"2026-12-14T14:00:00+01:00","durationMinutes":90}""",
+            """{"customerId":"c1","startsAt":"2026-12-14T14:00:00+01:00","durationMinutes":90,""" +
+                """"services":["chimney-sweeping"]}""",
             bodies.single(),
         )
     }
@@ -285,6 +300,9 @@ class AppointmentsRepositoryTest {
 
     private companion object {
         val CUSTOMER = AppointmentCustomer("c1", "Camille", "Durand", "06", "Annecy")
+
+        val SWEEPING = listOf(ServiceKind.CHIMNEY_SWEEPING)
+        val BOTH = listOf(ServiceKind.CHIMNEY_SWEEPING, ServiceKind.ROOF_CLEANING)
 
         const val APPOINTMENT =
             """{"id":"a","customer":{"id":"c1","lastName":"Durand","phone":"06","address":"Annecy"},

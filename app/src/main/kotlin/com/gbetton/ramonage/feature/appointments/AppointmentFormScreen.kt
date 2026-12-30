@@ -56,10 +56,10 @@ import java.time.LocalDate
 import kotlin.math.roundToInt
 
 /**
- * The form to add or change an appointment, on a screen of its own, as in ramonage-web: its customer, the nearness of
- * the other appointments, the calendar of the month, the slots of the day chosen, the start and the end, then notes,
- * with *Supprimer* and *Enregistrer* at its bottom, or *Créer le rendez-vous* for a new one. Closing it after a change
- * asks for a confirmation.
+ * The form to add or change an appointment, on a screen of its own, as in ramonage-web: its customer, its services,
+ * the nearness of the other appointments, the calendar of the month, the slots of the day chosen, the start and the
+ * end, then notes, with *Supprimer* and *Enregistrer* at its bottom, or *Créer le rendez-vous* for a new one. Closing
+ * it after a change asks for a confirmation.
  *
  * @param suggestions the customers found for the search of the customer of a new appointment.
  * @param onDone called once the form is to close, with what was done, or null when given up.
@@ -173,6 +173,7 @@ private fun ColumnScope.FormFields(state: AppointmentFormUiState, inputs: FormIn
             )
         }
         CustomerField(state, inputs.suggestions, viewModel)
+        ServicesField(state, viewModel)
         NearnessSlider(state, { viewModel.changeSearch(nearness = it) })
         val suggestions by viewModel.nextSlots.collectAsStateWithLifecycle()
         NextSlotsField(suggestions, state) { slot ->

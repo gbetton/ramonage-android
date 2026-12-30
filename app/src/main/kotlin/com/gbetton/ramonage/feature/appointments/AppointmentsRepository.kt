@@ -98,7 +98,7 @@ class AppointmentsRepository(
         apiCall { apis.appointments.createAppointment(values.toDetails()) }.map {}
     }
 
-    /** Moves the appointment [id], or changes its notes, from a valid form. */
+    /** Moves the appointment [id], or changes its services or its notes, from a valid form. */
     suspend fun update(id: String, values: AppointmentFormValues): ApiResult<Unit> = withContext(ioDispatcher) {
         apiCall { apis.appointments.updateAppointment(id, values.toDetails()) }.map {}
     }
@@ -165,6 +165,7 @@ class AppointmentsRepository(
                 customerId = customer.id,
                 startsAt = startText(date, start),
                 durationMinutes = checkNotNull(duration) { INVALID_FORM },
+                services = services.toSet(),
                 notes = notes.trim().takeIf { it.isNotEmpty() },
             )
         }
@@ -196,6 +197,7 @@ class AppointmentsRepository(
                         phone = customer.phone,
                         address = customer.address,
                     ),
+                    services = services.sortedBy { it.ordinal },
                     notes = notes?.takeIf { it.isNotBlank() },
                 ),
             )

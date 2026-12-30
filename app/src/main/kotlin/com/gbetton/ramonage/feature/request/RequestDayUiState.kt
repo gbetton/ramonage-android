@@ -69,7 +69,7 @@ data class RequestDayUiState(
     private fun asked(): Appointment? = request?.let { request ->
         chosen?.let { request.slots[it] }
             ?.takeUnless { slot -> booked().any { it.start < slot.end && it.end > slot.start } }
-            ?.let { Appointment(ASKED, it.start, it.end, request.customer) }
+            ?.let { Appointment(ASKED, it.start, it.end, request.customer, request.services) }
     }
 
     private fun booked(): List<Appointment> = day.schedule?.appointments.orEmpty()
