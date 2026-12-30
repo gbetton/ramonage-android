@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -51,7 +52,8 @@ import com.gbetton.ramonage.feature.customers.label
 
 /**
  * The day of the slot chosen in a request, as the agenda draws it, to see what comes before and after: the slot is
- * filled in orange. Above it, the customer, then the slots of the request, to go from one to another.
+ * filled in orange. Above it, the customer, then the slots of the request, to go from one to another. Below it, always
+ * visible, what answers the request.
  */
 @Composable
 fun RequestDayContent(state: RequestDayUiState, actions: RequestDayActions, messages: SnackbarHostState) {
@@ -59,6 +61,7 @@ fun RequestDayContent(state: RequestDayUiState, actions: RequestDayActions, mess
     val slot = state.slot
     Column(modifier = Modifier.fillMaxSize()) {
         RequestDayTop(request, slot, actions.onBack, messages)
+        state.failure?.let { AnswerNotice(it, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) }
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when {
                 request != null -> RequestedDay(state, request, actions)
@@ -80,14 +83,28 @@ fun RequestDayContent(state: RequestDayUiState, actions: RequestDayActions, mess
             }
         }
         SnackbarHost(messages, Modifier.fillMaxWidth())
+        if (request != null) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            AnswerButtons(
+                request,
+                state.requests,
+                onAccept = actions.onAccept,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            )
+        }
     }
 }
 
 /**
  * What the day of a request asks of the app: go back to the requests, load them and the day again, choose another slot
- * of the request, by its place from 0.
+ * of the request, by its place from 0, accept the slot chosen.
  */
-class RequestDayActions(val onBack: () -> Unit, val onRefresh: () -> Unit, val onChoose: (slot: Int) -> Unit)
+class RequestDayActions(
+    val onBack: () -> Unit,
+    val onRefresh: () -> Unit,
+    val onChoose: (slot: Int) -> Unit,
+    val onAccept: () -> Unit,
+)
 
 /** The way back, the customer, the day with what they need, and the button that calls them. */
 @Composable

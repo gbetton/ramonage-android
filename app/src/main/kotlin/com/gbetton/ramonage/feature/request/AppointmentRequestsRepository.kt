@@ -1,15 +1,18 @@
 package com.gbetton.ramonage.feature.request
 
 import com.gbetton.ramonage.api.AppointmentRequestsApi
+import com.gbetton.ramonage.api.model.AppointmentRequestAcceptance
 import com.gbetton.ramonage.api.model.ServiceKind
 import com.gbetton.ramonage.api.model.WaitingAppointmentRequest
 import com.gbetton.ramonage.core.network.ApiResult
 import com.gbetton.ramonage.core.network.apiCall
 import com.gbetton.ramonage.core.network.map
 import com.gbetton.ramonage.feature.appointments.AppointmentCustomer
+import com.gbetton.ramonage.feature.appointments.AppointmentStart
 import com.gbetton.ramonage.feature.appointments.DAY_MINUTES
 import com.gbetton.ramonage.feature.appointments.FRANCE
 import com.gbetton.ramonage.feature.appointments.MINUTES_PER_HOUR
+import com.gbetton.ramonage.feature.appointments.startText
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -45,7 +48,7 @@ data class RequestedSlot(val date: LocalDate, val start: Int, val end: Int, val 
         get() = state == SlotState.FREE
 }
 
-/** Reads the appointments that the customers ask for, through the back end. */
+/** Reads the appointments that the customers ask for, and answers them, through the back end. */
 class AppointmentRequestsRepository(
     private val api: AppointmentRequestsApi,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -53,6 +56,15 @@ class AppointmentRequestsRepository(
     /** All the requests that wait for an answer, the oldest first, as the back end gives them. */
     suspend fun waiting(): ApiResult<List<AppointmentRequest>> = withContext(ioDispatcher) {
         apiCall { api.listAppointmentRequests() }.map { list -> list.map { it.toRequest() } }
+    }
+
+    /**
+     * Accepts [slot] of the request [id]: the back end makes the appointment and closes the request, or changes
+     * nothing. Gives the appointment.
+     */
+    suspend fun accept(id: String, slot: RequestedSlot): ApiResult<AppointmentStart> = withContext(ioDispatcher) {
+        val acceptance = AppointmentRequestAcceptance(startText(slot.date, slot.start))
+        apiCall { api.acceptAppointmentRequest(id, acceptance) }.map { AppointmentStart(it.id, slot.date, slot.start) }
     }
 }
 

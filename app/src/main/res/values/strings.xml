@@ -192,6 +192,15 @@
     <string name="appointment_request_show_day_of">Voir dans le calendrier la demande de %1$s</string>
     <!-- The title of the day of a request, until its customer is known. -->
     <string name="appointment_request_title">Demande de rendez-vous</string>
+    <!-- The answer to a request; the second one is read out, as the list shows several requests. -->
+    <string name="appointment_request_accept">Valider</string>
+    <string name="appointment_request_accept_of">Valider le créneau choisi pour %1$s</string>
+    <!-- "Le rendez-vous de Camille Durand est créé : mardi 19 janvier à 10 h." -->
+    <string name="appointment_request_accepted">Le rendez-vous de %1$s est créé : %2$s à %3$s.</string>
+    <string name="appointment_request_show_appointment">Voir le rendez-vous</string>
+    <string name="appointment_request_slot_taken">Le créneau choisi pour %1$s n\'est plus libre : aucun rendez-vous n\'a été créé.</string>
+    <string name="appointment_request_not_waiting">La demande de %1$s n\'attend plus de réponse : elle a été traitée ou annulée entre-temps.</string>
+    <string name="appointment_request_answer_failed">La réponse à la demande de %1$s n\'a pas pu être enregistrée. Réessayez.</string>
     <string name="appointment_request_answered">Cette demande n\'attend plus de réponse.</string>
 
     <!-- The agenda of a day, with the words of ramonage-web's agenda. -->

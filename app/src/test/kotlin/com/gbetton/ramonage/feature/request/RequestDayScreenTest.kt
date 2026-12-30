@@ -41,6 +41,7 @@ class RequestDayScreenTest {
     private var backs = 0
     private var refreshes = 0
     private val chosen = mutableListOf<Int>()
+    private var accepts = 0
 
     private fun show(shown: RequestDayUiState = state) {
         state = shown
@@ -48,7 +49,12 @@ class RequestDayScreenTest {
             RamonageTheme {
                 RequestDayContent(
                     state,
-                    RequestDayActions(onBack = { backs++ }, onRefresh = { refreshes++ }, onChoose = { chosen += it }),
+                    RequestDayActions(
+                        onBack = { backs++ },
+                        onRefresh = { refreshes++ },
+                        onChoose = { chosen += it },
+                        onAccept = { accepts++ },
+                    ),
                     messages = remember { SnackbarHostState() },
                 )
             }
@@ -61,7 +67,8 @@ class RequestDayScreenTest {
 
         compose.onNodeWithText("Jeudi 17 décembre · Nettoyage de toit").assertIsDisplayed()
         compose.onNodeWithContentDescription("Appeler Camille Durand").assertIsDisplayed()
-        compose.onNodeWithText("10:00 – 12:00 · 1er choix", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("10:00 – 12:00 · 1er choix", useUnmergedTree = true).performScrollTo()
+            .assertIsDisplayed()
         compose.onNodeWithText(" · 18 km ↓", useUnmergedTree = true).assertExists()
         compose.onNodeWithText(" · 5,2 km ↓", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("appointment-Girard-13:30").performScrollTo().assertIsDisplayed()
@@ -81,6 +88,19 @@ class RequestDayScreenTest {
         state = state.copy(request = sampleAppointmentRequests[1])
         compose.onNodeWithText("Déjà pris").assertIsNotEnabled()
         compose.onNodeWithText("Mer. 16 déc.").assertIsSelected()
+    }
+
+    @Test
+    fun `accepts the slot chosen, and tells why it could not be`() {
+        show()
+
+        compose.onNodeWithContentDescription("Valider le créneau choisi pour Camille Durand").performClick()
+        assertEquals(1, accepts)
+
+        val taken = AnswerOutcome("a1", "Camille Durand", AnswerResult.SlotTaken)
+        state = state.copy(requests = requests.copy(outcome = taken))
+        compose.onNodeWithText("Le créneau choisi pour Camille Durand n'est plus libre", substring = true)
+            .assertIsDisplayed()
     }
 
     @Test
@@ -104,6 +124,7 @@ class RequestDayScreenTest {
         show(state.copy(request = null))
         compose.onNodeWithText("Demande de rendez-vous").assertIsDisplayed()
         compose.onNodeWithText("Cette demande n'attend plus de réponse.").assertIsDisplayed()
+        compose.onNodeWithText("Valider").assertDoesNotExist()
 
         state = state.copy(requests = AppointmentRequestsUiState(error = ApiError.Http(500)))
 

@@ -4,6 +4,7 @@ import com.gbetton.ramonage.api.AppointmentRequestsApi
 import com.gbetton.ramonage.core.network.ApiClient
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.network.ApiResult
+import com.gbetton.ramonage.feature.appointments.AppointmentStart
 import com.gbetton.ramonage.feature.appointments.DAY_MINUTES
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -14,6 +15,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
+import java.time.LocalDate
 
 /** The repository with the real HTTP client, against a fake back end. */
 class AppointmentRequestsRepositoryTest {
@@ -59,6 +61,27 @@ class AppointmentRequestsRepositoryTest {
         assertEquals(ApiResult.Failure(ApiError.Http(401)), repository.waiting())
     }
 
+    @Test
+    fun `accepts a slot from its start in France, and gives the appointment made`() = runTest {
+        server.enqueue(json(APPOINTMENT, 201))
+
+        val made = repository().accept("a1", sampleAppointmentRequests[0].slots[0])
+
+        val sent = server.takeRequest()
+        assertEquals("POST /api/appointment-requests/a1/acceptance", "${sent.method} ${sent.target}")
+        assertEquals("""{"startsAt":"2026-12-17T10:00:00+01:00"}""", sent.body?.utf8())
+        assertEquals(ApiResult.Success(AppointmentStart("p1", LocalDate.of(2026, 12, 17), 10 * 60)), made)
+    }
+
+    @Test
+    fun `tells why a slot was not accepted`() = runTest {
+        server.enqueue(json("""{"code":"slot_taken"}""", 409))
+
+        val made = repository().accept("a1", sampleAppointmentRequests[0].slots[0])
+
+        assertEquals(ApiResult.Failure(ApiError.Http(409, "slot_taken")), made)
+    }
+
     private fun json(body: String, code: Int = 200) = MockResponse
         .Builder()
         .code(code)
@@ -67,6 +90,9 @@ class AppointmentRequestsRepositoryTest {
         .build()
 
     private companion object {
+        const val APPOINTMENT =
+            """{"id":"p1","customer":{"id":"c1","lastName":"Durand","phone":"","address":"Annecy"},
+               "startsAt":"2026-12-17T09:00:00Z","durationMinutes":120,"services":["roof-cleaning"]}"""
         const val CAMILLE =
             """{"id":"a1","customer":{"id":"c1","firstName":"Camille","lastName":"Durand","phone":"06 39 98 00 01",
                "address":"12 Rue des Lilas 74000 Annecy"},"services":["roof-cleaning"],"slots":[

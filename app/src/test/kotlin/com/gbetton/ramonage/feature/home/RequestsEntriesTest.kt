@@ -2,9 +2,14 @@ package com.gbetton.ramonage.feature.home
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
@@ -12,7 +17,9 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.network.ApiResult
+import com.gbetton.ramonage.feature.appointments.AppointmentStart
 import com.gbetton.ramonage.feature.appointments.AppointmentsRepository
 import com.gbetton.ramonage.feature.appointments.AppointmentsViewModel
 import com.gbetton.ramonage.feature.appointments.Road
@@ -30,6 +37,8 @@ import com.gbetton.ramonage.testing.MainLooperFlush
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -108,6 +117,54 @@ class RequestsEntriesTest {
             compose.onAllNodesWithText("Vendredi 18 décembre", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
         coVerify { agendaRepository.day(LocalDate.of(2026, 12, 18)) }
+    }
+
+    @Test
+    fun `goes back from the day once the slot is accepted, and the list tells it until it is left`() {
+        val requests =
+            RequestsViewModels(
+                AppointmentRequestsViewModel(appointmentsRepository),
+                RequestRoadsViewModel(agendaRepository),
+                CallbackRequestsViewModel(repository),
+            )
+        val made = AppointmentStart("p1", LocalDate.of(2026, 12, 17), 10 * 60)
+        val shown = mutableListOf<AppointmentStart>()
+        var screen by mutableStateOf("day")
+        receive(callbacks = 0, appointments = 1)
+        coEvery { appointmentsRepository.accept("a1", any()) } returns
+            ApiResult.Failure(ApiError.Http(409, "slot_taken")) andThen ApiResult.Success(made)
+        moveTo(Lifecycle.State.RESUMED)
+        compose.setContent {
+            val messages = remember { SnackbarHostState() }
+            val navigation = RequestsNavigation(onShowDay = {}, onShowAppointment = { shown += it })
+            CompositionLocalProvider(LocalLifecycleOwner provides app) {
+                when (screen) {
+                    "day" -> RequestDayEntry("a1", requests, agenda, onBack = { screen = "list" }, messages)
+                    "list" -> AppointmentRequestsEntry(requests.appointments, agenda, navigation, messages)
+                }
+            }
+        }
+        val accept = "Valider le créneau choisi pour Camille Durand"
+        compose.waitUntil("the request") {
+            compose.onAllNodesWithContentDescription(accept).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        compose.onNodeWithContentDescription(accept).performClick()
+        waitForText("n'est plus libre")
+        coVerify(atLeast = 2) { agendaRepository.day(LocalDate.of(2026, 12, 17)) }
+
+        compose.onNodeWithContentDescription(accept).performClick()
+        waitForText("Le rendez-vous de Camille Durand est créé")
+        assertEquals("list", screen)
+        compose.onNodeWithText("Voir le rendez-vous").performClick()
+        assertEquals(listOf(made), shown)
+
+        compose.runOnIdle { screen = "elsewhere" }
+        compose.runOnIdle { assertNull(requests.appointments.uiState.value.outcome) }
+    }
+
+    private fun waitForText(text: String) = compose.waitUntil(text) {
+        compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
     }
 
     @Test

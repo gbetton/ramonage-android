@@ -200,7 +200,7 @@ class UserGuideScreenshots {
             appointments =
             AppointmentRequestsTab(
                 sampleAppointmentRequests.size,
-                content = { onShowDay, messages -> SampleAppointmentRequests(onShowDay, messages) },
+                content = { navigation, messages -> SampleAppointmentRequests(navigation.onShowDay, messages) },
                 day = { _, onBack, messages -> SampleRequestDay(onBack, messages) },
             ),
             callbacks = RequestsTab(sampleCallbackRequests.size) { SampleCallbackRequests(it) },
@@ -214,7 +214,7 @@ class UserGuideScreenshots {
             sampleRequestDay,
             sampleRequestRoads,
         ),
-        RequestDayActions(onBack, onRefresh = {}, onChoose = {}),
+        RequestDayActions(onBack, onRefresh = {}, onChoose = {}, onAccept = {}),
         messages = messages,
     )
 
@@ -222,7 +222,13 @@ class UserGuideScreenshots {
     private fun SampleAppointmentRequests(onShowDay: (String) -> Unit, messages: SnackbarHostState) =
         AppointmentRequestsContent(
             AppointmentRequestsUiState(sampleAppointmentRequests),
-            AppointmentRequestsActions(onRefresh = {}, onChoose = { _, _ -> }, onShowDay),
+            AppointmentRequestsActions(
+                onRefresh = {},
+                onChoose = { _, _ -> },
+                onShowDay,
+                onAccept = {},
+                onShowAppointment = {},
+            ),
             messages = messages,
         )
 

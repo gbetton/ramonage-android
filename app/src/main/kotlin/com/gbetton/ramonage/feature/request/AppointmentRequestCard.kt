@@ -46,9 +46,8 @@ import com.gbetton.ramonage.feature.customers.fullName
 @Composable
 internal fun AppointmentRequestCard(
     request: AppointmentRequest,
-    chosen: Int?,
-    onChoose: (Int) -> Unit,
-    onShowDay: () -> Unit,
+    requests: AppointmentRequestsUiState,
+    actions: AppointmentRequestsActions,
     messages: SnackbarHostState,
 ) = Surface(
     modifier = Modifier.fillMaxWidth(),
@@ -64,8 +63,9 @@ internal fun AppointmentRequestCard(
             CallButton(name, customer.phone, messages)
         }
         request.message?.let { Message(it) }
-        SlotChoice(request.slots, chosen, onChoose)
-        ShowDayButton(name, onShowDay)
+        SlotChoice(request.slots, requests.chosenSlot(request)) { actions.onChoose(request.id, it) }
+        ShowDayButton(name) { actions.onShowDay(request.id) }
+        AnswerButtons(request, requests, onAccept = { actions.onAccept(request.id) })
         Text(
             text = stringResource(R.string.callback_request_sent, sentText(request.sentAt)),
             style = MaterialTheme.typography.bodySmall,
