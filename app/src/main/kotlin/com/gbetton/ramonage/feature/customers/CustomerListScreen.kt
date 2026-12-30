@@ -1,7 +1,6 @@
 package com.gbetton.ramonage.feature.customers
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,10 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -111,7 +111,6 @@ private fun LoadedCustomers(
     val refresh = customers.loadState.refresh
     val empty = customers.itemCount == 0
     RefreshableList(
-        firstLoad = false,
         refreshing = refresh is LoadState.Loading,
         onRefresh = onRefresh,
         modifier = modifier,
@@ -185,29 +184,26 @@ private fun SearchField(search: String, onSearchChange: (String) -> Unit, modifi
 }
 
 /**
- * A list that a pull loads again; a spinner in its place during the first load.
+ * A list that a pull loads again.
  *
- * @param firstLoad whether nothing is loaded yet, nor failed to be.
  * @param refreshing whether a load runs while the list stays shown.
+ * @param list where the list is scrolled to.
  * @param content the items, in a [LazyColumn] even when there is only a message, so that the pull works.
  */
 // PullToRefreshBox is still experimental in Material 3; it is the documented pull-to-refresh of Compose.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun RefreshableList(
-    firstLoad: Boolean,
     refreshing: Boolean,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    list: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
 ) {
-    if (firstLoad) {
-        Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-        return
-    }
     PullToRefreshBox(isRefreshing = refreshing, onRefresh = onRefresh, modifier = modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
+            state = list,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             content = content,

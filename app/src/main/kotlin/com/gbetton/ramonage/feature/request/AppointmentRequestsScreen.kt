@@ -40,7 +40,6 @@ fun AppointmentRequestsContent(
             FirstLoad(stringResource(R.string.appointment_requests_loading), Modifier.weight(1f))
         } else {
             RefreshableList(
-                firstLoad = false,
                 refreshing = state.loading,
                 onRefresh = actions.onRefresh,
                 modifier = Modifier.weight(1f),
