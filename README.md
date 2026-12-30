@@ -89,7 +89,8 @@ nothing opens.
 <img src="docs/images/appointments.png" alt="Today's agenda with the route button, appointments, free half hours, the break and an absence" width="270">
 
 Tapping an appointment elsewhere than on its icons opens **Modifier le rendez-vous**, on the whole screen, as the
-web app's form: the customer, which does not change, then **Proche jusqu'à**, from 10 to 60 km (or minutes, when the
+web app's form: the customer, which does not change, **Prestations \***, what the appointment is for (**Ramonage**,
+**Nettoyage de toit** or both, at least one), then **Proche jusqu'à**, from 10 to 60 km (or minutes, when the
 planning settings of the web app show driving times). **Prochains créneaux** suggests, as the web does, the earliest
 free half hour from now on, in orange, and the earliest near another appointment within that limit, in green, over
 the next 3 months, out of the absences and of the appointment's own slot: tapping one sets its day and its start, and
@@ -108,16 +109,17 @@ and confirms what was done. Closing the form after a change asks for a confirmat
 
 | Calendar and day | Times and notes |
 | --- | --- |
-| <img src="docs/images/appointment-edit.png" alt="Form of an appointment with the nearness, the next slots, the calendar of the month and the day's slots" width="270"> | <img src="docs/images/appointment-edit-times.png" alt="Day's slots with a far slot and an absence, the start, the end and the notes" width="270"> |
+| <img src="docs/images/appointment-edit.png" alt="Form of an appointment with its services, the nearness, the next slots, the calendar of the month and the day's slots" width="270"> | <img src="docs/images/appointment-edit-times.png" alt="Day's slots with a far slot and an absence, the start, the end and the notes" width="270"> |
 
 **Nouveau rendez-vous** is the same form, without **Supprimer**. From the agenda, **Client \*** searches the customer
 once the typing pauses, by name, phone, e-mail or address, and suggests the first 10 found just below; ✕ clears the customer chosen
-to search another one. From a customer's details, the customer is already chosen. The near and far slots show once
+to search another one. From a customer's details, the customer is already chosen. **Ramonage** is chosen at first, as on
+the web. The near and far slots show once
 the customer is chosen. The start and the end are empty until chosen, unless a free half hour of the agenda
 was tapped. **Créer le rendez-vous** tells what is missing, adds the appointment, then the agenda shows it and
 confirms it.
 
-<img src="docs/images/appointment-new.png" alt="Form of a new appointment with the customers found for ann" width="270">
+<img src="docs/images/appointment-new.png" alt="Form of a new appointment with the customers found for ann and its services" width="270">
 
 ### Appointment requests
 

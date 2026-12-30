@@ -235,9 +235,9 @@ class AppointmentFormViewModel(
     }
 
     /**
-     * The customer, the day, the end or the notes chosen, the notes kept to [MAX_NOTES_LENGTH] characters. Another day
-     * loads its month, which the calendar shows, as for a suggested slot, and the roads between its appointments;
-     * another customer asks the roads from it.
+     * The customer, the services, the day, the end or the notes chosen, the notes kept to [MAX_NOTES_LENGTH]
+     * characters. Another day loads its month, which the calendar shows, as for a suggested slot, and the roads between
+     * its appointments; another customer asks the roads from it.
      */
     fun change(values: AppointmentFormValues) {
         val before = state.value.values

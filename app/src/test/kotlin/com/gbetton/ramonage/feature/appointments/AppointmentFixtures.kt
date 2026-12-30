@@ -1,5 +1,7 @@
 package com.gbetton.ramonage.feature.appointments
 
+import com.gbetton.ramonage.api.model.ServiceKind
+
 /** 08:00 – 12:00, then 13:30 – 17:30. */
 val workingHours = WorkingHours(morning = Period(8 * 60, 12 * 60), afternoon = Period(13 * 60 + 30, 17 * 60 + 30))
 
@@ -22,6 +24,7 @@ fun appointment(
         phone = "06 12 34 56 78",
         address = "12 Rue des Lilas 74000 $town",
     ),
+    services = listOf(ServiceKind.CHIMNEY_SWEEPING),
 )
 
 /** The roads of [sampleDay]: from Annecy to Sevrier, then on to Talloires, the last appointment. */

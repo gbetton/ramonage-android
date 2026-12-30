@@ -1,5 +1,6 @@
 package com.gbetton.ramonage.feature.appointments
 
+import com.gbetton.ramonage.api.model.ServiceKind
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -10,6 +11,7 @@ import java.util.Locale
  *
  * @param start and [end] in minutes of the day, in France; [end] is at most midnight, for an appointment that ends
  *   the next day.
+ * @param services what it is for, at least one service, in the order of [ServiceKind].
  * @param notes null when there are none.
  */
 data class Appointment(
@@ -17,6 +19,7 @@ data class Appointment(
     val start: Int,
     val end: Int,
     val customer: AppointmentCustomer,
+    val services: List<ServiceKind>,
     val notes: String? = null,
 )
 

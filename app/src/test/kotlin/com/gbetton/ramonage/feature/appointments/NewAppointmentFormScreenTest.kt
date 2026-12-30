@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -13,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.gbetton.ramonage.api.model.ServiceKind
 import com.gbetton.ramonage.core.network.ApiResult
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.feature.customers.customer
@@ -111,6 +114,7 @@ class NewAppointmentFormScreenTest {
             repository.create(
                 AppointmentFormValues(
                     elise.toAppointmentCustomer(),
+                    listOf(ServiceKind.CHIMNEY_SWEEPING),
                     monday,
                     minutesOf("14:00"),
                     minutesOf("15:00"),
@@ -119,6 +123,25 @@ class NewAppointmentFormScreenTest {
             )
         }
         assertEquals(listOf(AppointmentFormResult(deleted = false, monday, monday, created = true)), results)
+    }
+
+    @Test
+    fun `is for a chimney sweeping at first, and asks for at least one service`() {
+        show(camille.toAppointmentCustomer())
+        compose.onNodeWithTag("slot-14:00").performScrollTo().performClick()
+
+        compose.onNodeWithText("Nettoyage de toit").performScrollTo().assertIsNotSelected()
+        compose.onNodeWithText("Ramonage").assertIsSelected().performClick()
+        compose.onNodeWithText("Choisissez au moins une prestation.").assertIsDisplayed()
+        compose.onNodeWithText("Créer le rendez-vous").performClick()
+        compose.waitForIdle()
+        coVerify(exactly = 0) { repository.create(any()) }
+
+        compose.onNodeWithText("Nettoyage de toit").performClick()
+        compose.onNodeWithText("Choisissez au moins une prestation.").assertDoesNotExist()
+        compose.onNodeWithText("Créer le rendez-vous").performClick()
+        compose.waitForIdle()
+        coVerify { repository.create(match { it.services == listOf(ServiceKind.ROOF_CLEANING) }) }
     }
 
     @Test

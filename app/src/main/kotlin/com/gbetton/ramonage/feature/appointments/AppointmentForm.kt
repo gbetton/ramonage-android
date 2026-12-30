@@ -1,14 +1,17 @@
 package com.gbetton.ramonage.feature.appointments
 
+import com.gbetton.ramonage.api.model.ServiceKind
 import java.time.LocalDate
 
 /**
- * The fields of the form of an appointment, as chosen: its customer, its day, its start and its end in minutes of the
- * day, in France, and its notes as typed. [customer] and [start] are null until chosen; [end] is null until chosen, or
- * when no end can follow the start.
+ * The fields of the form of an appointment, as chosen: its customer, what it is for, its day, its start and its end in
+ * minutes of the day, in France, and its notes as typed. [customer] and [start] are null until chosen; [services], in
+ * the order of [ServiceKind], is empty while none is chosen; [end] is null until chosen, or when no end can follow the
+ * start.
  */
 data class AppointmentFormValues(
     val customer: AppointmentCustomer?,
+    val services: List<ServiceKind>,
     val date: LocalDate,
     val start: Int?,
     val end: Int?,
@@ -23,9 +26,14 @@ data class AppointmentFormValues(
 enum class EndError { MISSING, NOT_AFTER_START }
 
 /** What is wrong with the form, as in ramonage-web: each field missing, and the end. */
-data class FormErrors(val customerMissing: Boolean, val startMissing: Boolean, val end: EndError?) {
+data class FormErrors(
+    val customerMissing: Boolean,
+    val servicesMissing: Boolean,
+    val startMissing: Boolean,
+    val end: EndError?,
+) {
     val none: Boolean
-        get() = !customerMissing && !startMissing && end == null
+        get() = !customerMissing && !servicesMissing && !startMissing && end == null
 }
 
 /** The longest notes of an appointment, as the back end takes them. */
@@ -40,6 +48,7 @@ internal const val USUAL_MINUTES = 60
 /** The form of the appointment [appointment] of the day [date]. */
 fun formValues(appointment: Appointment, date: LocalDate) = AppointmentFormValues(
     customer = appointment.customer,
+    services = appointment.services,
     date = date,
     start = appointment.start,
     end = appointment.end,
@@ -47,11 +56,18 @@ fun formValues(appointment: Appointment, date: LocalDate) = AppointmentFormValue
 )
 
 /**
- * The form of a new appointment on the day [date], for [customer] if already known, over the free half hour [slot] if
- * it was tapped in the agenda, as on the web.
+ * The form of a new appointment on the day [date], for a chimney sweeping until another service is chosen, for
+ * [customer] if already known, over the free half hour [slot] if it was tapped in the agenda, as on the web.
  */
 fun newFormValues(date: LocalDate, customer: AppointmentCustomer?, slot: DaySegment.Free? = null) =
-    AppointmentFormValues(customer = customer, date = date, start = slot?.start, end = slot?.end, notes = "")
+    AppointmentFormValues(
+        customer = customer,
+        services = listOf(ServiceKind.CHIMNEY_SWEEPING),
+        date = date,
+        start = slot?.start,
+        end = slot?.end,
+        notes = "",
+    )
 
 /**
  * The times a start can be: every half hour of the morning and of the afternoon but their ends, and [current] if any,
@@ -100,5 +116,9 @@ fun AppointmentFormValues.endError(): EndError? = when {
 }
 
 /** What is wrong with the form; [FormErrors.none] when it can be saved. */
-fun AppointmentFormValues.errors() =
-    FormErrors(customerMissing = customer == null, startMissing = start == null, end = endError())
+fun AppointmentFormValues.errors() = FormErrors(
+    customerMissing = customer == null,
+    servicesMissing = services.isEmpty(),
+    startMissing = start == null,
+    end = endError(),
+)
