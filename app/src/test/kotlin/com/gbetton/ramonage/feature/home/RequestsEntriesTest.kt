@@ -3,6 +3,7 @@ package com.gbetton.ramonage.feature.home
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -10,6 +11,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
@@ -161,6 +163,32 @@ class RequestsEntriesTest {
 
         compose.runOnIdle { screen = "elsewhere" }
         compose.runOnIdle { assertNull(requests.appointments.uiState.value.outcome) }
+    }
+
+    @Test
+    fun `goes back from the day once the request is refused, even if it is the last one`() {
+        val requests =
+            RequestsViewModels(
+                AppointmentRequestsViewModel(appointmentsRepository),
+                RequestRoadsViewModel(agendaRepository),
+                CallbackRequestsViewModel(repository),
+            )
+        var backs by mutableIntStateOf(0)
+        receive(callbacks = 0, appointments = 1)
+        coEvery { appointmentsRepository.refuse("a1") } returns ApiResult.Success(Unit)
+        moveTo(Lifecycle.State.RESUMED)
+        compose.setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides app) {
+                RequestDayEntry("a1", requests, agenda, onBack = { backs++ }, remember { SnackbarHostState() })
+            }
+        }
+        waitForText("Refuser")
+
+        compose.onNodeWithText("Refuser").performClick()
+        receive(callbacks = 0, appointments = 0)
+        compose.onNodeWithTag("refuse-confirm").performClick()
+
+        compose.waitUntil("the way back") { backs == 1 }
     }
 
     private fun waitForText(text: String) = compose.waitUntil(text) {

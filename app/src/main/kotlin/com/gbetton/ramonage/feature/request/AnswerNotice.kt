@@ -75,6 +75,8 @@ private fun AnswerOutcome.text(): String = when (result) {
             hourText(result.appointment.start),
         )
 
+    AnswerResult.Refused -> stringResource(R.string.appointment_request_refused, name)
+
     AnswerResult.SlotTaken -> stringResource(R.string.appointment_request_slot_taken, name)
 
     AnswerResult.NotWaiting -> stringResource(R.string.appointment_request_not_waiting, name)

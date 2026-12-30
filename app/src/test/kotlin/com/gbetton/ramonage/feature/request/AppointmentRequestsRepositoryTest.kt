@@ -82,6 +82,18 @@ class AppointmentRequestsRepositoryTest {
         assertEquals(ApiResult.Failure(ApiError.Http(409, "slot_taken")), made)
     }
 
+    @Test
+    fun `refuses a request, and tells why it could not be`() = runTest {
+        server.enqueue(MockResponse.Builder().code(204).build())
+        server.enqueue(json("""{"code":"not_waiting"}""", 409))
+        val repository = repository()
+
+        assertEquals(ApiResult.Success(Unit), repository.refuse("a1"))
+        val sent = server.takeRequest()
+        assertEquals("POST /api/appointment-requests/a1/refusal", "${sent.method} ${sent.target}")
+        assertEquals(ApiResult.Failure(ApiError.Http(409, "not_waiting")), repository.refuse("a1"))
+    }
+
     private fun json(body: String, code: Int = 200) = MockResponse
         .Builder()
         .code(code)

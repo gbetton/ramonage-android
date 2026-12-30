@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -44,6 +45,7 @@ class AppointmentRequestsScreenTest {
     private var refreshes = 0
     private val shownDays = mutableListOf<String>()
     private val accepted = mutableListOf<String>()
+    private val refused = mutableListOf<String>()
     private val shownAppointments = mutableListOf<AppointmentStart>()
     private var state by mutableStateOf(AppointmentRequestsUiState())
     private val actions =
@@ -52,6 +54,7 @@ class AppointmentRequestsScreenTest {
             onChoose = { id, slot -> state = state.copy(picked = state.picked + (id to slot)) },
             onShowDay = { shownDays += it },
             onAccept = { accepted += it },
+            onRefuse = { refused += it },
             onShowAppointment = { shownAppointments += it },
         )
 
@@ -134,6 +137,43 @@ class AppointmentRequestsScreenTest {
 
         state = AppointmentRequestsUiState(listOf(sampleAppointmentRequests[2]))
         compose.onNodeWithContentDescription("Valider le créneau choisi pour Bernard").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `refuses a request once confirmed, after a call if wanted`() {
+        show(sampleAppointmentRequests[0])
+        val refuse = compose.onNodeWithContentDescription("Refuser la demande de Camille Durand")
+
+        refuse.performScrollTo().performClick()
+        compose.onNodeWithText("Refuser la demande de DURAND Camille ?").assertIsDisplayed()
+        compose.onNodeWithText("Appeler le 06 39 98 00 01").performClick()
+        assertDials("0639980001")
+        compose.onNodeWithText("Annuler").performClick()
+        compose.onNodeWithText("Annuler").assertDoesNotExist()
+        assertEquals(emptyList<String>(), refused)
+
+        refuse.performClick()
+        compose.onNodeWithTag("refuse-confirm").performClick()
+        compose.onNodeWithText("Annuler").assertDoesNotExist()
+        assertEquals(listOf("a1"), refused)
+
+        state = state.copy(answering = "a1")
+        refuse.assertIsNotEnabled()
+    }
+
+    @Test
+    fun `refuses a request without a free slot nor a phone number`() {
+        show(sampleAppointmentRequests[2])
+
+        compose.onNodeWithContentDescription("Refuser la demande de Bernard").performScrollTo().performClick()
+        compose.onNodeWithText("La demande sera refusée, sans rendez-vous.").assertIsDisplayed()
+        compose.onNodeWithText("Appeler le", substring = true).assertDoesNotExist()
+        compose.onNodeWithTag("refuse-confirm").performClick()
+
+        assertEquals(listOf("a3"), refused)
+        state = AppointmentRequestsUiState(emptyList(), outcome = AnswerOutcome("a3", "Bernard", AnswerResult.Refused))
+        compose.onNodeWithText("La demande de Bernard est refusée.").assertIsDisplayed()
+        compose.onNodeWithText("Voir le rendez-vous").assertDoesNotExist()
     }
 
     @Test

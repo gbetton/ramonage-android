@@ -156,6 +156,7 @@ internal fun AppointmentRequestsEntry(
             onChoose = requests::pick,
             onShowDay = navigation.onShowDay,
             onAccept = requests::accept,
+            onRefuse = requests::refuse,
             onShowAppointment = {
                 // The day may have been loaded before the appointment was made.
                 agenda.load(it.date)
@@ -221,6 +222,7 @@ internal fun RequestDayEntry(
             },
             onChoose = { requests.appointments.pick(id, it) },
             onAccept = { requests.appointments.accept(id) },
+            onRefuse = { requests.appointments.refuse(id) },
         ),
         messages = messages,
     )

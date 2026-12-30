@@ -66,13 +66,15 @@ fun AppointmentRequestsContent(
 
 /**
  * What the list of requests asks of the app: load it again, choose a slot of the request of an id, by its place from
- * 0, show the day of the slot chosen in the request of an id, accept that slot, show the appointment made.
+ * 0, show the day of the slot chosen in the request of an id, accept that slot, refuse the request, show the
+ * appointment made.
  */
 class AppointmentRequestsActions(
     val onRefresh: () -> Unit,
     val onChoose: (id: String, slot: Int) -> Unit,
     val onShowDay: (id: String) -> Unit,
     val onAccept: (id: String) -> Unit,
+    val onRefuse: (id: String) -> Unit,
     val onShowAppointment: (AppointmentStart) -> Unit,
 )
 
