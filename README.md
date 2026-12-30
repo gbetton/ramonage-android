@@ -132,12 +132,18 @@ chosen any more.
 the appointments of the day, with the road from the one before and to the one after. The other slots of the request are
 at the top: tapping one shows its day.
 
+**Valider**, on the card and at the bottom of the day, accepts the slot chosen, without a confirmation: the appointment
+is created with the customer, the services and the message as notes, and the request leaves the list. A green box above
+the requests says so, and its **Voir le rendez-vous** opens the appointment. **Refuser** closes the request without an
+appointment, even when none of its slots is free any more; the confirmation offers to call the customer first, to find
+another slot. Either way, the back end sends an email to the customer, as from the web.
+
 The number after the title is the one of the requests that wait, and so is the orange badge on the tab, which shows
 whichever tab is open. Both are up to date each time the app is opened or comes back to the screen, and each time the
 list is shown; pull it down to load it again.
 
-<img src="docs/images/appointment-requests.png" alt="List of appointment requests with their customers, a message, and the slots asked for, one of them already taken" width="270">
-<img src="docs/images/appointment-request-day.png" alt="Day of an appointment request: the slot asked for, filled in orange, between two appointments, with the roads" width="270">
+<img src="docs/images/appointment-requests.png" alt="List of appointment requests with their customers, a message, and the slots asked for, one of them already taken, with the buttons to answer" width="270">
+<img src="docs/images/appointment-request-day.png" alt="Day of an appointment request: the slot asked for, filled in orange, between two appointments, with the roads, and the buttons to answer" width="270">
 
 ### Callback requests
 
@@ -301,7 +307,10 @@ Details:
   tab. They are loaded when the callback requests are, and their badge hides after a load that failed too. The slot
   chosen in a request stays on the phone. Its day is the one of the agenda (`AppointmentsViewModel`), with the slot added
   among the appointments; `GET /api/customers/{id}/distances` gives the road from the customer visited before and to the
-  one visited after (`RequestRoadsViewModel.kt`).
+  one visited after (`RequestRoadsViewModel.kt`). `POST /api/appointment-requests/{id}/acceptance` accepts a slot, from its
+  start, and `POST /api/appointment-requests/{id}/refusal` refuses the request; the back end changes nothing when the slot
+  was taken or the request answered meanwhile (409, with a code that says which). After an answer the requests are loaded
+  again, except when the back end could not be reached.
 - **Search:** the search field of the list is sent to the back end 300 ms after the last letter typed, at once when
   cleared, as on the web; the back end looks into the first name, last name, phone, e-mail and address, ignoring case,
   accents and spaces.
