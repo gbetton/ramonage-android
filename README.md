@@ -175,10 +175,13 @@ The **Réglages** tab shows the account signed in and the version of the app. Wh
 it is written below, and **Mettre à jour** downloads it, then Android asks to confirm its installation; the first
 time, Android also asks to allow the app to install others. **Se déconnecter** ends the session.
 
+**Demandes de rendez-vous** and **Demandes de rappel** say whether the [notifications](#notifications) of each kind are
+on, and open the settings of Android that turn them on or off.
+
 **Thème sombre** switches between the dark theme, the one at first, and a light one. Each account keeps its own choice on
 the phone, even after signing out. The sign-in screen is always dark, and the screens of the car follow the car.
 
-<img src="docs/images/settings.png" alt="Réglages tab with the account, the version and the dark theme switch" width="270">
+<img src="docs/images/settings.png" alt="Réglages tab with the account, the version, the notifications and the dark theme switch" width="270">
 <img src="docs/images/appointments-light.png" alt="Rendez-vous tab in the light theme" width="270">
 
 ### In the car, with Android Auto

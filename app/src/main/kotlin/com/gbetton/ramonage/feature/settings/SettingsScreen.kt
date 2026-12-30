@@ -42,12 +42,14 @@ import com.gbetton.ramonage.R
 import com.gbetton.ramonage.core.ui.AlertCard
 import com.gbetton.ramonage.core.ui.theme.AppTheme
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
+import com.gbetton.ramonage.feature.phone.RequestKind
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
 import com.gbetton.ramonage.feature.update.UpdateProblem
 import com.gbetton.ramonage.feature.update.UpdateUiState
 
 /**
- * The settings, as Android settings rows: the account and the app version, the theme, then the sign-out apart.
+ * The settings, as Android settings rows: the account and the app version, the notifications, the theme, then the
+ * sign-out apart.
  *
  * @param update the version of the app, and the newer one that [onUpdate] installs if any.
  */
@@ -55,7 +57,7 @@ import com.gbetton.ramonage.feature.update.UpdateUiState
 fun SettingsContent(
     admin: SignedInAdmin,
     update: UpdateUiState,
-    theme: ThemeChoice,
+    choices: SettingsChoices,
     onUpdate: () -> Unit,
     onSignOut: () -> Unit,
 ) {
@@ -90,8 +92,10 @@ fun SettingsContent(
                 ),
             )
         }
+        GroupTitle(R.string.settings_notifications)
+        NotificationSettings(choices.notifications)
         GroupTitle(R.string.settings_appearance)
-        Group { DarkThemeSetting(theme) }
+        Group { DarkThemeSetting(choices.theme) }
         SignOut(onSignOut)
     }
 }
@@ -196,7 +200,7 @@ private fun VersionSetting(update: UpdateUiState, onUpdate: () -> Unit) {
 }
 
 @Composable
-private fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
@@ -208,7 +212,7 @@ private fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScop
 }
 
 @Composable
-private fun Setting(
+internal fun Setting(
     @DrawableRes icon: Int,
     title: String,
     value: String?,
@@ -245,7 +249,11 @@ private fun SettingsPreview() {
             SettingsContent(
                 admin = SignedInAdmin("admin@example.com", "Alex Bernard"),
                 update = UpdateUiState("0.1.0"),
-                theme = ThemeChoice(AppTheme.DARK) {},
+                choices =
+                SettingsChoices(
+                    ThemeChoice(AppTheme.DARK) {},
+                    NotificationsChoice(setOf(RequestKind.APPOINTMENT)) {},
+                ),
                 onUpdate = {},
                 onSignOut = {},
             )

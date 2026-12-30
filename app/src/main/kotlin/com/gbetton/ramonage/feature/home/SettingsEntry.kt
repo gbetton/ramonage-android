@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gbetton.ramonage.feature.settings.SettingsChoices
 import com.gbetton.ramonage.feature.settings.SettingsContent
 import com.gbetton.ramonage.feature.settings.ThemeChoice
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
@@ -22,7 +23,7 @@ internal fun SettingsEntry(admin: SignedInAdmin, theme: ThemeChoice, onSignOut: 
     SettingsContent(
         admin = admin,
         update = update,
-        theme = theme,
+        choices = SettingsChoices(theme, rememberNotificationsChoice()),
         onUpdate = updates::update,
         onSignOut = onSignOut,
     )

@@ -71,6 +71,7 @@ import com.gbetton.ramonage.feature.home.HomeContent
 import com.gbetton.ramonage.feature.home.HomeScreens
 import com.gbetton.ramonage.feature.home.RequestsTab
 import com.gbetton.ramonage.feature.home.RequestsTabs
+import com.gbetton.ramonage.feature.phone.RequestKind
 import com.gbetton.ramonage.feature.request.AppointmentRequestsActions
 import com.gbetton.ramonage.feature.request.AppointmentRequestsContent
 import com.gbetton.ramonage.feature.request.AppointmentRequestsUiState
@@ -82,6 +83,8 @@ import com.gbetton.ramonage.feature.request.sampleRequestDay
 import com.gbetton.ramonage.feature.request.sampleRequestRoads
 import com.gbetton.ramonage.feature.route.DayRouteButton
 import com.gbetton.ramonage.feature.route.DayRouteUiState
+import com.gbetton.ramonage.feature.settings.NotificationsChoice
+import com.gbetton.ramonage.feature.settings.SettingsChoices
 import com.gbetton.ramonage.feature.settings.SettingsContent
 import com.gbetton.ramonage.feature.settings.ThemeChoice
 import com.gbetton.ramonage.feature.signin.Instance
@@ -149,15 +152,7 @@ class UserGuideScreenshots {
                 HomeContent(
                     customer = CustomerUiState(id = opened, customer = sampleCustomers.find { it.id == opened }),
                     callbacks = customerCallbacks(onOpen = { opened = it }),
-                    settings = {
-                        SettingsContent(
-                            admin = SignedInAdmin("alex.bernard@example.com", "Alex Bernard"),
-                            update = updateState("0.1.0", available = "0.2.0"),
-                            theme = ThemeChoice(theme) {},
-                            onUpdate = {},
-                            onSignOut = {},
-                        )
-                    },
+                    settings = { SampleSettings(theme) },
                     requests = sampleRequests,
                     screens =
                     HomeScreens(
@@ -194,6 +189,19 @@ class UserGuideScreenshots {
             }
         }
     }
+
+    @Composable
+    private fun SampleSettings(theme: AppTheme) = SettingsContent(
+        admin = SignedInAdmin("alex.bernard@example.com", "Alex Bernard"),
+        update = updateState("0.1.0", available = "0.2.0"),
+        choices =
+        SettingsChoices(
+            ThemeChoice(theme) {},
+            NotificationsChoice(RequestKind.entries.toSet()) {},
+        ),
+        onUpdate = {},
+        onSignOut = {},
+    )
 
     private val sampleRequests =
         RequestsTabs(
