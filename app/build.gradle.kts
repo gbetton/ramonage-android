@@ -1,3 +1,4 @@
+import com.android.build.api.variant.ResValue
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.io.ByteArrayOutputStream
 import java.net.URI
@@ -68,6 +69,23 @@ val releaseBackendUrl = backendUrl("release")
 // The OAuth client of the release build's instance, with no default either: never the local back end's.
 val releaseGoogleClientId = setting("ramonage.googleClientId.release")?.trim().orEmpty()
 
+// The app that Firebase knows for each build type, in the project of its instance, by the names of the resources that
+// Firebase reads at start (README.md, "Firebase"). Without all of them the app builds, and is never notified.
+val firebaseResources =
+    mapOf("debug" to "local", "staging" to "staging", "release" to "release").mapValues { (_, instance) ->
+        fun firebase(name: String) = setting("ramonage.firebase.$name.$instance")?.trim().orEmpty()
+        val appId = firebase("appId")
+        val resources =
+            mapOf(
+                "project_id" to firebase("projectId"),
+                "google_app_id" to appId,
+                "google_api_key" to firebase("apiKey"),
+                // The number of the project, in the middle of "1:<number>:android:<app>".
+                "gcm_defaultSenderId" to appId.split(":").getOrElse(1) { "" },
+            )
+        if (resources.values.any { it.isEmpty() }) emptyMap() else resources
+    }
+
 android {
     namespace = "com.gbetton.ramonage"
     // Android 17 with its minor release 2 (API 37.2), required by the latest AndroidX libraries.
@@ -130,6 +148,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        resValues = true
     }
 
     compileOptions {
@@ -165,6 +184,11 @@ android {
 }
 
 androidComponents {
+    onVariants { variant ->
+        firebaseResources[variant.buildType].orEmpty().forEach { (name, value) ->
+            variant.resValues.put(variant.makeResValueKey("string", name), ResValue(value))
+        }
+    }
     onVariants(selector().withBuildType("staging")) { variant ->
         variant.outputs.forEach { output ->
             val release = output.versionName.get()
@@ -321,13 +345,14 @@ kover {
                 classes("com.gbetton.ramonage.BuildConfig", "*ComposableSingletons*")
                 annotatedBy("androidx.compose.ui.tooling.preview.Preview")
                 // They call system services that do not exist on the JVM (Credential Manager, AuthorizationClient,
-                // Android Keystore, package installer):
+                // Android Keystore, package installer, Firebase Cloud Messaging):
                 // they are tried on a device, and the tests replace them through their interfaces.
                 classes(
                     "com.gbetton.ramonage.feature.signin.CredentialManagerGoogleAccounts",
                     "com.gbetton.ramonage.feature.signin.AuthorizationServerCodes*",
                     "com.gbetton.ramonage.core.session.KeystoreCookieCipher",
                     "com.gbetton.ramonage.feature.update.PackageAppInstaller*",
+                    "com.gbetton.ramonage.feature.phone.FirebasePhoneMessaging",
                 )
             }
         }
@@ -358,6 +383,7 @@ dependencies {
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.googleid)
     implementation(libs.play.services.auth)
+    implementation(libs.firebase.messaging)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.retrofit)

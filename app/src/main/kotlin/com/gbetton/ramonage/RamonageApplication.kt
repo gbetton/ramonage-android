@@ -4,6 +4,7 @@ import android.app.Application
 import com.gbetton.ramonage.core.session.EncryptedFile
 import com.gbetton.ramonage.core.session.KeystoreCookieCipher
 import com.gbetton.ramonage.core.session.SessionCookieJar
+import com.gbetton.ramonage.feature.phone.FirebasePhoneMessaging
 import com.gbetton.ramonage.feature.settings.ThemeRepository
 import com.gbetton.ramonage.feature.signin.AuthorizationServerCodes
 import com.gbetton.ramonage.feature.signin.LastAdmin
@@ -19,11 +20,13 @@ class RamonageApplication : Application() {
         val lastAdmin = LastAdmin(EncryptedFile(File(noBackupFilesDir, "last-admin"), cipher))
         val serverCodes = AuthorizationServerCodes(this, BuildConfig.GOOGLE_CLIENT_ID)
         val themes = ThemeRepository(EncryptedFile(File(noBackupFilesDir, "themes"), cipher))
+        val installation = EncryptedFile(File(noBackupFilesDir, "installation"), cipher)
         AppContainer(
             BuildConfig.BACKEND_URL,
-            KeptOnDevice(cookies, lastAdmin, themes),
+            KeptOnDevice(cookies, lastAdmin, themes, installation),
             serverCodes,
             PackageAppInstaller(this),
+            FirebasePhoneMessaging(this),
         )
     }
 }
