@@ -100,7 +100,8 @@ class DayRouteRepositoryTest {
     private companion object {
         fun stop(id: String, address: String, time: String, more: String = "") =
             """{$more"appointment":{"id":"$id","customer":{"id":"c$id","lastName":"Durand","phone":"06",""" +
-                """"address":"$address"},"startsAt":"2026-12-14T$time:00Z","durationMinutes":60}}"""
+                """"address":"$address"},"startsAt":"2026-12-14T$time:00Z","durationMinutes":60,""" +
+                """"services":["chimney-sweeping"]}}"""
 
         val ROUTE =
             """{"departure":{"address":"20 Rue de la Paix 74000 Annecy"},"stops":[""" +
