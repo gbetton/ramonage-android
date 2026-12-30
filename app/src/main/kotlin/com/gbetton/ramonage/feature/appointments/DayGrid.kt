@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -35,8 +36,10 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.gbetton.ramonage.R
+import com.gbetton.ramonage.core.ui.theme.Ember
 import com.gbetton.ramonage.core.ui.theme.EmberDeep
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import com.gbetton.ramonage.core.ui.theme.Stone50
@@ -46,15 +49,19 @@ import com.gbetton.ramonage.feature.customers.sortName
  * What the blocks of the day do. [travelToNext] gives the road from an appointment to the next one, if known. In the
  * agenda: [actions] beside each appointment, which opens its form through [onEdit] when tapped elsewhere, and [onAdd]
  * opens the form of a new appointment on the free half hour tapped. In the form of an appointment: [picking] the start
- * among the free half hours.
+ * among the free half hours. In the day of an appointment request: the slot [asked].
  */
 class DayGridActions(
     val actions: @Composable (Appointment) -> Unit = {},
     val onEdit: ((Appointment) -> Unit)? = null,
     val onAdd: ((DaySegment.Free) -> Unit)? = null,
     val picking: SlotPicking? = null,
+    val asked: AskedSlot? = null,
     val travelToNext: @Composable (Appointment) -> String? = { null },
 )
+
+/** The slot that a customer asks for, drawn as the appointment [id] but filled, with [label] after its times. */
+class AskedSlot(val id: String, val label: String?)
 
 /**
  * The start of an appointment picked among the free half hours of the day: [chosen], if any, and the starts [near]
@@ -78,7 +85,7 @@ fun DayGrid(segments: List<DaySegment>, actions: DayGridActions, modifier: Modif
     if (segments.isEmpty()) return
     val first = segments.first().start
     val last = segments.last().end
-    val y = { minutes: Int -> HALF_HOUR_HEIGHT * (minutes - first) / SLOT_MINUTES }
+    val y = { minutes: Int -> dayGridHeight(first, minutes) }
     Box(modifier = modifier.fillMaxWidth().height(y(last))) {
         var line = (first + SLOT_MINUTES - 1) / SLOT_MINUTES * SLOT_MINUTES
         while (line < last) {
@@ -101,6 +108,9 @@ fun DayGrid(segments: List<DaySegment>, actions: DayGridActions, modifier: Modif
         }
     }
 }
+
+/** The height of the day from [start] to [end], in minutes of the day. */
+internal fun dayGridHeight(start: Int, end: Int): Dp = HALF_HOUR_HEIGHT * (end - start) / SLOT_MINUTES
 
 /**
  * A line across the column each half hour, with the time at each hour, or [everyHalfHour] in the form, where the
@@ -165,6 +175,8 @@ private fun AppointmentBlock(appointment: Appointment, short: Boolean, actions: 
     val travel = actions.travelToNext(appointment)
     // In the form, the times are on the left of the column.
     val timed = actions.picking == null
+    val asked = actions.asked?.takeIf { it.id == appointment.id }
+    val colors = blockColors(asked != null)
     Surface(
         modifier =
         Modifier
@@ -173,8 +185,9 @@ private fun AppointmentBlock(appointment: Appointment, short: Boolean, actions: 
             .then(if (onEdit == null) Modifier else Modifier.clickable(onClickLabel = edit) { onEdit(appointment) })
             .semantics { testTag = "appointment-${appointment.id}" },
         shape = BLOCK_SHAPE,
-        color = RamonageTheme.colors.accentBackground,
-        border = BorderStroke(1.dp, RamonageTheme.colors.accentBorder),
+        color = colors.background,
+        contentColor = colors.name,
+        border = BorderStroke(1.dp, colors.border),
     ) {
         Row(modifier = Modifier.padding(start = 10.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(
@@ -184,7 +197,7 @@ private fun AppointmentBlock(appointment: Appointment, short: Boolean, actions: 
             ) {
                 val name = buildAnnotatedString {
                     if (short && timed) {
-                        withStyle(SpanStyle(color = RamonageTheme.colors.accentText)) {
+                        withStyle(SpanStyle(color = colors.accent)) {
                             append(timeText(appointment.start))
                         }
                         append("  ")
@@ -192,10 +205,11 @@ private fun AppointmentBlock(appointment: Appointment, short: Boolean, actions: 
                     append(customer.sortName)
                 }
                 if (!short && timed) {
+                    val times = "${timeText(appointment.start)} – ${timeText(appointment.end)}"
                     Text(
-                        text = "${timeText(appointment.start)} – ${timeText(appointment.end)}",
+                        text = listOfNotNull(times, asked?.label).joinToString(" · "),
                         style = MaterialTheme.typography.labelMedium,
-                        color = RamonageTheme.colors.accentText,
+                        color = colors.accent,
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
@@ -206,7 +220,7 @@ private fun AppointmentBlock(appointment: Appointment, short: Boolean, actions: 
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                TownLine(customer.town, travel)
+                TownLine(customer.town, travel, colors)
             }
             if (road != null) RoadToCustomer(road)
             actions.actions(appointment)
@@ -214,15 +228,41 @@ private fun AppointmentBlock(appointment: Appointment, short: Boolean, actions: 
     }
 }
 
+/** The colors of an appointment: its times and roads in [accent], its town in [town]. */
+private class BlockColors(
+    val background: Color,
+    val border: Color,
+    val name: Color,
+    val accent: Color,
+    val town: Color,
+)
+
+/** The colors of an appointment, or, when [asked], of a slot that a customer asks for. */
+@Composable
+private fun blockColors(asked: Boolean): BlockColors {
+    val colors = RamonageTheme.colors
+    return if (asked) {
+        BlockColors(Ember, colors.accent, name = Color.White, accent = Color.White, town = Color.White)
+    } else {
+        BlockColors(
+            colors.accentBackground,
+            colors.accentBorder,
+            name = MaterialTheme.colorScheme.onSurface,
+            accent = colors.accentText,
+            town = colors.secondary,
+        )
+    }
+}
+
 /** The town, then [travel], the road to the next appointment, if known: a long town is cut, never the road. */
 @Composable
-private fun TownLine(town: String, travel: String?) {
+private fun TownLine(town: String, travel: String?, colors: BlockColors) {
     Row {
         Text(
             text = town,
             modifier = Modifier.weight(1f, fill = false),
             style = MaterialTheme.typography.bodySmall,
-            color = RamonageTheme.colors.secondary,
+            color = colors.town,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -232,7 +272,7 @@ private fun TownLine(town: String, travel: String?) {
                 text = " · $travel ↓",
                 modifier = Modifier.semantics { contentDescription = description },
                 style = MaterialTheme.typography.bodySmall,
-                color = RamonageTheme.colors.accentText,
+                color = colors.accent,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
             )

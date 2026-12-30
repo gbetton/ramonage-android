@@ -38,11 +38,13 @@ class AppointmentRequestsScreenTest {
 
     private val application = ApplicationProvider.getApplicationContext<Application>()
     private var refreshes = 0
+    private val shownDays = mutableListOf<String>()
     private var state by mutableStateOf(AppointmentRequestsUiState())
     private val actions =
         AppointmentRequestsActions(
             onRefresh = { refreshes++ },
             onChoose = { id, slot -> state = state.copy(picked = state.picked + (id to slot)) },
+            onShowDay = { shownDays += it },
         )
 
     private fun show(shown: AppointmentRequestsUiState) {
@@ -91,11 +93,24 @@ class AppointmentRequestsScreenTest {
 
     @Test
     fun `tells the slots that can no longer be given, and does not choose them`() {
-        show(sampleAppointmentRequests[1], sampleAppointmentRequests[2])
+        show(sampleAppointmentRequests[1])
 
         compose.onNodeWithText("Déjà pris").assertIsNotEnabled().assertIsNotSelected()
         compose.onNodeWithText("2e choix").assertIsSelected()
+
+        state = AppointmentRequestsUiState(listOf(sampleAppointmentRequests[2]))
+
         compose.onNodeWithText("Passé").assertIsNotEnabled().assertIsNotSelected()
+    }
+
+    @Test
+    fun `shows the day of a request`() {
+        show(sampleAppointmentRequests[0])
+
+        compose.onNodeWithContentDescription("Voir dans le calendrier la demande de Camille Durand").performScrollTo()
+            .performClick()
+
+        assertEquals(listOf("a1"), shownDays)
     }
 
     @Test

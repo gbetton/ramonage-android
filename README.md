@@ -128,11 +128,16 @@ phone both open the phone's dialer. The first slot still free is chosen, in oran
 slot that another appointment has taken since says **Déjà pris**, and one that has gone by **Passé**: neither can be
 chosen any more.
 
+**Voir dans le calendrier** opens the day of the slot chosen, drawn as in the agenda: the slot is filled in orange among
+the appointments of the day, with the road from the one before and to the one after. The other slots of the request are
+at the top: tapping one shows its day.
+
 The number after the title is the one of the requests that wait, and so is the orange badge on the tab, which shows
 whichever tab is open. Both are up to date each time the app is opened or comes back to the screen, and each time the
 list is shown; pull it down to load it again.
 
 <img src="docs/images/appointment-requests.png" alt="List of appointment requests with their customers, a message, and the slots asked for, one of them already taken" width="270">
+<img src="docs/images/appointment-request-day.png" alt="Day of an appointment request: the slot asked for, filled in orange, between two appointments, with the roads" width="270">
 
 ### Callback requests
 
@@ -294,7 +299,9 @@ Details:
 - **Appointment requests:** `GET /api/appointment-requests` gives every request that waits, the oldest first, and tells
   whether each slot is still free; `feature/request/` shows them in that order, and counts them for the badge of their
   tab. They are loaded when the callback requests are, and their badge hides after a load that failed too. The slot
-  chosen in a request stays on the phone.
+  chosen in a request stays on the phone. Its day is the one of the agenda (`AppointmentsViewModel`), with the slot added
+  among the appointments; `GET /api/customers/{id}/distances` gives the road from the customer visited before and to the
+  one visited after (`RequestRoadsViewModel.kt`).
 - **Search:** the search field of the list is sent to the back end 300 ms after the last letter typed, at once when
   cleared, as on the web; the back end looks into the first name, last name, phone, e-mail and address, ignoring case,
   accents and spaces.

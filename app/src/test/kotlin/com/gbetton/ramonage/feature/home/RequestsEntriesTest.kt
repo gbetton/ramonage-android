@@ -1,26 +1,39 @@
 package com.gbetton.ramonage.feature.home
 
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gbetton.ramonage.core.network.ApiResult
+import com.gbetton.ramonage.feature.appointments.AppointmentsRepository
+import com.gbetton.ramonage.feature.appointments.AppointmentsViewModel
+import com.gbetton.ramonage.feature.appointments.Road
+import com.gbetton.ramonage.feature.appointments.TravelsRepository
 import com.gbetton.ramonage.feature.callback.CallbackRequests
 import com.gbetton.ramonage.feature.callback.CallbackRequestsRepository
 import com.gbetton.ramonage.feature.callback.CallbackRequestsViewModel
 import com.gbetton.ramonage.feature.callback.sampleCallbackRequests
 import com.gbetton.ramonage.feature.request.AppointmentRequestsRepository
 import com.gbetton.ramonage.feature.request.AppointmentRequestsViewModel
+import com.gbetton.ramonage.feature.request.RequestRoadsViewModel
 import com.gbetton.ramonage.feature.request.sampleAppointmentRequests
+import com.gbetton.ramonage.feature.request.sampleRequestDay
 import com.gbetton.ramonage.testing.MainLooperFlush
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 class RequestsEntriesTest {
@@ -37,6 +50,16 @@ class RequestsEntriesTest {
         }
     private val repository = mockk<CallbackRequestsRepository>()
     private val appointmentsRepository = mockk<AppointmentRequestsRepository>()
+    private val agendaRepository =
+        mockk<AppointmentsRepository> {
+            coEvery { day(any()) } returns ApiResult.Success(checkNotNull(sampleRequestDay.schedule))
+            coEvery { roads(any(), any()) } returns ApiResult.Success(mapOf("c1" to Road(18_000, 1_300)))
+        }
+    private val travelsRepository =
+        mockk<TravelsRepository> {
+            coEvery { travelsToNext(any()) } returns ApiResult.Success(checkNotNull(sampleRequestDay.travels))
+        }
+    private val agenda = AppointmentsViewModel(agendaRepository, travelsRepository)
     private var toHandle = -1
     private var toAnswer = -1
 
@@ -57,10 +80,42 @@ class RequestsEntriesTest {
         }
 
     @Test
+    fun `loads the day of the slot chosen, and the roads around it`() {
+        val requests =
+            RequestsViewModels(
+                AppointmentRequestsViewModel(appointmentsRepository),
+                RequestRoadsViewModel(agendaRepository),
+                CallbackRequestsViewModel(repository),
+            )
+        receive(callbacks = 0, appointments = 1)
+        moveTo(Lifecycle.State.RESUMED)
+        compose.setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides app) {
+                RequestDayEntry("a1", requests, agenda, onBack = {}, messages = remember { SnackbarHostState() })
+            }
+        }
+
+        compose.waitUntil("the road to the customer") {
+            compose.onAllNodesWithText(" · 18 km ↓", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        coVerify { agendaRepository.day(LocalDate.of(2026, 12, 17)) }
+        coVerify { agendaRepository.roads("customer-Martin", listOf("c1")) }
+        coVerify { agendaRepository.roads("c1", listOf("customer-Girard")) }
+
+        compose.onNodeWithText("Ven. 18 déc.").performClick()
+
+        compose.waitUntil("the day of the other slot") {
+            compose.onAllNodesWithText("Vendredi 18 décembre", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        coVerify { agendaRepository.day(LocalDate.of(2026, 12, 18)) }
+    }
+
+    @Test
     fun `counts the requests when the app opens, comes back to the foreground, and once one is handled`() {
         val requests =
             RequestsViewModels(
                 AppointmentRequestsViewModel(appointmentsRepository),
+                RequestRoadsViewModel(agendaRepository),
                 CallbackRequestsViewModel(repository),
             )
         coEvery { repository.markHandled("r1") } returns ApiResult.Success(Unit)
@@ -68,7 +123,7 @@ class RequestsEntriesTest {
         compose.setContent {
             CompositionLocalProvider(LocalLifecycleOwner provides app) {
                 RefreshWhenShown(mockk(relaxed = true), mockk(relaxed = true), requests)
-                val tabs = requests.tabs()
+                val tabs = requests.tabs(agenda)
                 toHandle = tabs.callbacks.toHandle
                 toAnswer = tabs.appointments.toHandle
             }
