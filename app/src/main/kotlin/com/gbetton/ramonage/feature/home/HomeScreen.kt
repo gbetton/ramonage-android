@@ -31,7 +31,6 @@ import com.gbetton.ramonage.feature.appointments.AppointmentFormResult
 import com.gbetton.ramonage.feature.appointments.CustomerAppointmentsActions
 import com.gbetton.ramonage.feature.appointments.DaySegment
 import com.gbetton.ramonage.feature.appointments.today
-import com.gbetton.ramonage.feature.callback.CallbackRequestsViewModel
 import com.gbetton.ramonage.feature.customers.Customer
 import com.gbetton.ramonage.feature.customers.CustomerCallbacks
 import com.gbetton.ramonage.feature.customers.CustomerDetailActions
@@ -86,6 +85,9 @@ data class AppointmentFormRoute(
 }
 
 @Serializable
+data object AppointmentRequestsRoute : NavKey
+
+@Serializable
 data object CallbackRequestsRoute : NavKey
 
 @Serializable
@@ -95,6 +97,11 @@ data object SettingsRoute : NavKey
 internal enum class Tab(val route: NavKey, @StringRes val label: Int, @DrawableRes val icon: Int) {
     CUSTOMERS(CustomersRoute, R.string.tab_customers, R.drawable.ic_customers),
     APPOINTMENTS(AppointmentsRoute, R.string.tab_appointments, R.drawable.ic_calendar),
+    APPOINTMENT_REQUESTS(
+        AppointmentRequestsRoute,
+        R.string.tab_appointment_requests,
+        R.drawable.ic_calendar_clock,
+    ),
     CALLBACK_REQUESTS(CallbackRequestsRoute, R.string.tab_callback_requests, R.drawable.ic_phone_incoming),
     SETTINGS(SettingsRoute, R.string.tab_settings, R.drawable.ic_settings),
 }
@@ -133,7 +140,7 @@ class AgendaNavigation(
 )
 
 /**
- * The app once signed in. The customers, the customer shown and the callback requests are loaded again each time the
+ * The app once signed in. The customers, the customer shown and the requests are loaded again each time the
  * app comes back to the foreground, and a session the back end no longer knows calls [onSessionExpired].
  */
 @Composable
@@ -150,17 +157,17 @@ fun HomeScreen(
     val form: CustomerFormViewModel = viewModel(factory = CustomerFormViewModel.Factory)
     val formState by form.uiState.collectAsStateWithLifecycle()
     val appointments = rememberAppointmentViewModels()
-    val callbackRequests: CallbackRequestsViewModel = viewModel(factory = CallbackRequestsViewModel.Factory)
-    RefreshWhenShown(customers, customer, callbackRequests)
+    val requests = rememberRequestsViewModels()
+    RefreshWhenShown(customers, customer, requests)
     val expired =
         state.sessionExpired || customerState.sessionExpired || formState.sessionExpired ||
-            appointments.sessionExpired() || callbackRequests.sessionExpired()
+            appointments.sessionExpired() || requests.sessionExpired()
     // What the next administrator must not see.
     val forget = {
         customer.clear()
         form.close()
         appointments.clear()
-        callbackRequests.clear()
+        requests.clear()
     }
     LaunchedEffect(expired) {
         if (expired) {
@@ -177,7 +184,7 @@ fun HomeScreen(
                 onSignOut()
             }
         },
-        callbackRequests = callbackRequests.tab(),
+        requests = requests.tabs(),
         screens = HomeScreens(
             customerList = { actions, messages ->
                 val pages = customers.pages.collectAsLazyPagingItems()
@@ -204,18 +211,18 @@ fun HomeScreen(
 }
 
 /**
- * Loads the customers, the customer shown, and the callback requests, whose number is on their tab, again each time the
- * app comes back to the foreground.
+ * Loads the customers, the customer shown, and the requests, whose number is on their tabs, again each time the app
+ * comes back to the foreground.
  */
 @Composable
 internal fun RefreshWhenShown(
     customers: CustomersViewModel,
     customer: CustomerViewModel,
-    callbackRequests: CallbackRequestsViewModel,
-) = LifecycleStartEffect(customers, customer, callbackRequests) {
+    requests: RequestsViewModels,
+) = LifecycleStartEffect(customers, customer, requests.appointments, requests.callbacks) {
     customers.refresh()
     customer.refresh()
-    callbackRequests.refresh()
+    requests.refresh()
     onStopOrDispose {}
 }
 
@@ -253,21 +260,13 @@ private fun CustomerForm(
     )
 }
 
-/**
- * The Rappels tab.
- *
- * @param toHandle the number of visitors to call back, shown on the tab; none when 0.
- * @param content the visitors to call back, which tells in `messages` a call that no app can make.
- */
-class CallbackRequestsTab(val toHandle: Int, val content: @Composable (messages: SnackbarHostState) -> Unit)
-
 /** The screens of the bottom bar's tabs, and the screens they open. */
 @Composable
 fun HomeContent(
     customer: CustomerUiState,
     callbacks: CustomerCallbacks,
     settings: @Composable () -> Unit,
-    callbackRequests: CallbackRequestsTab,
+    requests: RequestsTabs,
     screens: HomeScreens,
 ) {
     val messages = HomeMessages(remember { SnackbarHostState() }, rememberCoroutineScope())
@@ -279,7 +278,7 @@ fun HomeContent(
     Scaffold(
         bottomBar = {
             if (!inForm) {
-                BottomBar(tab, callbackRequests.toHandle) { backStack.showTab(it.route) }
+                BottomBar(tab, requests::toHandle) { backStack.showTab(it.route) }
             }
         },
     ) { padding ->
@@ -312,7 +311,8 @@ fun HomeContent(
                     }
                 }
                 appointmentEntries(backStack, screens, messages) { backStack.add(CustomerRoute(it)) }
-                entry<CallbackRequestsRoute> { callbackRequests.content(messages.host) }
+                entry<AppointmentRequestsRoute> { requests.appointments.content(messages.host) }
+                entry<CallbackRequestsRoute> { requests.callbacks.content(messages.host) }
                 entry<SettingsRoute> { settings() }
             },
         )

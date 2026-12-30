@@ -57,6 +57,7 @@ class HomeScreenTest {
     val compose = createComposeRule()
 
     private var toHandle by mutableIntStateOf(0)
+    private var toAnswer by mutableIntStateOf(0)
     private var signOuts = 0
     private var refreshes = 0
     private val opened = mutableListOf<String>()
@@ -79,6 +80,11 @@ class HomeScreenTest {
         onSignOut = { signOuts++ },
     )
 
+    private fun requests() = RequestsTabs(
+        appointments = RequestsTab(toAnswer) { Text("Rendez-vous demandés") },
+        callbacks = RequestsTab(toHandle) { Text("Visiteurs à rappeler") },
+    )
+
     @Before
     fun setUp() = compose.setContent {
         RamonageTheme {
@@ -86,7 +92,7 @@ class HomeScreenTest {
                 customer = shown(customer()),
                 callbacks = customerCallbacks(onOpen = { opened += it }, onRefresh = { refreshes++ }),
                 settings = { Settings() },
-                callbackRequests = CallbackRequestsTab(toHandle) { Text("Demandes") },
+                requests = requests(),
                 screens =
                 HomeScreens(
                     customerList = customerList(listOf(customer())),
@@ -193,13 +199,25 @@ class HomeScreenTest {
 
         compose.onNodeWithText("12", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithContentDescription("Rappels, 12 à traiter").performClick()
-        compose.onNodeWithText("Demandes").assertIsDisplayed()
+        compose.onNodeWithText("Visiteurs à rappeler").assertIsDisplayed()
         compose.onNodeWithContentDescription("Rappels, 12 à traiter").assertIsSelected()
 
         toHandle = 0
 
         compose.onNodeWithContentDescription("à traiter", substring = true).assertDoesNotExist()
         compose.onNodeWithText("0", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `counts the appointment requests on their own tab, apart from the callback requests`() {
+        toAnswer = 3
+        toHandle = 2
+
+        compose.onNodeWithContentDescription("Rappels, 2 à traiter").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Demandes, 3 à traiter").performClick()
+
+        compose.onNodeWithText("Rendez-vous demandés").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Demandes, 3 à traiter").assertIsSelected()
     }
 
     @Test
@@ -213,7 +231,7 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `shows the account and the version in the configuration, and signs out`() {
+    fun `shows the account and the version in the settings, and signs out`() {
         compose.onNodeWithText("Réglages", useUnmergedTree = true).performClick()
 
         compose.onNodeWithText("COMPTE ET APPLICATION").assertIsDisplayed()
@@ -235,20 +253,22 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `shows the agenda, then the callback requests, between the customers and the configuration`() {
+    fun `shows the agenda, then the requests, between the customers and the settings`() {
         // The tab's label: the lowest of the texts, under a screen title that may say the same.
         val left = { label: String ->
             compose.onAllNodesWithText(label, useUnmergedTree = true).fetchSemanticsNodes()
                 .maxBy { it.boundsInRoot.top }.boundsInRoot.left
         }
-        val tabs = listOf("Clients", "Rendez-vous", "Rappels", "Réglages")
+        val tabs = listOf("Clients", "Rendez-vous", "Demandes", "Rappels", "Réglages")
         assertEquals(tabs, tabs.sortedBy(left))
 
         compose.onNodeWithText("Rendez-vous", useUnmergedTree = true).performClick()
 
         compose.onNodeWithText("Agenda").assertIsDisplayed()
+        compose.onNodeWithText("Demandes", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Rendez-vous demandés").assertIsDisplayed()
         compose.onNodeWithText("Rappels", useUnmergedTree = true).performClick()
-        compose.onNodeWithText("Demandes").assertIsDisplayed()
+        compose.onNodeWithText("Visiteurs à rappeler").assertIsDisplayed()
     }
 
     @Test

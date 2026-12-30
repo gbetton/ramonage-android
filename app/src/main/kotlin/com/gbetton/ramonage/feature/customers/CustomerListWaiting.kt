@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.gbetton.ramonage.R
+import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.ui.AlertCard
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 import kotlinx.coroutines.delay
@@ -64,7 +65,7 @@ internal fun FirstLoad(loading: String, modifier: Modifier = Modifier) {
 }
 
 /** The places of the cards to come, or that could not be loaded. */
-internal fun LazyListScope.greyCards() = items(GREY_CARDS) {
+private fun LazyListScope.greyCards() = items(GREY_CARDS) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
@@ -104,11 +105,26 @@ private fun WakingServer() {
 
 /** The server did not answer at all, even after the time it takes to wake up: no network, most often. */
 @Composable
-internal fun ServerUnreachableAlert(onRetry: () -> Unit) = AlertCard(
+private fun ServerUnreachableAlert(onRetry: () -> Unit) = AlertCard(
     title = stringResource(R.string.server_unreachable_title),
     text = stringResource(R.string.server_unreachable_text),
     action = stringResource(R.string.retry) to onRetry,
 )
+
+/** Why a list could not be loaded: the [alert], above what is shown if any; else, that the server is unreachable. */
+internal fun LazyListScope.loadFailure(
+    error: ApiError,
+    nothingShown: Boolean,
+    onRetry: () -> Unit,
+    alert: @Composable () -> Unit,
+) {
+    if (nothingShown && error == ApiError.Network) {
+        item { ServerUnreachableAlert(onRetry) }
+        greyCards()
+    } else {
+        item { alert() }
+    }
+}
 
 /** After this long without an answer, the server is said to be waking up. */
 internal const val LONG_WAIT_MS = 3_000L

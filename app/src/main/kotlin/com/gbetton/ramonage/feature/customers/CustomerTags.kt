@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import com.gbetton.ramonage.R
 import com.gbetton.ramonage.api.model.HeatingSystemType
 import com.gbetton.ramonage.api.model.InsertType
+import com.gbetton.ramonage.api.model.ServiceKind
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 
 @StringRes
@@ -38,14 +39,16 @@ fun HeatingSystemType.label(): Int = when (this) {
     HeatingSystemType.CESA -> R.string.heating_cesa
 }
 
+@StringRes
+fun ServiceKind.label(): Int = when (this) {
+    ServiceKind.CHIMNEY_SWEEPING -> R.string.service_chimney_sweeping
+    ServiceKind.ROOF_CLEANING -> R.string.service_roof_cleaning
+}
+
 /** The insert types in orange, then the heating systems in grey, as on the web. */
 @Composable
 fun ApplianceTags(inserts: List<InsertType>, heatingSystems: List<HeatingSystemType>, modifier: Modifier = Modifier) {
-    FlowRow(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
+    TagRow(modifier) {
         inserts.forEach {
             AccentTag(stringResource(it.label()))
         }
@@ -55,9 +58,23 @@ fun ApplianceTags(inserts: List<InsertType>, heatingSystems: List<HeatingSystemT
     }
 }
 
+/** What a customer asks for. */
+@Composable
+fun ServiceTags(services: List<ServiceKind>) = TagRow { services.forEach { AccentTag(stringResource(it.label())) } }
+
+/** Tags side by side, on as many lines as they need. */
+@Composable
+private fun TagRow(modifier: Modifier = Modifier, tags: @Composable () -> Unit) = FlowRow(
+    modifier = modifier,
+    horizontalArrangement = Arrangement.spacedBy(6.dp),
+    verticalArrangement = Arrangement.spacedBy(6.dp),
+) {
+    tags()
+}
+
 /** A tag in orange: an insert type, or a service. */
 @Composable
-internal fun AccentTag(text: String) = Tag(text, RamonageTheme.colors.accentBackground, RamonageTheme.colors.accentText)
+private fun AccentTag(text: String) = Tag(text, RamonageTheme.colors.accentBackground, RamonageTheme.colors.accentText)
 
 @Composable
 private fun Tag(text: String, background: Color, color: Color) {

@@ -1,12 +1,8 @@
 package com.gbetton.ramonage.feature.callback
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
@@ -16,22 +12,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import com.gbetton.ramonage.R
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.ui.AlertCard
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
-import com.gbetton.ramonage.feature.customers.CountBadge
 import com.gbetton.ramonage.feature.customers.FirstLoad
+import com.gbetton.ramonage.feature.customers.ListTitle
 import com.gbetton.ramonage.feature.customers.NextPageSpinner
 import com.gbetton.ramonage.feature.customers.RefreshableList
-import com.gbetton.ramonage.feature.customers.ServerUnreachableAlert
-import com.gbetton.ramonage.feature.customers.greyCards
+import com.gbetton.ramonage.feature.customers.loadFailure
 import kotlinx.coroutines.launch
 
 /**
@@ -50,19 +41,7 @@ fun CallbackRequestsContent(
     val requests = state.requests
     NotHandledMessage(state.notHandled, callbacks::notHandledTold, messages)
     Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            // As high as the top of the customers, which has a button.
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 12.dp).heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.callback_requests_title),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.semantics { heading() },
-            )
-            requests?.toHandleCount?.takeIf { it > 0 }?.let { CountBadge(it.toString()) }
-        }
+        ListTitle(stringResource(R.string.callback_requests_title), count = requests?.toHandleCount)
         if (requests == null && (state.loading || state.error == null)) {
             FirstLoad(stringResource(R.string.callback_requests_loading), Modifier.weight(1f))
         } else {
@@ -72,7 +51,11 @@ fun CallbackRequestsContent(
                 onRefresh = callbacks::refresh,
                 modifier = Modifier.weight(1f),
             ) {
-                state.error?.let { failure(it, nothingShown = requests == null, callbacks::refresh) }
+                state.error?.let { error ->
+                    loadFailure(error, nothingShown = requests == null, callbacks::refresh) {
+                        RequestsErrorAlert(error, callbacks::refresh)
+                    }
+                }
                 requests?.let { requests(it, state, callbacks, messages) }
             }
         }
@@ -142,16 +125,6 @@ private fun LazyListScope.requests(
 @Composable
 private fun LoadNextWhenShown(state: CallbackRequestsUiState, callbacks: CallbackRequestsCallbacks) =
     LaunchedEffect(state.canLoadNext, state.requests?.toHandle?.size) { if (state.canLoadNext) callbacks.loadNext() }
-
-/** Why the requests could not be loaded, above those loaded before if any. */
-private fun LazyListScope.failure(error: ApiError, nothingShown: Boolean, onRetry: () -> Unit) {
-    if (nothingShown && error == ApiError.Network) {
-        item { ServerUnreachableAlert(onRetry) }
-        greyCards()
-    } else {
-        item { RequestsErrorAlert(error, onRetry) }
-    }
-}
 
 /** Why the requests, or the [next] ones, could not be loaded, with a button to try again. */
 @Composable

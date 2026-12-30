@@ -58,7 +58,7 @@ class HomeBackTest {
                             onSignOut = {},
                         )
                     },
-                    callbackRequests = CallbackRequestsTab(toHandle = 0) {},
+                    requests = RequestsTabs(RequestsTab(toHandle = 0) {}, RequestsTab(toHandle = 0) {}),
                     screens =
                     HomeScreens(
                         customerList = customerList(listOf(customer())),

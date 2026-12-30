@@ -2,6 +2,7 @@ package com.gbetton.ramonage
 
 import com.gbetton.ramonage.api.AbsencesApi
 import com.gbetton.ramonage.api.AddressesApi
+import com.gbetton.ramonage.api.AppointmentRequestsApi
 import com.gbetton.ramonage.api.AppointmentsApi
 import com.gbetton.ramonage.api.CallbackApi
 import com.gbetton.ramonage.api.CustomerPagesApi
@@ -22,6 +23,7 @@ import com.gbetton.ramonage.feature.appointments.AppointmentsRepository
 import com.gbetton.ramonage.feature.appointments.TravelsRepository
 import com.gbetton.ramonage.feature.callback.CallbackRequestsRepository
 import com.gbetton.ramonage.feature.customers.CustomersRepository
+import com.gbetton.ramonage.feature.request.AppointmentRequestsRepository
 import com.gbetton.ramonage.feature.route.DayRouteRepository
 import com.gbetton.ramonage.feature.settings.ThemeRepository
 import com.gbetton.ramonage.feature.signin.CredentialManagerGoogleAccounts
@@ -116,6 +118,10 @@ class AppContainer(
 
     val callbackRequestsRepository: CallbackRequestsRepository by lazy {
         CallbackRequestsRepository(retrofit.create(CallbackApi::class.java))
+    }
+
+    val appointmentRequestsRepository: AppointmentRequestsRepository by lazy {
+        AppointmentRequestsRepository(retrofit.create(AppointmentRequestsApi::class.java))
     }
 
     val dayRouteRepository: DayRouteRepository by lazy { DayRouteRepository(retrofit.create(RouteApi::class.java)) }
