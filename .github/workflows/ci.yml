@@ -121,13 +121,20 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.TEST_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.TEST_KEYSTORE_PASSWORD }}
           GOOGLE_CLIENT_ID: ${{ vars.TEST_GOOGLE_CLIENT_ID }}
+          FIREBASE_PROJECT_ID: ${{ vars.TEST_FIREBASE_PROJECT_ID }}
+          FIREBASE_APP_ID: ${{ vars.TEST_FIREBASE_APP_ID }}
+          FIREBASE_API_KEY: ${{ vars.TEST_FIREBASE_API_KEY }}
         run: |
           : "${KEYSTORE_BASE64:?is not set}" "${KEYSTORE_PASSWORD:?is not set}" "${GOOGLE_CLIENT_ID:?is not set}"
+          : "${FIREBASE_PROJECT_ID:?is not set}" "${FIREBASE_APP_ID:?is not set}" "${FIREBASE_API_KEY:?is not set}"
           base64 --decode <<< "$KEYSTORE_BASE64" > "$RUNNER_TEMP/ramonage-test.keystore"
           {
             echo "ramonage.staging.keystore=$RUNNER_TEMP/ramonage-test.keystore"
             echo "ramonage.staging.keystorePassword=$KEYSTORE_PASSWORD"
             echo "ramonage.googleClientId.staging=$GOOGLE_CLIENT_ID"
+            echo "ramonage.firebase.projectId.staging=$FIREBASE_PROJECT_ID"
+            echo "ramonage.firebase.appId.staging=$FIREBASE_APP_ID"
+            echo "ramonage.firebase.apiKey.staging=$FIREBASE_API_KEY"
           } >> local.properties
 
       - name: Build the test app

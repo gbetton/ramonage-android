@@ -239,6 +239,8 @@ introduces it. For any decision not recorded here, propose options with their tr
 | Sign-in | Credential Manager's "Sign in with Google" (`androidx.credentials`, `googleid`) gives a Google ID token, addressed to the back end's OAuth client (`ramonage.googleClientId.local` for "Ramonage local", `ramonage.googleClientId.staging` for "Ramonage test", as `serverClientId`); `POST /api/sign-in/google` checks it and opens the same session as the web sign-in | The account picker of the device; the back end applies the rules of the web sign-in; no password or token kept by the app |
 | Signing in again | Google's `AuthorizationClient` (`play-services-auth`) gives a one-time server code of the administrator last signed in; `POST /api/sign-in/google/code` exchanges it and opens a new session | Nothing to show or tap, unlike Credential Manager, which cannot be given an account; no long-lived token kept by the app |
 | Session | The back end's cookies (session and `XSRF-TOKEN`), kept by an OkHttp `CookieJar`, and the administrator last signed in, each encrypted with AES-GCM under a key of the Android Keystore, in a file of `noBackupFilesDir`; the `XSRF-TOKEN` sent back in `X-XSRF-TOKEN` | The administrator stays signed in across launches; the key never leaves the device; no library, as the back end encrypts with the JDK's AES/GCM |
+| Notifications | Firebase Cloud Messaging (`firebase-messaging`), the phone being known by its Firebase installation ID; messages with data only, whose notification the app writes | Comes at once, even when the app is closed, at no cost; Google has deprecated the registration tokens; the text changes with the app |
+| Firebase configuration | The `ramonage.firebase.*` settings of each app, made into the resources that Firebase reads at start by `app/build.gradle.kts`, without the `google-services` plugin nor its `google-services.json` | Set like the OAuth clients; no file per build type; an app without them builds and works, without notifications |
 | Theme | The "Suie et braise" style of ramonage-web (its design tokens in `core/ui/theme/Color.kt`), dark like its sign-in screen or light like its pages; the screens use colors named by role (`RamonageTheme.colors`), never a token of one theme; its fonts, Space Grotesk and Inter, bundled in `res/font` | The same look as the web app, without any request to Google Fonts |
 | Theme choice | On the phone, by administrator, in an encrypted file of `noBackupFilesDir` like the session (`feature/settings/ThemeRepository.kt`) | Known at launch, even offline, without a change of the API; the file names the accounts, hence the encryption; the choice does not follow the account to another phone |
 | Test app version | The version of the app, then the number of commits of `main`: `0.1.0.57`; the same number as version code | Grows with each commit, without a file to change; the version of the production releases is left alone |
@@ -276,6 +278,10 @@ Details:
   `POST /api/logout` and forgets the cookies and the administrator even when the back end cannot be reached.
   `CredentialManagerGoogleAccounts` and `KeystoreCookieCipher` call system services that do not exist on the JVM: they
   are left out of the coverage, and the tests replace them through their interfaces.
+- **Messages of the server:** `POST /api/phones` gives the back end the Firebase installation ID of the phone, each time
+  Firebase registers it (`onRegistered`): `PhoneRepository` asks for it at each launch and each sign-in, and never while
+  nobody is signed in, as `firebase_messaging_auto_init_enabled` is off. "Se déconnecter" sends it to
+  `POST /api/phones/removal` while the session is open, then ends the registration, as a lost session does.
 - **Lost session:** without a session, the back end answers 401 to a reading and 403 to a change.
   `SessionRenewalInterceptor` then asks Google for a one-time server code of the administrator last signed in, without
   showing anything, has `POST /api/sign-in/google/code` open a new session with it, and sends the request again: the
@@ -466,6 +472,7 @@ where the app finds its updates. It needs, in the settings of the GitHub reposit
 | `TEST_KEYSTORE_BASE64` | secret | the keystore of the test app, in Base64 |
 | `TEST_KEYSTORE_PASSWORD` | secret | its password |
 | `TEST_GOOGLE_CLIENT_ID` | variable | the value of `ramonage.googleClientId.staging` below |
+| `TEST_FIREBASE_PROJECT_ID`, `TEST_FIREBASE_APP_ID`, `TEST_FIREBASE_API_KEY` | variables | the values of `ramonage.firebase.*.staging`, see [Firebase](#firebase) |
 
 The keystore is a PKCS12 file whose key is named `ramonage-test`. Keep a copy of it: an app signed with another key has
 to be uninstalled first. To create it, and to give it to GitHub (zsh):
@@ -515,6 +522,26 @@ project, with the SHA-1 fingerprint of the key that signs each of them (for the 
 ```sh
 keytool -J-Duser.language=en -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android | grep SHA1
 ```
+
+### Firebase
+
+The notifications come through Firebase Cloud Messaging, from the Firebase project of the back end's instance: Firebase
+refuses to send to the phones of another project. Each app is registered there (*Project settings* > *Your apps*) by its
+package name: `com.gbetton.ramonage.debug` and `com.gbetton.ramonage.staging`, both in the project of the test
+instance. Set what the `google-services.json` offered there says in `local.properties`; without it, the app builds and
+is never notified:
+
+```properties
+# local.properties
+# "Ramonage local"; the same three with .staging for "Ramonage test"
+ramonage.firebase.projectId.local=<project_info.project_id>
+ramonage.firebase.appId.local=<client_info.mobilesdk_app_id of com.gbetton.ramonage.debug>
+ramonage.firebase.apiKey.local=<api_key.current_key>
+```
+
+A release build takes them from `ramonage.firebase.*.release`. The key is not a secret, as each APK holds it, but it is
+not committed. For the local back end to send messages, start it with `RAMONAGE_PHONES_FIREBASE_PROJECT` set to the same
+project, after `gcloud auth application-default login`.
 
 The device needs a Google account, an administrator of the instance to be let in.
 

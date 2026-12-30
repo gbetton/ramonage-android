@@ -9,6 +9,7 @@ import com.gbetton.ramonage.api.CustomerPagesApi
 import com.gbetton.ramonage.api.CustomersApi
 import com.gbetton.ramonage.api.DistancesApi
 import com.gbetton.ramonage.api.InstanceApi
+import com.gbetton.ramonage.api.PhonesApi
 import com.gbetton.ramonage.api.PlanningApi
 import com.gbetton.ramonage.api.RouteApi
 import com.gbetton.ramonage.api.SignInApi
@@ -16,6 +17,7 @@ import com.gbetton.ramonage.api.SignOutApi
 import com.gbetton.ramonage.api.TravelsApi
 import com.gbetton.ramonage.api.WorkingHoursApi
 import com.gbetton.ramonage.core.network.ApiClient
+import com.gbetton.ramonage.core.session.EncryptedFile
 import com.gbetton.ramonage.core.session.SessionCookieJar
 import com.gbetton.ramonage.feature.address.AddressesRepository
 import com.gbetton.ramonage.feature.appointments.AppointmentsApis
@@ -23,6 +25,8 @@ import com.gbetton.ramonage.feature.appointments.AppointmentsRepository
 import com.gbetton.ramonage.feature.appointments.TravelsRepository
 import com.gbetton.ramonage.feature.callback.CallbackRequestsRepository
 import com.gbetton.ramonage.feature.customers.CustomersRepository
+import com.gbetton.ramonage.feature.phone.PhoneMessaging
+import com.gbetton.ramonage.feature.phone.PhoneRepository
 import com.gbetton.ramonage.feature.request.AppointmentRequestsRepository
 import com.gbetton.ramonage.feature.route.DayRouteRepository
 import com.gbetton.ramonage.feature.settings.ThemeRepository
@@ -43,8 +47,14 @@ import retrofit2.Retrofit
  * @param cookies the cookies of the back end.
  * @param lastAdmin the administrator last signed in.
  * @param themes the theme chosen by each administrator.
+ * @param installation the Firebase installation ID that the back end knows.
  */
-class KeptOnDevice(val cookies: SessionCookieJar, val lastAdmin: LastAdmin, val themes: ThemeRepository)
+class KeptOnDevice(
+    val cookies: SessionCookieJar,
+    val lastAdmin: LastAdmin,
+    val themes: ThemeRepository,
+    val installation: EncryptedFile,
+)
 
 /**
  * Creates the objects shared by the screens, by hand: the app is small enough not to need a dependency injection
@@ -54,6 +64,7 @@ class KeptOnDevice(val cookies: SessionCookieJar, val lastAdmin: LastAdmin, val 
  * @param kept what the device keeps across launches.
  * @param serverCodes gives the codes that sign the last administrator in again.
  * @param installer installs the updates of the app.
+ * @param messaging registers the phone for the messages of the back end.
  * @param googleAccounts gives the Google ID tokens to sign in with.
  */
 class AppContainer(
@@ -61,6 +72,7 @@ class AppContainer(
     private val kept: KeptOnDevice,
     private val serverCodes: GoogleServerCodes,
     private val installer: AppInstaller,
+    private val messaging: PhoneMessaging,
     val googleAccounts: GoogleAccounts = CredentialManagerGoogleAccounts(BuildConfig.GOOGLE_CLIENT_ID),
 ) {
     private val cookies get() = kept.cookies
@@ -88,6 +100,16 @@ class AppContainer(
             signInApi = signInRetrofit.create(SignInApi::class.java),
             signOutApi = signInRetrofit.create(SignOutApi::class.java),
             cookies = cookies,
+            lastAdmin = lastAdmin,
+        )
+    }
+
+    val phoneRepository: PhoneRepository by lazy {
+        PhoneRepository(
+            phonesApi = retrofit.create(PhonesApi::class.java),
+            signOutPhonesApi = signInRetrofit.create(PhonesApi::class.java),
+            messaging = messaging,
+            installation = kept.installation,
             lastAdmin = lastAdmin,
         )
     }

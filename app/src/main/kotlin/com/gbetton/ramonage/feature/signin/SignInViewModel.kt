@@ -9,6 +9,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gbetton.ramonage.RamonageApplication
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.network.ApiResult
+import com.gbetton.ramonage.feature.phone.PhoneRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -47,9 +48,15 @@ sealed interface SessionState {
 
 data class SignInUiState(val instance: Instance? = null, val session: SessionState = SessionState.Checking)
 
-/** Signs the administrator in with Google, and opens the app for them again at the next launches. */
-class SignInViewModel(private val repository: SignInRepository, private val googleAccounts: GoogleAccounts) :
-    ViewModel() {
+/**
+ * Signs the administrator in with Google, and opens the app for them again at the next launches. While they are signed
+ * in, the back end tells their [phone] about the new requests.
+ */
+class SignInViewModel(
+    private val repository: SignInRepository,
+    private val phone: PhoneRepository,
+    private val googleAccounts: GoogleAccounts,
+) : ViewModel() {
     private val state = MutableStateFlow(SignInUiState())
     val uiState: StateFlow<SignInUiState> = state.asStateFlow()
 
@@ -89,13 +96,17 @@ class SignInViewModel(private val repository: SignInRepository, private val goog
     fun onSessionExpired() {
         viewModelScope.launch {
             repository.forgetSession()
+            phone.unregister()
             setSession(SessionState.SignedOut(SignInError.SessionExpired))
         }
     }
 
     fun signOut() {
         viewModelScope.launch {
+            // While the session is still open: the back end only removes the phone of the one signed in.
+            phone.remove()
             repository.signOut()
+            phone.unregister()
             setSession(SessionState.SignedOut())
         }
     }
@@ -118,6 +129,7 @@ class SignInViewModel(private val repository: SignInRepository, private val goog
 
     private fun setSession(session: SessionState) {
         state.update { it.copy(session = session) }
+        if (session is SessionState.SignedIn) viewModelScope.launch { phone.register() }
         // Only the sign-in shows the instance: the app opened for the last administrator does not wait for it.
         if (session is SessionState.SignedOut && state.value.instance == null) loadInstance()
     }
@@ -136,7 +148,7 @@ class SignInViewModel(private val repository: SignInRepository, private val goog
             viewModelFactory {
                 initializer {
                     val container = (this[APPLICATION_KEY] as RamonageApplication).container
-                    SignInViewModel(container.signInRepository, container.googleAccounts)
+                    SignInViewModel(container.signInRepository, container.phoneRepository, container.googleAccounts)
                 }
             }
     }

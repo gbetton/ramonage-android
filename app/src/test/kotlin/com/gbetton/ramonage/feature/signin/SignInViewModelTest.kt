@@ -3,8 +3,10 @@ package com.gbetton.ramonage.feature.signin
 import android.content.Context
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.network.ApiResult
+import com.gbetton.ramonage.feature.phone.PhoneRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,6 +27,7 @@ import org.junit.Test
 class SignInViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val repository = mockk<SignInRepository>()
+    private val phone = mockk<PhoneRepository>(relaxUnitFun = true)
     private val activity = mockk<Context>()
     private var token: GoogleIdToken = GoogleIdToken.Received("made.up.token", "admin@example.com")
     private val admin = SignedInAdmin("admin@example.com", "Alex Bernard")
@@ -39,7 +42,7 @@ class SignInViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun TestScope.viewModel() = SignInViewModel(repository) { token }.also { advanceUntilIdle() }
+    private fun TestScope.viewModel() = SignInViewModel(repository, phone) { token }.also { advanceUntilIdle() }
 
     private suspend fun TestScope.signIn(): SessionState {
         val viewModel = viewModel()
@@ -50,7 +53,7 @@ class SignInViewModelTest {
 
     @Test
     fun `shows the instance and the sign-in when nobody was signed in`() = runTest(dispatcher) {
-        val viewModel = SignInViewModel(repository) { token }
+        val viewModel = SignInViewModel(repository, phone) { token }
         assertEquals(SessionState.Checking, viewModel.uiState.value.session)
 
         advanceUntilIdle()
@@ -78,6 +81,7 @@ class SignInViewModelTest {
         coEvery { repository.signIn("made.up.token") } returns SignInResult.SignedIn(admin)
 
         assertEquals(SessionState.SignedIn(admin), signIn())
+        coVerify(exactly = 1) { phone.register() }
     }
 
     @Test
@@ -85,6 +89,7 @@ class SignInViewModelTest {
         coEvery { repository.signIn(any()) } returns SignInResult.NotAdmin
 
         assertEquals(SessionState.SignedOut(SignInError.AccessDenied("admin@example.com")), signIn())
+        coVerify(exactly = 0) { phone.register() }
     }
 
     @Test
@@ -152,7 +157,13 @@ class SignInViewModelTest {
         advanceUntilIdle()
 
         assertEquals(SessionState.SignedOut(), viewModel.uiState.value.session)
-        coVerify { repository.signOut() }
+        // The back end only removes the phone while the session is open.
+        coVerifyOrder {
+            phone.register()
+            phone.remove()
+            repository.signOut()
+            phone.unregister()
+        }
     }
 
     @Test
@@ -169,5 +180,7 @@ class SignInViewModelTest {
             viewModel.uiState.value,
         )
         coVerify { repository.forgetSession() }
+        coVerify { phone.unregister() }
+        coVerify(exactly = 0) { phone.remove() }
     }
 }
