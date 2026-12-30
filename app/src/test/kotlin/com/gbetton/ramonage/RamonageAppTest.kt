@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gbetton.ramonage.core.ui.theme.AppTheme
 import com.gbetton.ramonage.feature.customers.CustomersUiState
@@ -96,9 +97,9 @@ class RamonageAppTest {
         signedIn(ALEX)
         compose.onNodeWithText("Réglages").performClick()
 
-        compose.onNodeWithText("Thème sombre").assertIsOn().performClick()
+        compose.onNodeWithText("Thème sombre").performScrollTo().assertIsOn().performClick()
 
-        compose.onNodeWithText("Thème sombre").assertIsOff()
+        compose.onNodeWithText("Thème sombre").performScrollTo().assertIsOff()
         assertEquals(listOf(AppTheme.DARK, AppTheme.LIGHT), shown)
     }
 

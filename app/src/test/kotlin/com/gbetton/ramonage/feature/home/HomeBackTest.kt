@@ -20,6 +20,8 @@ import com.gbetton.ramonage.feature.customers.customerCallbacks
 import com.gbetton.ramonage.feature.customers.customerList
 import com.gbetton.ramonage.feature.customers.shown
 import com.gbetton.ramonage.feature.phone.RequestKind
+import com.gbetton.ramonage.feature.settings.NotificationsChoice
+import com.gbetton.ramonage.feature.settings.SettingsChoices
 import com.gbetton.ramonage.feature.settings.SettingsContent
 import com.gbetton.ramonage.feature.settings.ThemeChoice
 import com.gbetton.ramonage.feature.signin.SignedInAdmin
@@ -56,7 +58,11 @@ class HomeBackTest {
                         SettingsContent(
                             admin = SignedInAdmin("admin@example.com", "Alex Bernard"),
                             update = updateState(),
-                            theme = ThemeChoice(AppTheme.DARK) {},
+                            choices = SettingsChoices(
+                                ThemeChoice(AppTheme.DARK) {
+                                },
+                                NotificationsChoice(emptySet()) {},
+                            ),
                             onUpdate = {},
                             onSignOut = {},
                         )

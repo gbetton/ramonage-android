@@ -330,6 +330,9 @@
 
     <string name="settings_title">Réglages</string>
     <string name="settings_account_and_app">Compte et application</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="notifications_on">Activées</string>
+    <string name="notifications_off">Désactivées</string>
     <!-- The kinds of notifications, here and in the settings of Android, where the group and the descriptions show. -->
     <string name="notifications_group">Demandes</string>
     <string name="notifications_appointment_requests">Demandes de rendez-vous</string>
