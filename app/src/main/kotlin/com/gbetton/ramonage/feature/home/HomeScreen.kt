@@ -87,6 +87,10 @@ data class AppointmentFormRoute(
 @Serializable
 data object AppointmentRequestsRoute : NavKey
 
+/** The day of the slot chosen in the appointment request [id]. */
+@Serializable
+data class RequestDayRoute(val id: String) : NavKey
+
 @Serializable
 data object CallbackRequestsRoute : NavKey
 
@@ -184,7 +188,7 @@ fun HomeScreen(
                 onSignOut()
             }
         },
-        requests = requests.tabs(),
+        requests = requests.tabs(appointments.agenda),
         screens = HomeScreens(
             customerList = { actions, messages ->
                 val pages = customers.pages.collectAsLazyPagingItems()
@@ -311,7 +315,12 @@ fun HomeContent(
                     }
                 }
                 appointmentEntries(backStack, screens, messages) { backStack.add(CustomerRoute(it)) }
-                entry<AppointmentRequestsRoute> { requests.appointments.content(messages.host) }
+                entry<AppointmentRequestsRoute> {
+                    requests.appointments.content({ backStack.add(RequestDayRoute(it)) }, messages.host)
+                }
+                entry<RequestDayRoute> { route ->
+                    requests.appointments.day(route.id, { backStack.goBack() }, messages.host)
+                }
                 entry<CallbackRequestsRoute> { requests.callbacks.content(messages.host) }
                 entry<SettingsRoute> { settings() }
             },

@@ -66,6 +66,7 @@ import com.gbetton.ramonage.feature.customers.customer
 import com.gbetton.ramonage.feature.customers.customerCallbacks
 import com.gbetton.ramonage.feature.customers.customerList
 import com.gbetton.ramonage.feature.home.AppointmentFormRoute
+import com.gbetton.ramonage.feature.home.AppointmentRequestsTab
 import com.gbetton.ramonage.feature.home.HomeContent
 import com.gbetton.ramonage.feature.home.HomeScreens
 import com.gbetton.ramonage.feature.home.RequestsTab
@@ -73,7 +74,12 @@ import com.gbetton.ramonage.feature.home.RequestsTabs
 import com.gbetton.ramonage.feature.request.AppointmentRequestsActions
 import com.gbetton.ramonage.feature.request.AppointmentRequestsContent
 import com.gbetton.ramonage.feature.request.AppointmentRequestsUiState
+import com.gbetton.ramonage.feature.request.RequestDayActions
+import com.gbetton.ramonage.feature.request.RequestDayContent
+import com.gbetton.ramonage.feature.request.RequestDayUiState
 import com.gbetton.ramonage.feature.request.sampleAppointmentRequests
+import com.gbetton.ramonage.feature.request.sampleRequestDay
+import com.gbetton.ramonage.feature.request.sampleRequestRoads
 import com.gbetton.ramonage.feature.route.DayRouteButton
 import com.gbetton.ramonage.feature.route.DayRouteUiState
 import com.gbetton.ramonage.feature.settings.SettingsContent
@@ -191,16 +197,34 @@ class UserGuideScreenshots {
 
     private val sampleRequests =
         RequestsTabs(
-            appointments = RequestsTab(sampleAppointmentRequests.size) { SampleAppointmentRequests(it) },
+            appointments =
+            AppointmentRequestsTab(
+                sampleAppointmentRequests.size,
+                content = { onShowDay, messages -> SampleAppointmentRequests(onShowDay, messages) },
+                day = { _, onBack, messages -> SampleRequestDay(onBack, messages) },
+            ),
             callbacks = RequestsTab(sampleCallbackRequests.size) { SampleCallbackRequests(it) },
         )
 
     @Composable
-    private fun SampleAppointmentRequests(messages: SnackbarHostState) = AppointmentRequestsContent(
-        AppointmentRequestsUiState(sampleAppointmentRequests),
-        AppointmentRequestsActions(onRefresh = {}, onChoose = { _, _ -> }),
+    private fun SampleRequestDay(onBack: () -> Unit, messages: SnackbarHostState) = RequestDayContent(
+        RequestDayUiState(
+            AppointmentRequestsUiState(sampleAppointmentRequests),
+            sampleAppointmentRequests[0],
+            sampleRequestDay,
+            sampleRequestRoads,
+        ),
+        RequestDayActions(onBack, onRefresh = {}, onChoose = {}),
         messages = messages,
     )
+
+    @Composable
+    private fun SampleAppointmentRequests(onShowDay: (String) -> Unit, messages: SnackbarHostState) =
+        AppointmentRequestsContent(
+            AppointmentRequestsUiState(sampleAppointmentRequests),
+            AppointmentRequestsActions(onRefresh = {}, onChoose = { _, _ -> }, onShowDay),
+            messages = messages,
+        )
 
     @Composable
     private fun SampleCallbackRequests(messages: SnackbarHostState) = CallbackRequestsContent(
@@ -332,6 +356,14 @@ class UserGuideScreenshots {
         showApp()
         compose.onNodeWithText("Demandes", useUnmergedTree = true).performClick()
         capture("appointment-requests")
+    }
+
+    @Test
+    fun `appointment-request-day`() {
+        showApp()
+        compose.onNodeWithText("Demandes", useUnmergedTree = true).performClick()
+        compose.onNodeWithContentDescription("Voir dans le calendrier la demande de Camille Durand").performClick()
+        capture("appointment-request-day")
     }
 
     @Test

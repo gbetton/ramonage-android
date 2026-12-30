@@ -57,8 +57,15 @@ fun AppointmentRequestsContent(
     }
 }
 
-/** What the list of requests asks of the app: load it again, choose a slot of a request, by its place from 0. */
-class AppointmentRequestsActions(val onRefresh: () -> Unit, val onChoose: (id: String, slot: Int) -> Unit)
+/**
+ * What the list of requests asks of the app: load it again, choose a slot of the request of an id, by its place from
+ * 0, show the day of the slot chosen in the request of an id.
+ */
+class AppointmentRequestsActions(
+    val onRefresh: () -> Unit,
+    val onChoose: (id: String, slot: Int) -> Unit,
+    val onShowDay: (id: String) -> Unit,
+)
 
 /** The cards of the [requests], or that there is none. */
 private fun LazyListScope.requests(
@@ -81,6 +88,7 @@ private fun LazyListScope.requests(
             request = request,
             chosen = state.chosenSlot(request),
             onChoose = { actions.onChoose(request.id, it) },
+            onShowDay = { actions.onShowDay(request.id) },
             messages = messages,
         )
     }

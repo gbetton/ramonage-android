@@ -81,7 +81,12 @@ class HomeScreenTest {
     )
 
     private fun requests() = RequestsTabs(
-        appointments = RequestsTab(toAnswer) { Text("Rendez-vous demandés") },
+        appointments =
+        AppointmentRequestsTab(
+            toAnswer,
+            content = { onShowDay, _ -> TextButton(onClick = { onShowDay("a1") }) { Text("Rendez-vous demandés") } },
+            day = { id, onBack, _ -> TextButton(onClick = onBack) { Text("Journée de $id") } },
+        ),
         callbacks = RequestsTab(toHandle) { Text("Visiteurs à rappeler") },
     )
 
@@ -218,6 +223,18 @@ class HomeScreenTest {
 
         compose.onNodeWithText("Rendez-vous demandés").assertIsDisplayed()
         compose.onNodeWithContentDescription("Demandes, 3 à traiter").assertIsSelected()
+    }
+
+    @Test
+    fun `opens the day of an appointment request in its tab, and goes back to the requests`() {
+        compose.onNodeWithText("Demandes", useUnmergedTree = true).performClick()
+
+        compose.onNodeWithText("Rendez-vous demandés").performClick()
+        compose.onNodeWithText("Journée de a1").assertIsDisplayed()
+        compose.onNode(hasText("Demandes") and isSelectable()).assertIsSelected()
+        compose.onNodeWithText("Journée de a1").performClick()
+
+        compose.onNodeWithText("Rendez-vous demandés").assertIsDisplayed()
     }
 
     @Test
