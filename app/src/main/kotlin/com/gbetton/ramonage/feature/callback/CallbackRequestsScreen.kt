@@ -46,7 +46,6 @@ fun CallbackRequestsContent(
             FirstLoad(stringResource(R.string.callback_requests_loading), Modifier.weight(1f))
         } else {
             RefreshableList(
-                firstLoad = false,
                 refreshing = state.loading,
                 onRefresh = callbacks::refresh,
                 modifier = Modifier.weight(1f),

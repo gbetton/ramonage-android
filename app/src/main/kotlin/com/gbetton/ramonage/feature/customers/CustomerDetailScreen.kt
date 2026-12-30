@@ -2,6 +2,7 @@ package com.gbetton.ramonage.feature.customers
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +25,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -61,19 +64,22 @@ fun CustomerDetailContent(
     val error = state.error.takeIf { state.id == id }
     Column(modifier = modifier.fillMaxSize()) {
         ScreenTopBar(title = customer?.fullName.orEmpty(), onBack = onBack)
-        RefreshableList(
-            firstLoad = customer == null && error == null,
-            refreshing = state.loading,
-            onRefresh = onRefresh,
-            modifier = Modifier.weight(1f),
-        ) {
-            error?.let { item { CustomersErrorAlert(it, onRefresh) } }
-            customer?.let {
-                item { QuickActions(it, messages, actions.onNewAppointment) }
-                item { ContactCard(it) }
-                item { InstallationCard(it) }
-                it.notes?.let { notes -> item { NotesCard(notes) } }
-                item { actions.appointments() }
+        if (customer == null && error == null) {
+            Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) { CircularProgressIndicator() }
+        } else {
+            RefreshableList(
+                refreshing = state.loading,
+                onRefresh = onRefresh,
+                modifier = Modifier.weight(1f),
+            ) {
+                error?.let { item { CustomersErrorAlert(it, onRefresh) } }
+                customer?.let {
+                    item { QuickActions(it, messages, actions.onNewAppointment) }
+                    item { ContactCard(it) }
+                    item { InstallationCard(it) }
+                    it.notes?.let { notes -> item { NotesCard(notes) } }
+                    item { actions.appointments() }
+                }
             }
         }
         SnackbarHost(messages, Modifier.fillMaxWidth())
