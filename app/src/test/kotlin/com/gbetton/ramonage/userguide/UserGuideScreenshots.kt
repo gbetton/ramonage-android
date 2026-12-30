@@ -331,7 +331,7 @@ class UserGuideScreenshots {
     @Test
     fun settings() {
         showApp()
-        compose.onNodeWithText("Configuration", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Réglages", useUnmergedTree = true).performClick()
         capture("settings")
     }
 
