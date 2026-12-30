@@ -12,8 +12,8 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 /**
- * Loads into [state] what the form of an appointment shows around it: how the roads are shown, the agenda of each
- * month seen, and the roads to the customers that can change the colors, each asked once.
+ * Loads into [state] what the form of an appointment needs around it: how long the services take, how the roads are
+ * shown, the agenda of each month seen, and the roads to the customers that can change the colors, each asked once.
  */
 internal class AvailabilityLoader(
     private val repository: AppointmentsRepository,
@@ -28,7 +28,10 @@ internal class AvailabilityLoader(
     private val asked = mutableSetOf<String>()
     private var pendingRoads = 0
 
-    /** Loads the settings, the month of the day [date] and those searched for the next free slots. */
+    /**
+     * Loads the settings, the time that the services take, the month of the day [date] and those searched for the next
+     * free slots.
+     */
     fun start(date: LocalDate) {
         launch {
             val travel = repository.travel()
@@ -46,6 +49,18 @@ internal class AvailabilityLoader(
                 }
             }
             askSearchRoads()
+        }
+        launch {
+            val durations = repository.serviceDurations()
+            state.update {
+                when (durations) {
+                    is ApiResult.Success -> it.copy(durations = durations.value)
+
+                    // Without the durations, the end is proposed an hour after the start.
+                    is ApiResult.Failure ->
+                        it.copy(sessionExpired = it.sessionExpired || durations.error.isSessionExpired)
+                }
+            }
         }
         // The month of the day, then those of the next free slots, each asked once.
         (

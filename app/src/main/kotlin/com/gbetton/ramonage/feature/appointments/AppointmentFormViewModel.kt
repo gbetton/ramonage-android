@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gbetton.ramonage.RamonageApplication
+import com.gbetton.ramonage.api.model.ServiceKind
 import com.gbetton.ramonage.core.network.ApiError
 import com.gbetton.ramonage.core.network.ApiResult
 import com.gbetton.ramonage.core.network.httpCode
@@ -50,11 +51,13 @@ enum class SaveError {
  *   customer's details.
  * @param customerSearch the text typed to find the customer of a new appointment.
  * @param initial the values the form opened with: closing it once they are changed asks for a confirmation.
- * @param endChosen whether the end was chosen: a new start then keeps it while it can.
+ * @param endChosen whether the end was chosen: a new start or other services then keep it while they can.
  * @param submitted whether *Enregistrer* was tapped: the end then shows its error.
  * @param nearness up to how many kilometers or minutes another appointment is near.
  * @param month the month shown by the calendar.
  * @param months the agenda of each month loaded, with the appointment changed in it.
+ * @param durations how long each service takes, in minutes, null while not known: the end proposed is then an hour
+ *   after the start.
  * @param travel how the roads are shown and compared, null until known.
  * @param roads the roads from the customer to the others asked so far.
  * @param roadsToNext the roads from the appointments of each day chosen so far to the next one of their day, by the id
@@ -80,6 +83,7 @@ data class AppointmentFormUiState(
     val month: YearMonth? = null,
     val months: Map<YearMonth, PeriodSchedule> = emptyMap(),
     val monthError: ApiError? = null,
+    val durations: Map<ServiceKind, Int>? = null,
     val travel: Travel? = null,
     val roads: Map<String, Road> = emptyMap(),
     val roadsToNext: Map<LocalDate, Map<String, Road>> = emptyMap(),
@@ -115,6 +119,18 @@ data class AppointmentFormUiState(
     /** Whether to show that no start is chosen: once the form was submitted. */
     val startMissing: Boolean
         get() = submitted && values?.start == null
+
+    /**
+     * [values] with the end that follows their start and their services: the one chosen while it can, or the one
+     * proposed. The end stays as it is without a start, and until the working hours are known.
+     */
+    fun withEnd(values: AppointmentFormValues): AppointmentFormValues {
+        val start = values.start
+        val hours = months.values.firstOrNull()?.hours
+        if (start == null || hours == null) return values
+        val minutes = durations?.let { values.services.sumOf(it::getValue) } ?: USUAL_MINUTES
+        return values.copy(end = endAfter(hours, start, minutes, chosen = values.end.takeIf { endChosen }))
+    }
 
     /** The day [date], without the appointment changed, once its month is loaded. */
     fun day(date: LocalDate): DaySchedule? = months[YearMonth.from(date)]?.day(date, appointment?.id)
@@ -228,22 +244,23 @@ class AppointmentFormViewModel(
 
     /** Sets the start, from the menu or the day's slots, and moves the end with it unless it was chosen. */
     fun chooseStart(start: Int) = state.update { current ->
-        val hours = current.months.values.firstOrNull()?.hours
-        val values = current.values
-        val end = if (hours == null) values?.end else endAfter(hours, start, values?.end, current.endChosen)
-        current.copy(values = values?.copy(start = start, end = end))
+        current.copy(values = current.values?.copy(start = start)?.let(current::withEnd))
     }
 
     /**
      * The customer, the services, the day, the end or the notes chosen, the notes kept to [MAX_NOTES_LENGTH]
      * characters. Another day loads its month, which the calendar shows, as for a suggested slot, and the roads between
-     * its appointments; another customer asks the roads from it.
+     * its appointments; another customer asks the roads from it; other services move the end with the time they take,
+     * unless it was chosen.
      */
     fun change(values: AppointmentFormValues) {
         val before = state.value.values
+        val otherServices = values.services.isNotEmpty() && values.services != before?.services
         state.update {
             it.copy(
-                values = values.copy(notes = values.notes.take(MAX_NOTES_LENGTH)),
+                values =
+                (if (otherServices) it.withEnd(values) else values)
+                    .copy(notes = values.notes.take(MAX_NOTES_LENGTH)),
                 endChosen = it.endChosen || values.end != before?.end,
                 month = if (values.date != before?.date) YearMonth.from(values.date) else it.month,
             )

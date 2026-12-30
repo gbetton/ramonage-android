@@ -42,7 +42,7 @@ const val MAX_NOTES_LENGTH = 2000
 /** The latest end of an appointment that starts outside the working hours: it ends on the day it starts. */
 private const val LAST_END_OF_DAY = DAY_MINUTES - SLOT_MINUTES
 
-/** The usual length of a visit, proposed once the start is chosen. */
+/** The usual length of a visit: in the car, and while the time that the services take is not known. */
 internal const val USUAL_MINUTES = 60
 
 /** The form of the appointment [appointment] of the day [date]. */
@@ -96,17 +96,18 @@ private fun withCurrent(times: List<Int>, current: Int?): List<Int> =
     if (current == null || current in times) times else (times + current).sorted()
 
 /**
- * The end proposed once the start is chosen: an hour later, the usual length of a visit, or half an hour later at the
- * end of a period; null when no end can follow it.
+ * The end proposed once the start is chosen: after the [minutes] that the services take, or at the end of the period
+ * when it comes first, as on the web; null when no end can follow it.
  */
-fun proposedEnd(hours: WorkingHours, start: Int): Int? {
-    val ends = endsAfter(hours, start)
-    return listOf(start + USUAL_MINUTES, start + SLOT_MINUTES).find { it in ends }
-}
+fun proposedEnd(hours: WorkingHours, start: Int, minutes: Int): Int? =
+    endsAfter(hours, start).lastOrNull { it <= start + minutes }
 
-/** The end once the start changes: the one chosen if it still can end the appointment, or the one proposed. */
-fun endAfter(hours: WorkingHours, start: Int, end: Int?, endChosen: Boolean): Int? =
-    if (endChosen && end != null && end in endsAfter(hours, start)) end else proposedEnd(hours, start)
+/**
+ * The end once the start or the services change: [chosen], the one chosen if any, while it still can end the
+ * appointment, or the one proposed after [minutes].
+ */
+fun endAfter(hours: WorkingHours, start: Int, minutes: Int, chosen: Int?): Int? =
+    chosen?.takeIf { it in endsAfter(hours, start) } ?: proposedEnd(hours, start, minutes)
 
 /** What is wrong with the end of the form, or null when it is valid. */
 fun AppointmentFormValues.endError(): EndError? = when {

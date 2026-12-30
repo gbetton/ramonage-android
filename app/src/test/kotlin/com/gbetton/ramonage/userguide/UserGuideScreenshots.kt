@@ -52,6 +52,7 @@ import com.gbetton.ramonage.feature.appointments.TravelsRepository
 import com.gbetton.ramonage.feature.appointments.appointment
 import com.gbetton.ramonage.feature.appointments.sampleDay
 import com.gbetton.ramonage.feature.appointments.sampleTravels
+import com.gbetton.ramonage.feature.appointments.serviceDurations
 import com.gbetton.ramonage.feature.appointments.workingHours
 import com.gbetton.ramonage.feature.callback.CallbackRequests
 import com.gbetton.ramonage.feature.callback.CallbackRequestsContent
@@ -143,6 +144,7 @@ class UserGuideScreenshots {
     private fun showApp(search: String = "", theme: AppTheme = AppTheme.DARK) {
         coEvery { addresses.suggest(any()) } returns ApiResult.Success(emptyList())
         coEvery { appointmentsRepository.travel() } returns ApiResult.Success(Travel.DISTANCE)
+        coEvery { appointmentsRepository.serviceDurations() } returns ApiResult.Success(serviceDurations)
         coEvery { appointmentsRepository.period(any(), any()) } returns ApiResult.Success(sampleMonth)
         coEvery { appointmentsRepository.roads(any(), any()) } returns ApiResult.Success(sampleRoads)
         coEvery { travelsRepository.roadsToNext(any()) } returns ApiResult.Success(sampleTravels.roads)

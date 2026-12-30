@@ -37,25 +37,26 @@ class AppointmentFormTest {
     }
 
     @Test
-    fun `proposes an end an hour later, or half an hour at the end of a period`() {
-        assertEquals(minutesOf("10:00"), proposedEnd(workingHours, minutesOf("09:00")))
-        assertEquals(minutesOf("12:00"), proposedEnd(workingHours, minutesOf("11:30")))
-        assertNull(proposedEnd(workingHours, minutesOf("23:30")))
+    fun `proposes an end after the time of the services, or at the end of the period`() {
+        assertEquals(minutesOf("10:00"), proposedEnd(workingHours, minutesOf("09:00"), minutes = 60))
+        assertEquals(minutesOf("12:00"), proposedEnd(workingHours, minutesOf("09:00"), minutes = 180))
+        assertEquals(minutesOf("12:00"), proposedEnd(workingHours, minutesOf("11:30"), minutes = 60))
+        assertNull(proposedEnd(workingHours, minutesOf("23:30"), minutes = 60))
     }
 
     @Test
     fun `keeps the end chosen while it can follow the new start, and proposes one otherwise`() {
         assertEquals(
             minutesOf("11:30"),
-            endAfter(workingHours, minutesOf("09:00"), minutesOf("11:30"), endChosen = true),
+            endAfter(workingHours, minutesOf("09:00"), minutes = 60, chosen = minutesOf("11:30")),
         )
         assertEquals(
             minutesOf("10:00"),
-            endAfter(workingHours, minutesOf("09:00"), minutesOf("11:30"), endChosen = false),
+            endAfter(workingHours, minutesOf("09:00"), minutes = 60, chosen = null),
         )
         assertEquals(
             minutesOf("15:00"),
-            endAfter(workingHours, minutesOf("14:00"), minutesOf("11:30"), endChosen = true),
+            endAfter(workingHours, minutesOf("14:00"), minutes = 60, chosen = minutesOf("11:30")),
         )
     }
 

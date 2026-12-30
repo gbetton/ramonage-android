@@ -5,6 +5,9 @@ import com.gbetton.ramonage.api.model.ServiceKind
 /** 08:00 – 12:00, then 13:30 – 17:30. */
 val workingHours = WorkingHours(morning = Period(8 * 60, 12 * 60), afternoon = Period(13 * 60 + 30, 17 * 60 + 30))
 
+/** How long the services take on a new instance. */
+val serviceDurations = mapOf(ServiceKind.CHIMNEY_SWEEPING to 60, ServiceKind.ROOF_CLEANING to 120)
+
 /** An appointment of a made-up customer, from [start] to [end], "09:30", in [town]. */
 fun appointment(
     start: String,

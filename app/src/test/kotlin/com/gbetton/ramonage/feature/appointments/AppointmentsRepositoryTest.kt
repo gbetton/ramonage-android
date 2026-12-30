@@ -4,6 +4,7 @@ import com.gbetton.ramonage.api.AbsencesApi
 import com.gbetton.ramonage.api.AppointmentsApi
 import com.gbetton.ramonage.api.DistancesApi
 import com.gbetton.ramonage.api.PlanningApi
+import com.gbetton.ramonage.api.ServiceDurationsApi
 import com.gbetton.ramonage.api.WorkingHoursApi
 import com.gbetton.ramonage.api.model.ServiceKind
 import com.gbetton.ramonage.core.network.ApiClient
@@ -54,6 +55,9 @@ class AppointmentsRepositoryTest {
 
                         url.encodedPath == "/api/planning-settings" -> json("""{"travel":"$travel"}""")
 
+                        url.encodedPath == "/api/service-durations" ->
+                            json("""{"chimneySweeping":90,"roofCleaning":150}""")
+
                         url.encodedPath.endsWith("/appointments") -> json(appointments, appointmentsCode)
 
                         url.encodedPath.endsWith("/appointment-dates") ->
@@ -84,6 +88,7 @@ class AppointmentsRepositoryTest {
                 absences = retrofit.create(AbsencesApi::class.java),
                 distances = retrofit.create(DistancesApi::class.java),
                 planning = retrofit.create(PlanningApi::class.java),
+                serviceDurations = retrofit.create(ServiceDurationsApi::class.java),
             ),
             ioDispatcher = StandardTestDispatcher(testScheduler),
         )
@@ -205,6 +210,14 @@ class AppointmentsRepositoryTest {
         assertEquals(ApiResult.Success(Travel.DISTANCE), repository().travel())
         travel = "time"
         assertEquals(ApiResult.Success(Travel.TIME), repository().travel())
+    }
+
+    @Test
+    fun `gives how long each service takes`() = runTest {
+        assertEquals(
+            ApiResult.Success(mapOf(ServiceKind.CHIMNEY_SWEEPING to 90, ServiceKind.ROOF_CLEANING to 150)),
+            repository().serviceDurations(),
+        )
     }
 
     @Test
