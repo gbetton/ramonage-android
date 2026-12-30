@@ -161,6 +161,14 @@ left: the request leaves the list, as on the web.
 <img src="docs/images/callback-requests.png" alt="List of callback requests with their numbers, call buttons and check buttons" width="270">
 <img src="docs/images/callback-request-swipe.png" alt="Card of a callback request swiped to the left, which shows Traitée" width="270">
 
+### Notifications
+
+While an administrator is signed in, the phone shows a notification as soon as a customer asks for an appointment
+(**Nouvelle demande de RDV**) or someone asks to be called back (**Nouvelle demande de rappel**), even when the app is
+closed. It says nothing about the customer, as a locked phone shows it too. Tapping it opens the list of these requests;
+a form being filled in stays behind, with the back gesture. A second request of the same kind replaces the notification
+of the first one. From Android 13 on, the app asks for the permission once, after the first sign-in.
+
 ### Settings
 
 The **Réglages** tab shows the account signed in and the version of the app. When a newer version is published,
@@ -281,7 +289,10 @@ Details:
 - **Messages of the server:** `POST /api/phones` gives the back end the Firebase installation ID of the phone, each time
   Firebase registers it (`onRegistered`): `PhoneRepository` asks for it at each launch and each sign-in, and never while
   nobody is signed in, as `firebase_messaging_auto_init_enabled` is off. "Se déconnecter" sends it to
-  `POST /api/phones/removal` while the session is open, then ends the registration, as a lost session does.
+  `POST /api/phones/removal` while the session is open, then ends the registration, as a lost session does. A message
+  only has a `kind` (`RequestKind`); `PhoneMessagingService` ignores one it does not know, or that comes once signed out.
+  `RequestNotifications` shows a single notification by kind, as the back end may send a message twice, in a channel
+  of its own.
 - **Lost session:** without a session, the back end answers 401 to a reading and 403 to a change.
   `SessionRenewalInterceptor` then asks Google for a one-time server code of the administrator last signed in, without
   showing anything, has `POST /api/sign-in/google/code` open a new session with it, and sends the request again: the

@@ -14,6 +14,8 @@ import com.gbetton.ramonage.feature.appointments.AppointmentsViewModel
 import com.gbetton.ramonage.feature.appointments.DayUiState
 import com.gbetton.ramonage.feature.callback.CallbackRequestsContent
 import com.gbetton.ramonage.feature.callback.CallbackRequestsViewModel
+import com.gbetton.ramonage.feature.phone.RequestKind
+import com.gbetton.ramonage.feature.phone.RequestToOpenViewModel
 import com.gbetton.ramonage.feature.request.AppointmentRequestsActions
 import com.gbetton.ramonage.feature.request.AppointmentRequestsContent
 import com.gbetton.ramonage.feature.request.AppointmentRequestsViewModel
@@ -51,8 +53,17 @@ class AppointmentRequestsTab(
     val day: @Composable (id: String, onBack: () -> Unit, messages: SnackbarHostState) -> Unit,
 )
 
-/** The tabs of the requests: the customers who ask for an appointment, and the visitors to call back. */
-class RequestsTabs(val appointments: AppointmentRequestsTab, val callbacks: RequestsTab) {
+/**
+ * The tabs of the requests: the customers who ask for an appointment, and the visitors to call back.
+ *
+ * @param toOpen the requests to show now, as a notification was touched; calls [onOpened] once done.
+ */
+class RequestsTabs(
+    val appointments: AppointmentRequestsTab,
+    val callbacks: RequestsTab,
+    val toOpen: RequestKind? = null,
+    val onOpened: () -> Unit = {},
+) {
     /** The number that [tab] shows; none when 0. */
     internal fun toHandle(tab: Tab): Int = when (tab) {
         Tab.APPOINTMENT_REQUESTS -> appointments.toHandle
@@ -66,6 +77,7 @@ internal class RequestsViewModels(
     val appointments: AppointmentRequestsViewModel,
     val roads: RequestRoadsViewModel,
     val callbacks: CallbackRequestsViewModel,
+    val toOpen: RequestToOpenViewModel,
 ) {
     fun refresh() {
         appointments.refresh()
@@ -85,6 +97,7 @@ internal fun rememberRequestsViewModels() = RequestsViewModels(
     appointments = viewModel(factory = AppointmentRequestsViewModel.Factory),
     roads = viewModel(factory = RequestRoadsViewModel.Factory),
     callbacks = viewModel(factory = CallbackRequestsViewModel.Factory),
+    toOpen = viewModel(),
 )
 
 /** Their tabs, with the number of requests to handle; [agenda] gives the day of a slot asked for. */
@@ -92,6 +105,7 @@ internal fun rememberRequestsViewModels() = RequestsViewModels(
 internal fun RequestsViewModels.tabs(agenda: AppointmentsViewModel): RequestsTabs {
     val appointmentsState by appointments.uiState.collectAsStateWithLifecycle()
     val callbacksState by callbacks.uiState.collectAsStateWithLifecycle()
+    val kind by toOpen.kind.collectAsStateWithLifecycle()
     return RequestsTabs(
         appointments =
         AppointmentRequestsTab(
@@ -101,6 +115,12 @@ internal fun RequestsViewModels.tabs(agenda: AppointmentsViewModel): RequestsTab
         ),
         callbacks = RequestsTab(callbacksState.toHandleCount) { messages ->
             CallbackRequestsEntry(callbacks, messages)
+        },
+        toOpen = kind,
+        onOpened = {
+            // Their tab may already be shown, without the new request.
+            refresh()
+            toOpen.opened()
         },
     )
 }
