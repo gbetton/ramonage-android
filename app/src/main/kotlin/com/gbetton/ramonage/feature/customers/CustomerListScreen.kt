@@ -1,6 +1,5 @@
 package com.gbetton.ramonage.feature.customers
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -119,12 +117,7 @@ private fun LoadedCustomers(
         modifier = modifier,
     ) {
         (refresh as? LoadState.Error)?.pageError?.let { error ->
-            if (empty && error == ApiError.Network) {
-                item { ServerUnreachableAlert(customers::retry) }
-                greyCards()
-            } else {
-                item { CustomersErrorAlert(error, customers::retry) }
-            }
+            loadFailure(error, nothingShown = empty, customers::retry) { CustomersErrorAlert(error, customers::retry) }
         }
         if (empty && refresh is LoadState.NotLoading) emptyMessage(count)
         items(customers.itemCount, key = customers.itemKey { it.id }) { index -> customers[index]?.let { card(it) } }
@@ -218,22 +211,6 @@ internal fun RefreshableList(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             content = content,
-        )
-    }
-}
-
-@Composable
-internal fun CountBadge(text: String) {
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge,
-            color = RamonageTheme.colors.secondary,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
         )
     }
 }

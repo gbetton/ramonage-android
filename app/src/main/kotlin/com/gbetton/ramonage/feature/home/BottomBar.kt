@@ -20,20 +20,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.gbetton.ramonage.R
 import com.gbetton.ramonage.core.ui.theme.Ember
 import com.gbetton.ramonage.core.ui.theme.EmberBright
 import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 
-/** The bar at the bottom of the screens, which leads to the tabs; the Rappels one shows [toHandle], unless it is 0. */
+/** The bar at the bottom of the screens, which leads to the tabs; each shows its number [toHandle], unless it is 0. */
 @Composable
-internal fun BottomBar(selected: Tab, toHandle: Int, onSelect: (Tab) -> Unit) {
+internal fun BottomBar(selected: Tab, toHandle: (Tab) -> Int, onSelect: (Tab) -> Unit) {
     Column {
         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
         NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
             Tab.entries.forEach { tab ->
-                val count = if (tab == Tab.CALLBACK_REQUESTS) toHandle else 0
+                val count = toHandle(tab)
                 NavigationBarItem(
                     selected = tab == selected,
                     onClick = { onSelect(tab) },
@@ -79,8 +81,12 @@ private fun TabLabel(tab: Tab, count: Int, selected: Boolean) {
     val described = if (count > 0) stringResource(R.string.tab_to_handle, name, count) else null
     Text(
         text = name,
-        style = MaterialTheme.typography.labelMedium,
+        // Five names side by side: without the space that Material 3 adds between the letters.
+        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp),
         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+        // On a narrow phone, over the space between the tabs rather than on two lines.
+        softWrap = false,
+        overflow = TextOverflow.Visible,
         modifier = Modifier.semantics { described?.let { contentDescription = it } },
     )
 }

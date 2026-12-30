@@ -66,9 +66,14 @@ import com.gbetton.ramonage.feature.customers.customer
 import com.gbetton.ramonage.feature.customers.customerCallbacks
 import com.gbetton.ramonage.feature.customers.customerList
 import com.gbetton.ramonage.feature.home.AppointmentFormRoute
-import com.gbetton.ramonage.feature.home.CallbackRequestsTab
 import com.gbetton.ramonage.feature.home.HomeContent
 import com.gbetton.ramonage.feature.home.HomeScreens
+import com.gbetton.ramonage.feature.home.RequestsTab
+import com.gbetton.ramonage.feature.home.RequestsTabs
+import com.gbetton.ramonage.feature.request.AppointmentRequestsActions
+import com.gbetton.ramonage.feature.request.AppointmentRequestsContent
+import com.gbetton.ramonage.feature.request.AppointmentRequestsUiState
+import com.gbetton.ramonage.feature.request.sampleAppointmentRequests
 import com.gbetton.ramonage.feature.route.DayRouteButton
 import com.gbetton.ramonage.feature.route.DayRouteUiState
 import com.gbetton.ramonage.feature.settings.SettingsContent
@@ -147,7 +152,7 @@ class UserGuideScreenshots {
                             onSignOut = {},
                         )
                     },
-                    callbackRequests = CallbackRequestsTab(sampleCallbackRequests.size) { SampleCallbackRequests(it) },
+                    requests = sampleRequests,
                     screens =
                     HomeScreens(
                         // As the back end finds them.
@@ -183,6 +188,19 @@ class UserGuideScreenshots {
             }
         }
     }
+
+    private val sampleRequests =
+        RequestsTabs(
+            appointments = RequestsTab(sampleAppointmentRequests.size) { SampleAppointmentRequests(it) },
+            callbacks = RequestsTab(sampleCallbackRequests.size) { SampleCallbackRequests(it) },
+        )
+
+    @Composable
+    private fun SampleAppointmentRequests(messages: SnackbarHostState) = AppointmentRequestsContent(
+        AppointmentRequestsUiState(sampleAppointmentRequests),
+        AppointmentRequestsActions(onRefresh = {}, onChoose = { _, _ -> }),
+        messages = messages,
+    )
 
     @Composable
     private fun SampleCallbackRequests(messages: SnackbarHostState) = CallbackRequestsContent(
@@ -307,6 +325,13 @@ class UserGuideScreenshots {
         compose.onNodeWithContentDescription("Nouveau rendez-vous le lundi 14 décembre").performClick()
         compose.onNodeWithTag("customer").performTextInput("ann")
         capture("appointment-new")
+    }
+
+    @Test
+    fun `appointment-requests`() {
+        showApp()
+        compose.onNodeWithText("Demandes", useUnmergedTree = true).performClick()
+        capture("appointment-requests")
     }
 
     @Test

@@ -28,6 +28,8 @@
     <!-- The bottom bar. -->
     <string name="tab_customers">Clients</string>
     <string name="tab_appointments">Rendez-vous</string>
+    <!-- Short for "Demandes de RDV", the title of the screen. -->
+    <string name="tab_appointment_requests">Demandes</string>
     <!-- Short for "Demandes de rappel", the title of the screen. -->
     <string name="tab_callback_requests">Rappels</string>
     <!-- What TalkBack says of a tab with a number: "Rappels, 3 à traiter". -->
@@ -165,6 +167,26 @@
     <string name="callback_request_not_handled">La demande n\'a pas pu être marquée comme traitée. Réessayez.</string>
     <string name="service_chimney_sweeping">Ramonage</string>
     <string name="service_roof_cleaning">Nettoyage de toit</string>
+
+    <!-- The appointments that customers ask for, with the words of ramonage-web's page. -->
+    <string name="appointment_requests_title">Demandes de RDV</string>
+    <string name="appointment_requests_loading">Chargement des demandes de rendez-vous</string>
+    <string name="appointment_requests_empty">Aucune demande de rendez-vous.</string>
+    <string name="appointment_requests_error_network">Les demandes de rendez-vous n\'ont pas pu être chargées. Le serveur ne répond pas.</string>
+    <string name="appointment_requests_error_http">Les demandes de rendez-vous n\'ont pas pu être chargées. Le serveur a répondu par une erreur (code %1$d).</string>
+    <string name="appointment_requests_error_invalid_response">Les demandes de rendez-vous n\'ont pas pu être chargées. La réponse du serveur est illisible.</string>
+    <!-- What the customer wrote. -->
+    <string name="appointment_request_message">« %1$s »</string>
+    <!-- A slot asked for: "Mar. 19 janv. · 10 h – 12 h". -->
+    <string name="appointment_request_slot">%1$s · %2$s</string>
+    <string name="appointment_request_times">%1$s – %2$s</string>
+    <plurals name="appointment_request_choice">
+        <item quantity="one">%1$der choix</item>
+        <item quantity="many">%1$de choix</item>
+        <item quantity="other">%1$de choix</item>
+    </plurals>
+    <string name="appointment_request_taken">Déjà pris</string>
+    <string name="appointment_request_past">Passé</string>
 
     <!-- The agenda of a day, with the words of ramonage-web's agenda. -->
     <string name="appointments_today">Aujourd\'hui</string>

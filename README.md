@@ -119,6 +119,21 @@ confirms it.
 
 <img src="docs/images/appointment-new.png" alt="Form of a new appointment with the customers found for ann" width="270">
 
+### Appointment requests
+
+The **Demandes** tab lists the appointments that customers ask for in their space of the public site, the oldest request
+first, as on the web: the customer, with the phone number and the address, the services wanted in orange, their message
+if any, one to three slots in order of preference, and when the request was sent. The number and the round button with a
+phone both open the phone's dialer. The first slot still free is chosen, in orange; tapping another one chooses it. A
+slot that another appointment has taken since says **Déjà pris**, and one that has gone by **Passé**: neither can be
+chosen any more.
+
+The number after the title is the one of the requests that wait, and so is the orange badge on the tab, which shows
+whichever tab is open. Both are up to date each time the app is opened or comes back to the screen, and each time the
+list is shown; pull it down to load it again.
+
+<img src="docs/images/appointment-requests.png" alt="List of appointment requests with their customers, a message, and the slots asked for, one of them already taken" width="270">
+
 ### Callback requests
 
 The **Rappels** tab lists the visitors of the public site who asked to be called back and are still to handle, the
@@ -276,6 +291,10 @@ Details:
   `PATCH /api/callback-requests/{id}` marks one as handled; its card stays until the back end agrees.
   They are loaded each time the app comes back to the foreground, for the badge of their tab, and each time they show;
   after a load that failed, the badge hides, as on the web.
+- **Appointment requests:** `GET /api/appointment-requests` gives every request that waits, the oldest first, and tells
+  whether each slot is still free; `feature/request/` shows them in that order, and counts them for the badge of their
+  tab. They are loaded when the callback requests are, and their badge hides after a load that failed too. The slot
+  chosen in a request stays on the phone.
 - **Search:** the search field of the list is sent to the back end 300 ms after the last letter typed, at once when
   cleared, as on the web; the back end looks into the first name, last name, phone, e-mail and address, ignoring case,
   accents and spaces.
