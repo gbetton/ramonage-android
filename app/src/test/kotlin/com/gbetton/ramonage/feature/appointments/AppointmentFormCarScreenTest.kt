@@ -94,7 +94,8 @@ class AppointmentFormCarScreenTest {
 
     private fun new(start: Int? = minutesOf("10:00")) = open(CarFormOpening.New(monday, start = start))
 
-    private fun change() = open(CarFormOpening.Change(DatedAppointment(monday, changed)))
+    private fun change(appointment: Appointment = changed) =
+        open(CarFormOpening.Change(DatedAppointment(monday, appointment)))
 
     private val Template.list get() = this as ListTemplate
     private val Template.rows get() = list.singleList!!.items.map { it as Row }
@@ -480,6 +481,31 @@ class AppointmentFormCarScreenTest {
         summary.buttons.first().tap()
         advanceUntilIdle()
         coVerify { repository.update(changed.id, formValues(changed, monday)) }
+    }
+
+    @Test
+    fun `keeps the services of an appointment whose duration and start change`() = runTest(dispatcher) {
+        val roof = changed.copy(services = listOf(ServiceKind.ROOF_CLEANING))
+        val form = change(roof)
+        advanceUntilIdle()
+
+        form.onGetTemplate().row("Durée").tap()
+        top.onGetTemplate().row("1 h 30").tap()
+        form.onGetTemplate().row("Horaire").tap()
+        top.onGetTemplate().row("14:00 · Libre").tap()
+        form.onGetTemplate().buttons.first().tap()
+        advanceUntilIdle()
+
+        val saved =
+            AppointmentFormValues(
+                roof.customer,
+                listOf(ServiceKind.ROOF_CLEANING),
+                monday,
+                minutesOf("14:00"),
+                minutesOf("15:30"),
+                "Portail",
+            )
+        coVerify { repository.update(roof.id, saved) }
     }
 
     @Test
