@@ -13,15 +13,22 @@ import java.time.YearMonth
 
 /**
  * Loads into [state] what the form of an appointment needs around it: how long the services take, how the roads are
- * shown, the agenda of each month seen, and the roads to the customers that can change the colors, each asked once.
+ * shown, the agenda and the free slots of each month seen, and the roads to the customers that can change the
+ * colors, each asked once.
  */
 internal class AvailabilityLoader(
     private val repository: AppointmentsRepository,
+    freeDaysRepository: FreeDaysRepository,
     private val state: MutableStateFlow<AppointmentFormUiState>,
     private val scope: CoroutineScope,
     private val suggestions: NextSlotsMemo,
     private val today: () -> LocalDate,
 ) {
+    private val freeDays =
+        FreeDaysLoader(freeDaysRepository, state, scope) {
+            askRoads()
+            askSearchRoads()
+        }
     private val jobs = mutableListOf<Job>()
     private val roadJobs = mutableListOf<Job>()
     private var searchJob: Job? = null
@@ -62,16 +69,16 @@ internal class AvailabilityLoader(
                 }
             }
         }
-        // The month of the day, then those of the next free slots, each asked once.
-        (
-            listOf(
-                YearMonth.from(date),
-            ) + state.value.searchInputs?.search()?.months.orEmpty()
-            ).distinct().forEach(::loadMonth)
+        loadMonth(YearMonth.from(date))
     }
 
-    /** Loads [month] unless it already is, then the roads it needs. */
+    /**
+     * Loads [month] and its free slots unless they already are, then the roads they need; the free slots of the search
+     * that could not be loaded are asked again.
+     */
     fun loadMonth(month: YearMonth) {
+        freeDays.load(FreeMonth(month))
+        search()
         if (month in state.value.months) return askRoads()
         state.update { it.copy(monthError = null) }
         launch {
@@ -89,8 +96,15 @@ internal class AvailabilityLoader(
                 }
             }
             askRoads()
-            askSearchRoads()
         }
+    }
+
+    /** Loads the free slots of the months searched, for the duration searched, then the roads the near slot needs. */
+    fun search() {
+        val current = state.value
+        val months = current.searchInputs?.search()?.months.orEmpty()
+        months.forEach { freeDays.load(FreeMonth(it, current.searchMinutes)) }
+        askSearchRoads()
     }
 
     /**
@@ -141,7 +155,7 @@ internal class AvailabilityLoader(
      * once they are settled, the next ones if an earlier slot may still be near. Nothing more once the near slot is
      * known, which is shown at once though later roads are not known.
      */
-    fun askSearchRoads() {
+    private fun askSearchRoads() {
         val customer = state.value.values?.customer?.id
         // One batch at a time: the next one is asked once this one is settled.
         val next = if (searchJob?.isActive == true) emptyList() else nextSearchRoads()
@@ -205,6 +219,7 @@ internal class AvailabilityLoader(
     /** Drops what still runs, and forgets the roads asked: the next form asks its own. */
     fun cancel() {
         (jobs + roadJobs + listOfNotNull(searchJob)).forEach { it.cancel() }
+        freeDays.cancel()
         searchJob = null
         jobs.clear()
         roadJobs.clear()
@@ -222,14 +237,17 @@ private const val SEARCH_ROADS = 10
 /** The customers beside the free slots of the days of the month shown, from [today] on, but Sundays. */
 private fun AppointmentFormUiState.calendarCustomers(today: LocalDate): List<String> {
     val month = month
-    val schedule = month?.let { months[it] } ?: return emptyList()
+    if (month == null) return emptyList()
     return generateSequence(maxOf(month.atDay(1), today)) { it.plusDays(1) }
         .takeWhile { YearMonth.from(it) == month }
         .filter { it.dayOfWeek != DayOfWeek.SUNDAY }
-        .flatMap { customersBesideFreeSlots(schedule.day(it, appointment?.id).slots(), schedule.hours) }
+        .flatMap { day -> freeDay(day)?.let(::customersBesideFreeSlots).orEmpty() }
         .toList()
 }
 
-/** The customers of the day chosen whose appointment shows the road to the customer chosen. */
-private fun AppointmentFormUiState.dayCustomers(): List<String> =
-    values?.date?.let(::day)?.let { besideFreeSlots(it.slots()) }.orEmpty().map { it.customer.id }
+/** The customers beside the free slots of the day chosen, then the others whose appointment shows the road to them. */
+private fun AppointmentFormUiState.dayCustomers(): List<String> {
+    val date = values?.date ?: return emptyList()
+    val beside = freeDay(date)?.let(::customersBesideFreeSlots).orEmpty()
+    return beside + day(date)?.let { besideFreeSlots(it.segments) }.orEmpty().map { it.customer.id }
+}

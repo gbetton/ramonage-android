@@ -13,77 +13,43 @@ class SlotSearchTest {
     private val tuesday = monday.plusDays(1)
     private val favre = appointment("10:30", "11:30", "Favre", "Lucien", "Sevrier")
     private val martin = appointment("14:00", "15:00", "Martin", "Élise", "Talloires-Montmin")
+    private val full = day(appointment("08:00", "17:30"))
 
-    /** Every day full but those given, Sundays left open: they must be skipped. */
-    private fun search(
-        days: Map<LocalDate, DaySchedule>,
-        at: String = "07:00",
-        changed: ChangedSlot? = null,
-        loaded: Boolean = true,
-        minutes: Int = SLOT_MINUTES,
-    ) = SlotSearch(
-        now = monday.atTime(minutesOf(at) / 60, minutesOf(at) % 60),
-        day = { date -> if (!loaded) null else days[date] ?: full(date) },
-        changed = changed,
-        minutes = minutes,
-    )
-
-    private fun full(date: LocalDate) = DaySchedule(
-        workingHours,
-        if (date.dayOfWeek == java.time.DayOfWeek.SUNDAY) emptyList() else listOf(appointment("08:00", "17:30")),
-        emptyList(),
-    )
+    /** Every day full but those given. */
+    private fun search(days: Map<LocalDate, DaySchedule>, minutes: Int = SLOT_MINUTES) =
+        SlotSearch(monday) { date -> (days[date] ?: full).freeDay(minutes) }
 
     private fun day(vararg appointments: Appointment, absences: List<Absence> = emptyList()) =
         DaySchedule(workingHours, appointments.toList(), absences)
 
     @Test
-    fun `searches today and the next 3 months, without Sundays`() {
+    fun `searches today and the next 3 months, once they are loaded`() {
         val search = search(emptyMap())
 
-        assertEquals(monday, search.days.first())
-        assertEquals(LocalDate.of(2027, 3, 13), search.days.last())
-        assertTrue(search.days.none { it.dayOfWeek == java.time.DayOfWeek.SUNDAY })
+        assertEquals(LocalDate.of(2027, 3, 14), search.end)
         assertEquals((0L..3L).map { YearMonth.of(2026, 12).plusMonths(it) }, search.months)
-        assertFalse(search(emptyMap(), loaded = false).ready)
+        assertTrue(search.ready)
+        assertFalse(SlotSearch(monday) { date -> full.freeDay().takeIf { date == monday } }.ready)
     }
 
     @Test
-    fun `suggests a slot free for the whole duration, without an appointment, an absence or the break`() {
-        val absent = Absence(minutesOf("14:30"), minutesOf("15:30"), "Formation")
-        val days = mapOf(monday to day(favre, absences = listOf(absent)))
-
-        assertEquals(SuggestedSlot(monday, minutesOf("08:00")), search(days, minutes = 150).nextFreeSlot())
-        assertEquals(SuggestedSlot(monday, minutesOf("13:30")), search(days, "10:00", minutes = 60).nextFreeSlot())
-        assertEquals(SuggestedSlot(monday, minutesOf("15:30")), search(days, "10:00", minutes = 90).nextFreeSlot())
-        assertNull(search(days, minutes = 180).nextFreeSlot())
-    }
-
-    @Test
-    fun `suggests the earliest free half hour from now on, out of the absences`() {
-        val absent = Absence(minutesOf("09:30"), minutesOf("10:30"), "Formation")
+    fun `suggests the earliest slot that the back end suggests`() {
+        val absent = Absence(minutesOf("08:00"), minutesOf("10:30"), "Formation")
 
         assertEquals(
             SuggestedSlot(monday, minutesOf("11:30")),
-            search(mapOf(monday to day(favre, absences = listOf(absent))), at = "09:10").nextFreeSlot(),
+            search(mapOf(monday to day(favre, absences = listOf(absent)))).nextFreeSlot(),
         )
-        assertEquals(SuggestedSlot(monday, minutesOf("08:00")), search(mapOf(monday to day(favre))).nextFreeSlot())
+        assertEquals(
+            SuggestedSlot(tuesday, minutesOf("08:00")),
+            search(mapOf(monday to day(favre, martin), tuesday to day()), minutes = 240).nextFreeSlot(),
+        )
         assertNull(search(emptyMap()).nextFreeSlot())
     }
 
     @Test
-    fun `never suggests the slot of the appointment changed, though the time around it is free`() {
-        val changed = ChangedSlot(monday, minutesOf("08:00"), minutesOf("09:00"))
-
-        assertEquals(
-            SuggestedSlot(monday, minutesOf("09:00")),
-            search(mapOf(monday to day()), changed = changed).nextFreeSlot(),
-        )
-    }
-
-    @Test
     fun `suggests the earliest slot beside a near appointment, once every earlier one is known to be far`() {
-        val days = mapOf(monday to day(favre, appointment("08:00", "10:30"), martin), tuesday to day())
+        val days = mapOf(monday to day(appointment("08:00", "10:30"), favre, martin), tuesday to day())
         val search = search(days)
 
         assertEquals(NearSearch.Unknown, search.nextNearSlot { null })
@@ -94,7 +60,7 @@ class SlotSearchTest {
         // Martin is near: the slot before his appointment comes first in the afternoon.
         assertEquals(
             NearSearch.Found(SuggestedSlot(monday, minutesOf("13:30"))),
-            search.nextNearSlot { if (it == martin.customer.id) true else false },
+            search.nextNearSlot { it == martin.customer.id },
         )
         // Nobody near on Monday: the whole free Tuesday is near.
         assertEquals(NearSearch.Found(SuggestedSlot(tuesday, minutesOf("08:00"))), search.nextNearSlot { false })
@@ -102,9 +68,11 @@ class SlotSearchTest {
     }
 
     @Test
-    fun `asks the roads to the customers beside the free slots, in their order`() {
-        val search = search(mapOf(monday to day(favre, martin), tuesday to day(martin)))
+    fun `asks the roads to the customers beside the slots to suggest, in their order`() {
+        val absent = Absence(minutesOf("08:00"), minutesOf("12:00"), "Formation")
+        val roux = appointment("09:00", "10:00", "Roux")
+        val days = mapOf(monday to day(favre, martin), tuesday to day(roux, martin, absences = listOf(absent)))
 
-        assertEquals(listOf(favre.customer.id, martin.customer.id), search.customersBesideSlots())
+        assertEquals(listOf(favre.customer.id, martin.customer.id), search(days).customersBesideSlots())
     }
 }

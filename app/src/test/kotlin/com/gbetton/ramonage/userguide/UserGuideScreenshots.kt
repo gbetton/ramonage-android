@@ -45,11 +45,13 @@ import com.gbetton.ramonage.feature.appointments.CustomerHistoryContent
 import com.gbetton.ramonage.feature.appointments.CustomerHistoryUiState
 import com.gbetton.ramonage.feature.appointments.DatedAppointment
 import com.gbetton.ramonage.feature.appointments.DayUiState
+import com.gbetton.ramonage.feature.appointments.FreeDaysRepository
 import com.gbetton.ramonage.feature.appointments.PeriodSchedule
 import com.gbetton.ramonage.feature.appointments.Road
 import com.gbetton.ramonage.feature.appointments.Travel
 import com.gbetton.ramonage.feature.appointments.TravelsRepository
 import com.gbetton.ramonage.feature.appointments.appointment
+import com.gbetton.ramonage.feature.appointments.gives
 import com.gbetton.ramonage.feature.appointments.sampleDay
 import com.gbetton.ramonage.feature.appointments.sampleTravels
 import com.gbetton.ramonage.feature.appointments.serviceDurations
@@ -128,8 +130,9 @@ class UserGuideScreenshots {
     private val form = CustomerFormViewModel(customersRepository, addresses)
     private val appointmentsRepository = mockk<AppointmentsRepository>()
     private val travelsRepository = mockk<TravelsRepository>()
+    private val freeDaysRepository = mockk<FreeDaysRepository>()
     private val appointmentForm =
-        AppointmentFormViewModel(appointmentsRepository, travelsRepository) { MONDAY.atTime(7, 0) }
+        AppointmentFormViewModel(appointmentsRepository, travelsRepository, freeDaysRepository) { MONDAY }
 
     private fun capture(name: String) {
         // Once the ripples and other animations have ended.
@@ -145,7 +148,7 @@ class UserGuideScreenshots {
         coEvery { addresses.suggest(any()) } returns ApiResult.Success(emptyList())
         coEvery { appointmentsRepository.travel() } returns ApiResult.Success(Travel.DISTANCE)
         coEvery { appointmentsRepository.serviceDurations() } returns ApiResult.Success(serviceDurations)
-        coEvery { appointmentsRepository.period(any(), any()) } returns ApiResult.Success(sampleMonth)
+        appointmentsRepository.gives(freeDaysRepository, sampleMonth)
         coEvery { appointmentsRepository.roads(any(), any()) } returns ApiResult.Success(sampleRoads)
         coEvery { travelsRepository.roadsToNext(any()) } returns ApiResult.Success(sampleTravels.roads)
         compose.setContent {

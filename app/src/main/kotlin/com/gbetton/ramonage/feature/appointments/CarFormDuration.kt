@@ -9,10 +9,10 @@ internal class CarFormDuration(private val form: AppointmentFormViewModel) {
     var minutes = USUAL_MINUTES
         private set
 
-    /** The duration of the appointment changed, or the usual one for a new appointment, once [form] is open. */
-    fun reset(appointment: Appointment?) {
+    /** Back to the duration of the appointment changed, or to the usual one for a new appointment, then given. */
+    fun reset(appointment: Appointment? = null): Int {
         minutes = appointment?.let { it.end - it.start } ?: USUAL_MINUTES
-        form.changeSearch(minutes = minutes)
+        return minutes
     }
 
     /** Sets the duration, and the end; without a start any more when the one chosen does not have room for it. */
@@ -24,14 +24,14 @@ internal class CarFormDuration(private val form: AppointmentFormViewModel) {
         form.change(values.copy(start = start, end = start?.plus(minutes)))
     }
 
-    /** Sets the start, once the working hours are known. */
+    /** Sets the start, once the day is known. */
     fun chooseStart(start: Int) {
         form.chooseStart(start)
         val state = form.uiState.value
         val hours = state.months.values.firstOrNull()?.hours ?: return
         val last = endOptions(hours, start, null).lastOrNull() ?: return
         state.values?.let { values ->
-            val free = state.day(values.date)?.freeRuns()?.find { start in it }?.end ?: last
+            val free = state.freeDay(values.date)?.freeUntil(start) ?: last
             form.change(values.copy(end = minOf(start + minutes, last, free)))
         }
     }

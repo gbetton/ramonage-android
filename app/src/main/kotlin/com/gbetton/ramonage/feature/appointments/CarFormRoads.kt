@@ -26,7 +26,7 @@ internal class CarFormRoads(private val resources: Resources, private val state:
 
     /** "Avant : 4,2 km · Après : 14 km" around [start] in [day], each in its color; null when no road is known. */
     fun around(day: DaySchedule, start: Int): CharSequence? {
-        val (before, after) = neighbors(day.slots(), day.hours, start)
+        val (before, after) = day.neighbors(start)
         val parts =
             listOfNotNull(
                 before?.let { part(R.string.car_form_road_before, it) },
@@ -44,14 +44,13 @@ internal class CarFormRoads(private val resources: Resources, private val state:
     }
 
     /** Whether a free slot of [day] is near another appointment; null while a road it depends on is not known. */
-    fun hasNearSlot(day: DaySchedule): Boolean? {
+    fun hasNearSlot(day: FreeDay): Boolean? {
         val near = isNear ?: return null
-        val slots = day.slots()
         val settled =
-            customersBesideFreeSlots(slots, day.hours).all {
+            customersBesideFreeSlots(day).all {
                 it == customer || it in state.roads || it in state.searchSettled
             }
-        return if (settled) periodsProximity(slots, day.hours, near).near else null
+        return if (settled) periodsProximity(day, near).near else null
     }
 
     private fun part(id: Int, appointment: Appointment): Pair<String, CarColor>? =

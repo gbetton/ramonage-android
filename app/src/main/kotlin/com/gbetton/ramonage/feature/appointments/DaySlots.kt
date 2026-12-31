@@ -19,10 +19,10 @@ import com.gbetton.ramonage.core.ui.theme.RamonageTheme
 @Composable
 fun DaySlots(state: AppointmentFormUiState, onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
     val values = state.values ?: return
-    val schedule = state.day(values.date) ?: return
-    val segments = schedule.slots()
+    val day = state.day(values.date) ?: return
+    val segments = day.segments
     // Without proximity, every free slot is shown as near: green, as before the roads are known.
-    val near = state.isNear?.let { nearSlots(segments, schedule.hours, it) }
+    val near = state.isNear?.let { nearSlots(day.free, it) }
     val besideFree = besideFreeSlots(segments).map { it.id }.toSet()
     val text: @Composable (Road?) -> String? = { road ->
         val travel = state.travel
@@ -32,7 +32,7 @@ fun DaySlots(state: AppointmentFormUiState, onPick: (Int) -> Unit, modifier: Mod
         SlotPicking(
             chosen = values.start,
             near = near,
-            absences = schedule.absences,
+            absences = day.free.absences,
             onPick = onPick,
             road = { text(if (it.id in besideFree) state.roads[it.customer.id] else null) },
         )

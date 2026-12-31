@@ -65,13 +65,14 @@ class AskedSlot(val id: String, val label: String?)
 
 /**
  * The start of an appointment picked among the free half hours of the day: [chosen], if any, and the starts [near]
- * another appointment, null while the roads are not known; a half hour during one of [absences] can still be picked.
+ * another appointment, null while the roads are not known; a half hour during an absence, in [absences] by its
+ * start, can still be picked.
  * [road] gives the road from an appointment to the customer chosen, if to be shown.
  */
 class SlotPicking(
     val chosen: Int?,
     val near: Set<Int>?,
-    val absences: List<Absence>,
+    val absences: Map<Int, Absence>,
     val onPick: (Int) -> Unit,
     val road: @Composable (Appointment) -> String?,
 )
@@ -134,7 +135,7 @@ private fun HourLine(minutes: Int, everyHalfHour: Boolean, modifier: Modifier) {
 @Composable
 private fun Segment(segment: DaySegment, short: Boolean, actions: DayGridActions) {
     val picking = actions.picking
-    val absence = picking?.absences?.find { it.covers(segment.start) }
+    val absence = picking?.absences?.get(segment.start)
     when (segment) {
         is DaySegment.Booked -> AppointmentBlock(segment.appointment, short, actions)
 

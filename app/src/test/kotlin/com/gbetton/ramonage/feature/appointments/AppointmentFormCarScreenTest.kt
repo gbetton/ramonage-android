@@ -53,6 +53,7 @@ class AppointmentFormCarScreenTest {
     private val screens = carContext.getCarService(TestScreenManager::class.java)
     private val repository = mockk<AppointmentsRepository>()
     private val travels = mockk<TravelsRepository>()
+    private val freeDays = mockk<FreeDaysRepository>()
 
     /** Monday 14 December 2026, at 07:00. */
     private val monday = LocalDate.of(2026, 12, 14)
@@ -65,8 +66,7 @@ class AppointmentFormCarScreenTest {
         coEvery { repository.travel() } returns ApiResult.Success(Travel.DISTANCE)
         coEvery { repository.serviceDurations() } returns ApiResult.Success(serviceDurations)
         coEvery { travels.roadsToNext(any()) } returns ApiResult.Success(emptyMap())
-        coEvery { repository.period(any(), any()) } returns
-            ApiResult.Success(PeriodSchedule(workingHours, mapOf(monday to listOf(changed, favre)), emptyMap()))
+        repository.gives(freeDays, PeriodSchedule(workingHours, mapOf(monday to listOf(changed, favre)), emptyMap()))
         coEvery { repository.roads(any(), any()) } returns ApiResult.Success(emptyMap())
         coEvery { repository.create(any()) } returns ApiResult.Success(Unit)
         coEvery { repository.update(any(), any()) } returns ApiResult.Success(Unit)
@@ -84,7 +84,7 @@ class AppointmentFormCarScreenTest {
         screens.push(mockk<Screen>(relaxed = true))
         val form =
             AppointmentFormCarScreen(carContext, opening, onPickCustomer = pickers::add, today = { monday }) {
-                AppointmentFormViewModel(repository, travels) { monday.atTime(7, 0) }
+                AppointmentFormViewModel(repository, travels, freeDays) { monday }
             }
         screens.push(form)
         ScreenController(form).moveToState(Lifecycle.State.RESUMED)
@@ -279,8 +279,7 @@ class AppointmentFormCarScreenTest {
     @Test
     fun `chooses a start during an absence, as on the phone`() = runTest(dispatcher) {
         val away = Absence(minutesOf("13:30"), minutesOf("17:30"), "Formation")
-        coEvery { repository.period(any(), any()) } returns
-            ApiResult.Success(PeriodSchedule(workingHours, emptyMap(), mapOf(monday to listOf(away))))
+        repository.gives(freeDays, PeriodSchedule(workingHours, emptyMap(), mapOf(monday to listOf(away))))
         val form = new(start = null)
         advanceUntilIdle()
 
@@ -362,8 +361,7 @@ class AppointmentFormCarScreenTest {
         val tuesday = monday.plusDays(1)
         val far =
             listOf(appointment("08:00", "09:00", "Favre"), appointment("14:00", "15:00", "Favre"))
-        coEvery { repository.period(any(), any()) } returns
-            ApiResult.Success(PeriodSchedule(workingHours, mapOf(tuesday to far), emptyMap()))
+        repository.gives(freeDays, PeriodSchedule(workingHours, mapOf(tuesday to far), emptyMap()))
         coEvery { repository.roads(any(), any()) } returns
             ApiResult.Success(mapOf(favre.customer.id to Road(22_000, 1800)))
         val form = open(CarFormOpening.New(monday, customer = customer().toAppointmentCustomer()))

@@ -1,38 +1,30 @@
 package com.gbetton.ramonage.feature.appointments
 
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.YearMonth
 
 /**
  * What the next free slots of the form depend on: they are looked for again only when one of these changes, not when
  * the notes or the customer search are typed.
  *
- * @param from when the form opened: the slots are looked for from then on.
- * @param appointment the appointment changed, if any, on the day [date] when the form opened.
+ * @param from the day the form opened: the slots are looked for from then on.
+ * @param freeDays the free slots of the months loaded.
+ * @param minutes how long the slots must last at least.
  * @param customer the customer chosen, if any.
  * @param settled the customers whose road is settled for the near slot: known, missing or failed.
- * @param minutes how long the slots must last at least.
  */
 data class SearchInputs(
-    val from: LocalDateTime,
-    val appointment: Appointment?,
-    val date: LocalDate?,
-    val months: Map<YearMonth, PeriodSchedule>,
+    val from: LocalDate,
+    val freeDays: Map<FreeMonth, Map<LocalDate, FreeDay>>,
+    val minutes: Int,
     val customer: String?,
     val travel: Travel?,
     val nearness: Int,
     val roads: Map<String, Road>,
     val settled: Set<String>,
-    val minutes: Int = SLOT_MINUTES,
 ) {
-    /** The search over the months loaded, without the appointment changed, which may move. */
-    fun search(): SlotSearch = SlotSearch(
-        now = from,
-        day = { months[YearMonth.from(it)]?.day(it, appointment?.id) },
-        changed = appointment?.let { appointment -> date?.let { ChangedSlot(it, appointment.start, appointment.end) } },
-        minutes = minutes,
-    )
+    /** The search over the months loaded for [minutes]. */
+    fun search(): SlotSearch = SlotSearch(from) { freeDays[FreeMonth(YearMonth.from(it), minutes)]?.get(it) }
 
     /**
      * Whether the appointments of a customer are near the customer chosen; null for a customer whose road is not
