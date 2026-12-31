@@ -68,7 +68,7 @@ class AppointmentFormCarScreen(
     /** Whether the last failure to save was read: the summary shows again until the next one. */
     private var failureRead = false
 
-    /** The start of the free time tapped, chosen once the working hours are known: they limit the end. */
+    /** The start of the free time tapped, chosen once the day is known: its free time limits the end. */
     private var pendingStart = (opening as? CarFormOpening.New)?.start
 
     init {
@@ -80,7 +80,7 @@ class AppointmentFormCarScreen(
             form.uiState.onEach { state ->
                 if (state.done) close(state)
                 val start = pendingStart
-                if (start != null && state.months.isNotEmpty()) {
+                if (start != null && state.values?.let { state.day(it.date) } != null) {
                     pendingStart = null
                     duration.chooseStart(start)
                 }
@@ -93,10 +93,14 @@ class AppointmentFormCarScreen(
         // Shown again after a choice: the form stays as it is.
         if (form.uiState.value.date != null) return
         when (opening) {
-            is CarFormOpening.Change -> form.open(opening.dated.date, opening.dated.appointment)
-            is CarFormOpening.New -> form.open(opening.date, customer = opening.customer)
+            is CarFormOpening.Change -> {
+                val (date, appointment) = opening.dated
+                form.open(date, appointment, searchMinutes = duration.reset(appointment))
+            }
+
+            is CarFormOpening.New ->
+                form.open(opening.date, customer = opening.customer, searchMinutes = duration.reset())
         }
-        duration.reset(form.uiState.value.appointment)
     }
 
     private fun close(state: AppointmentFormUiState) {

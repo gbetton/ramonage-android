@@ -120,8 +120,8 @@ fun AvailabilityCalendar(
 
 /** How a day of the calendar shows, or null for a day gone by, a Sunday, or one whose month is not loaded. */
 private fun AppointmentFormUiState.stateOf(day: LocalDate, today: LocalDate): DayState? {
-    val schedule = day(day)?.takeIf { day.dayOfWeek != DayOfWeek.SUNDAY && !day.isBefore(today) } ?: return null
-    return isNear?.let { periodsProximity(schedule.slots(), schedule.hours, it) } ?: schedule.availability()
+    val free = freeDay(day)?.takeIf { day.dayOfWeek != DayOfWeek.SUNDAY && !day.isBefore(today) } ?: return null
+    return isNear?.let { periodsProximity(free, it) } ?: free.availability
 }
 
 /** The color of the number of a day: dim on Sundays and days gone by, bright when chosen. */

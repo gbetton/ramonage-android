@@ -76,7 +76,13 @@ class RamonageCarSession : Session() {
             carContext,
             opening,
             onPickCustomer = { onPick -> screens.push(customers(onPick)) },
-        ) { AppointmentFormViewModel(container.appointmentsRepository, container.travelsRepository) },
+        ) {
+            AppointmentFormViewModel(
+                container.appointmentsRepository,
+                container.travelsRepository,
+                container.freeDaysRepository,
+            )
+        },
     )
 
     private fun openCustomer(customer: Customer) = screens.push(

@@ -22,12 +22,13 @@ import com.gbetton.ramonage.feature.customers.sortName
 internal class CarFormDay(
     private val carContext: CarContext,
     private val state: AppointmentFormUiState,
-    private val day: DaySchedule,
+    private val day: FormDay,
     private val onPick: (Int) -> Unit,
 ) {
-    private val segments = day.slots().filterNot { it is DaySegment.Outside }
-    private val near = state.isNear?.let { nearSlots(segments, day.hours, it) }
+    private val segments = day.segments.filterNot { it is DaySegment.Outside }
+    private val near = state.isNear?.let { nearSlots(day.free, it) }
     private val besideFree = besideFreeSlots(segments).map { it.id }.toSet()
+    private val absences = day.free.absences
     private val roads = CarFormRoads(carContext.resources, state)
 
     fun lines() = ChoiceLines(segments.map(::row)) {
@@ -53,7 +54,7 @@ internal class CarFormDay(
     }
 
     private fun free(segment: DaySegment.Free): Row {
-        val absence = day.absences.find { it.covers(segment.start) }
+        val absence = absences[segment.start]
         val color = if (near == null || segment.start in near) CAR_FREE else CAR_EMBER
         val image =
             when {

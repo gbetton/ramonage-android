@@ -34,7 +34,9 @@ internal class CarFormSummary(
         val start = values.start
         val roads =
             start?.let {
-                state.day(values.date)?.let { day -> CarFormRoads(carContext.resources, state).around(day, it) }
+                state.day(values.date)?.let { day ->
+                    CarFormRoads(carContext.resources, state).around(day.schedule, it)
+                }
             }
         val length = carContext.resources.durationText(values.duration ?: duration.minutes)
         val list = ItemList.Builder()

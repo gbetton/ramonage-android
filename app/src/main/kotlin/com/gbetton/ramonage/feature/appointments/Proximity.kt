@@ -18,64 +18,29 @@ data class DayState(val morning: PeriodState, val afternoon: PeriodState) {
         get() = morning == PeriodState.NEAR || afternoon == PeriodState.NEAR
 }
 
-/**
- * The day as the form shows it: as the agenda cuts it, but with the absences counted as free time, since an
- * appointment can still be booked then; the form shows them on its free slots.
- */
-fun DaySchedule.slots(): List<DaySegment> = copy(absences = emptyList()).segments()
-
-private val WorkingHours.periods: List<Period>
-    get() = listOf(morning, afternoon)
-
-private fun List<DaySegment>.inPeriod(period: Period) = filter { it.start < period.end && it.end > period.start }
-
-/**
- * How free the morning and the afternoon of the day are, in slots of 30 minutes, before the roads are known.
- */
-fun DaySchedule.availability(): DayState {
-    val (morning, afternoon) = hours.periods.map { period ->
-        val slots = (period.start until period.end step SLOT_MINUTES).toList()
-        val taken = slots.count { start ->
-            val end = minOf(start + SLOT_MINUTES, period.end)
-            appointments.any { it.start < end && it.end > start }
-        }
-        when (taken) {
-            0 -> PeriodState.FREE
-            slots.size -> PeriodState.FULL
-            else -> PeriodState.BUSY
-        }
-    }
-    return DayState(morning, afternoon)
+/** Whether the half-day has any near start, only far ones, or none. */
+private fun FreePeriod.proximity(near: (String) -> Boolean): PeriodState = when {
+    starts.isEmpty() -> PeriodState.FULL
+    starts.any { isNear(it, near) } -> PeriodState.NEAR
+    else -> PeriodState.FAR
 }
 
 /**
- * The starts of the free slots near another appointment: those whose previous or next appointment in the same morning
- * or afternoon is near. In a morning or an afternoon without any appointment, every free slot is near, the whole
- * half-day being free for the visit; in another, a free slot without any appointment before or after it is not.
+ * Whether [free], in this half-day, is near another appointment: the previous or the next one of the half-day is near.
+ * In a morning or an afternoon without any appointment, every free slot is near, the whole half-day being free for the
+ * visit.
  */
-fun nearSlots(segments: List<DaySegment>, hours: WorkingHours, isNear: (String) -> Boolean): Set<Int> {
-    val near = mutableSetOf<Int>()
-    for (period in hours.periods) {
-        val inPeriod = segments.inPeriod(period)
-        val booked = inPeriod.filterIsInstance<DaySegment.Booked>()
-        inPeriod.forEachIndexed { index, segment ->
-            if (segment !is DaySegment.Free) return@forEachIndexed
-            val neighbors =
-                listOfNotNull(
-                    inPeriod.subList(0, index).lastOrNull { it is DaySegment.Booked },
-                    inPeriod.subList(index + 1, inPeriod.size).firstOrNull { it is DaySegment.Booked },
-                )
-            val isNearOne = neighbors.any { isNear((it as DaySegment.Booked).appointment.customer.id) }
-            if (booked.isEmpty() || isNearOne) near += segment.start
-        }
-    }
-    return near
-}
+fun FreePeriod.isNear(free: FreeStart, isNear: (String) -> Boolean): Boolean =
+    state == PeriodState.FREE || free.beside.any(isNear)
+
+/** The starts of the free slots near another appointment. */
+fun nearSlots(day: FreeDay, isNear: (String) -> Boolean): Set<Int> =
+    day.periods.flatMap { period -> period.starts.filter { period.isNear(it, isNear) }.map { it.start } }.toSet()
 
 /** The appointments just before and just after [start] in its morning or afternoon: those that make its slot near. */
-fun neighbors(segments: List<DaySegment>, hours: WorkingHours, start: Int): Pair<Appointment?, Appointment?> {
-    val period = hours.periods.find { start in it } ?: return null to null
-    val booked = segments.inPeriod(period).filterIsInstance<DaySegment.Booked>().map { it.appointment }
+fun DaySchedule.neighbors(start: Int): Pair<Appointment?, Appointment?> {
+    val period = listOf(hours.morning, hours.afternoon).find { start in it } ?: return null to null
+    val booked = appointments.filter { it.start < period.end && it.end > period.start }
     return booked.lastOrNull { it.start < start } to booked.firstOrNull { it.start >= start }
 }
 
@@ -88,25 +53,14 @@ fun besideFreeSlots(segments: List<DaySegment>): List<Appointment> = segments.fi
 }.filterIsInstance<DaySegment.Booked>().map { it.appointment }
 
 /**
- * The customers whose road can change which free slots are near: those of the appointments just before or after
- * a free slot of their morning or afternoon. The roads to the others need not be asked, as on the web.
+ * The customers whose road can change which free slots of the day are near. The roads to the others need not be asked,
+ * as on the web.
  */
-fun customersBesideFreeSlots(segments: List<DaySegment>, hours: WorkingHours): List<String> =
-    hours.periods.flatMap { period -> besideFreeSlots(segments.inPeriod(period)).map { it.customer.id } }
+fun customersBesideFreeSlots(day: FreeDay): List<String> = day.starts.flatMap { it.beside }.distinct()
 
 /** For the morning and the afternoon: whether one of their free slots is near another appointment. */
-fun periodsProximity(segments: List<DaySegment>, hours: WorkingHours, isNear: (String) -> Boolean): DayState {
-    val near = nearSlots(segments, hours, isNear)
-    val (morning, afternoon) = hours.periods.map { period ->
-        val free = segments.filter { it is DaySegment.Free && it.start in period }
-        when {
-            free.isEmpty() -> PeriodState.FULL
-            free.any { it.start in near } -> PeriodState.NEAR
-            else -> PeriodState.FAR
-        }
-    }
-    return DayState(morning, afternoon)
-}
+fun periodsProximity(day: FreeDay, isNear: (String) -> Boolean): DayState =
+    DayState(day.morning.proximity(isNear), day.afternoon.proximity(isNear))
 
 /**
  * Whether the appointments of a customer are near the customer [customerId]: their own, or within [maximum], in

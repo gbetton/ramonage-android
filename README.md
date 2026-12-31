@@ -93,7 +93,7 @@ web app's form: the customer, which does not change, **Prestations \***, what th
 **Nettoyage de toit** or both, at least one), then **Proche jusqu'à**, from 10 to 60 km (or minutes, when the
 planning settings of the web app show driving times). **Prochains créneaux** suggests, as the web does, the earliest
 free half hour from now on, in orange, and the earliest near another appointment within that limit, in green, over
-the next 3 months, out of the absences and of the appointment's own slot: tapping one sets its day, its start and its
+the next 3 months, out of the absences, the public holidays and the appointment's own slot: tapping one sets its day, its start and its
 end; nothing is saved. Until it is known, or without a slot, it says so in gray: *Recherche…*,
 *Choisissez d'abord un client*, *Aucun créneau libre d'ici le…*. The calendar of the month has two bars under each day to come,
 for its morning and its afternoon: green when a free slot is near another appointment, within that limit, or when
@@ -370,20 +370,22 @@ Details:
   most 9 of them, so a day with more is refused rather than cut. `road=false` spares the back end the road of the
   day, which Google Maps draws itself.
 - **Changing an appointment:** the form ports the logic of the web app's form (`feature/appointments/`
-  `AppointmentForm.kt`, `Proximity.kt`): each month shown asks the same three calls for the whole month; then `GET
+  `AppointmentForm.kt`, `Proximity.kt`): each month shown asks the same three calls for the whole month, and `GET
+  /api/free-slots`, which gives its free half hours, each with the customers of the appointments beside it: the back end
+  works them out, for the web too (`FreeDays.kt`, `FreeDaysLoader.kt`). Then `GET
   /api/planning-settings` says whether the roads are distances or driving times, and `GET /api/customers/{id}/distances`
   gives the roads to the customers that can change what is shown, each asked once: those beside a free slot of the day
   chosen first, then those beside a free slot of the month. The back end measures about 4 new roads a second, so they
   are asked 20 at a time, one request after the other, each answered within a few seconds. `GET
   /api/appointments/travels` gives the roads from each appointment of the day chosen to the next one, each day asked
-  once. The absences count as free time there, as on the web. `POST /api/appointments` adds an appointment and `PUT
+  once. The free half hours during an absence can still be chosen, as on the web. `POST /api/appointments` adds an appointment and `PUT
   /api/appointments/{id}` saves a change, with the start in France; the back end refuses an overlap (409 Conflict). The
   customer of a new appointment is searched among the customers already loaded, as the list does. `DELETE
   /api/appointments/{id}` answers without content (204). The form lives in an activity-scoped `ViewModel`, so a rotation
   keeps what was chosen.
-- **Next slots:** `feature/appointments/SlotSearch.kt` ports the web's `slotSearch.ts`: the free half hours from
-  the moment the form opens, over today and the next 3 months but Sundays, out of the absences and of the slot of the
-  appointment changed, from the same months of the agenda as the calendar, loaded when the form opens. The near one
+- **Next slots:** `feature/appointments/SlotSearch.kt` takes the first slot that `GET /api/free-slots` says to
+  suggest, over today and the next 3 months, asked a month at a time when the form opens: for half an hour on the phone,
+  and for the duration chosen in the car, asked again when it changes. The near one
   follows the rules of the calendar; its roads are asked 10 at a time, in the order of the free slots, until every
   free slot before one near is known to be far, and a road missing or failed is not near, as on the web.
 - **App updates:** each time the *Réglages* tab shows, `feature/update/` asks GitHub for the release of the app

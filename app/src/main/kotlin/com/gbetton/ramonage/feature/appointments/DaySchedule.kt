@@ -51,8 +51,6 @@ data class Absence(val start: Int?, val end: Int?, val text: String?) {
         get() = start == null || end == null
 
     fun covers(minutes: Int): Boolean = start == null || end == null || minutes in Period(start, end)
-
-    fun overlaps(from: Int, to: Int): Boolean = start == null || end == null || (start < to && end > from)
 }
 
 /** A period of the day, from [start] included to [end] excluded, in minutes of the day. */
@@ -82,6 +80,23 @@ data class PeriodSchedule(
         appointments = appointments[date].orEmpty().filter { it.id != exceptId },
         absences = absences[date].orEmpty(),
     )
+}
+
+/**
+ * A day of the form: its [schedule], without the appointment changed, and its [free] time, as the back end works it
+ * out.
+ */
+data class FormDay(val schedule: DaySchedule, val free: FreeDay) {
+    /**
+     * The day cut as the agenda, but with the free half hours of the back end: those during an absence are among them,
+     * since an appointment can still be booked then; the form shows the absences on them.
+     */
+    val segments: List<DaySegment> by lazy {
+        val starts = free.starts.map { it.start }.toSet()
+        schedule.copy(absences = emptyList()).cut { now, end ->
+            if (now in starts) DaySegment.Free(now, end) else DaySegment.Outside(now, end)
+        }
+    }
 }
 
 /** A part of the day, in minutes of the day, as the agenda shows it. */
@@ -124,7 +139,10 @@ const val DAY_MINUTES = 24 * 60
  * outside them. A half hour taken by an absence is not free: the absence shows instead, one segment for each run.
  * The appointments never overlap: the back end refuses one that would overlap another (409 Conflict).
  */
-fun DaySchedule.segments(): List<DaySegment> {
+fun DaySchedule.segments(): List<DaySegment> = cut(::freeOrAbsent)
+
+/** The day cut in segments, the working time without an appointment, from a time to another, as [working] gives it. */
+private fun DaySchedule.cut(working: (Int, Int) -> DaySegment): List<DaySegment> {
     val first = minOf(hours.morning.start, appointments.minOfOrNull { it.start } ?: Int.MAX_VALUE)
     val last = maxOf(hours.afternoon.end, appointments.maxOfOrNull { it.end } ?: 0)
     val segments = mutableListOf<DaySegment>()
@@ -136,7 +154,7 @@ fun DaySchedule.segments(): List<DaySegment> {
         val segment =
             when {
                 appointment != null -> DaySegment.Booked(appointment)
-                hours.isWorking(now) -> freeOrAbsent(now, end)
+                hours.isWorking(now) -> working(now, end)
                 hours.isBreak(now) -> DaySegment.Break(now, end)
                 else -> DaySegment.Outside(now, end)
             }
@@ -168,10 +186,6 @@ fun DaySchedule.periods(): List<DaySegment> {
     }
     return periods
 }
-
-/** The runs of free time an appointment can be booked in, absences included, as [slots] counts them. */
-fun DaySchedule.freeRuns(): List<Period> =
-    copy(absences = emptyList()).periods().filterIsInstance<DaySegment.Free>().map { Period(it.start, it.end) }
 
 /** The time from [now] to [end], free or taken by an absence. */
 private fun DaySchedule.freeOrAbsent(now: Int, end: Int): DaySegment {

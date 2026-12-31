@@ -69,19 +69,19 @@ internal class CarFormChoices(
     }
 
     /** "2 h 30 libres · créneau proche" in green, "· tous éloignés" in orange, "Complet", or an absence. */
-    private fun freeText(day: DaySchedule?, roads: CarFormRoads): CharSequence {
+    private fun freeText(day: FormDay?, roads: CarFormRoads): CharSequence {
         if (day == null) return text(R.string.appointment_form_next_searching)
-        val free = day.periods().filterIsInstance<DaySegment.Free>().sumOf { it.end - it.start }
+        val free = day.free.starts.count { it.absence == null } * SLOT_MINUTES
         val text = carContext.resources.durationText(free)
         return when {
-            day.absences.any { it.wholeDay } -> text(R.string.appointments_absent_day)
+            day.schedule.absences.any { it.wholeDay } -> text(R.string.appointments_absent_day)
 
-            day.freeRuns().isEmpty() -> text(R.string.car_form_day_full)
+            day.free.starts.isEmpty() -> text(R.string.car_form_day_full)
 
             // What is left is during an absence: it can still be chosen, as on the phone.
             free == 0 -> text(R.string.appointments_absent_short)
 
-            else -> when (roads.hasNearSlot(day)) {
+            else -> when (roads.hasNearSlot(day.free)) {
                 null -> inColor(carContext.getString(R.string.car_form_day_free, text), CAR_FREE)
                 true -> inColor(carContext.getString(R.string.car_form_day_near, text), CAR_FREE)
                 false -> inEmber(carContext.getString(R.string.car_form_day_far, text))
@@ -105,9 +105,9 @@ internal class CarFormChoices(
     fun durations(state: AppointmentFormUiState, values: AppointmentFormValues): ChoiceLines {
         val day = state.day(values.date) ?: return ChoiceLines.NONE
         val chosen = values.duration ?: duration.minutes
-        val longest = maxOf(day.hours.morning.length, day.hours.afternoon.length)
+        val longest = day.schedule.hours.let { maxOf(it.morning.length, it.afternoon.length) }
         val all = ((SLOT_MINUTES..longest step SLOT_MINUTES) + chosen).distinct().sorted()
-        val until = values.start?.let { start -> day.freeRuns().find { start in it }?.end }
+        val until = values.start?.let(day.free::freeUntil)
         val rows =
             all.map { minutes ->
                 val end = values.start?.plus(minutes)
